@@ -2193,7 +2193,8 @@ export class SR2CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   }
 
   static async #onRepairCyber(this: SR2CharacterSheet, _event: Event, target: HTMLElement) {
-    await (this.document as any).repairCyberware(target.dataset["itemId"]);
+    // v0.99.1 (live run): one repair per item at a time on this client (a double click made two cards, two projects).
+    await oneSurgery99(`repair:${String((this.document as any).uuid)}:${String(target.dataset["itemId"])}`, () => (this.document as any).repairCyberware(target.dataset["itemId"]));
   }
 
   static async #onToggleSlotted(this: SR2CharacterSheet, _event: Event, target: HTMLElement) {
@@ -4385,7 +4386,12 @@ export class SR2CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
   static async #onToggleInstalled(this: SR2CharacterSheet, _event: Event, target: HTMLElement) {
     const item = (this.document as any).items.get(target.dataset["itemId"]);
-    if (item) await item.update({ "system.installed": !item.system.installed });
+    if (!item) return;
+    const want = !item.system.installed;
+    try { await item.update({ "system.installed": want }); } finally {
+      // v0.99.1 (live run): a refused install (RULES.WARE_V99 pairs, the removal rule) leaves the box as the item is.
+      if (Boolean(item.system.installed) !== want && (target as any).type === "checkbox") (target as HTMLInputElement).checked = Boolean(item.system.installed);
+    }
   }
 
   static #onEditItem(this: SR2CharacterSheet, _event: Event, target: HTMLElement) {
@@ -6592,7 +6598,16 @@ function riggingContext(actor: any) {
     // v0.46.0: the deck's signal, and each drone's link (range, jammed).
     signal: actor.rcdSignal?.() ?? 0,
     rangeKm: (actor.remoteLink?.(actor)?.check?.rangeKm) ?? 0,
-    drones: (actor.subscribedDrones?.() ?? []).map((d: any) => {
+    // v0.99.2 (review): the whole subscriber list; a drone the user may not command shows its name, a note and its
+    // Unsubscribe button only (it still takes a deck slot; commanding it stays refused).
+    drones: (actor.subscriberEntries?.() ?? []).map(({ uuid, drone: d, mine }: any) => {
+      // v0.99.2 (second review): a drone the user can't see keeps its name hidden; an entry that no longer resolves
+      // is listed as missing; both keep their Unsubscribe.
+      if (!d) return { uuid, name: tx('SR2E.App.Sheets.droneMissing'), foreign: true, missing: true };
+      if (!mine) {
+        const seen = Boolean(d.testUserPermission?.(game.user, 'LIMITED'));
+        return { uuid: d.uuid, name: seen ? d.name : tx('SR2E.App.Sheets.droneUnknown'), foreign: true };
+      }
       const l = actor.remoteLink?.(d);
       const link = d.system.jammed?.active ? tx('SR2E.App.Sheets.jammed') : l?.check?.checked ? l.check.note : "";
       return { uuid: d.uuid, name: d.name, status: d.system.derived?.status ?? "ok", pilot: d.system.derived?.autopilotRating ?? 0,

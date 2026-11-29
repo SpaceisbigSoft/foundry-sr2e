@@ -51,6 +51,8 @@ const sel = (opts: Array<[string, string]>, n: string, cur = ''): string => {
 };
 const numIn = (label: string, n: string, v: number, min = 0, max = 99): string =>
   `<div class="form-group"><label>${escHtml(label)}</label><input name="${n}" type="number" value="${escHtml(String(v))}" min="${min}" max="${max}"></div>`;
+/** An actor select's options with "(choose)" first (value ''), so nothing is picked by default. */
+const chooseFirst = (opts: Array<[string, string]>): Array<[string, string]> => [['', tx('SR2E.VSec98.choose')], ...opts];
 const row = (label: string, inner: string): string => `<div class="form-group"><label>${escHtml(label)}</label>${inner}</div>`;
 
 /** Dice rolled with Foundry (shown by Dice So Nice through the card's rolls). */
@@ -62,8 +64,11 @@ function roller(sink: any[]): (count: number) => Promise<number[]> {
   };
 }
 const diceText = (r: SuccessTestResult): string => r.dice.map((d) => Number(d.total)).join(', ');
-function rollLine(label: string, r: SuccessTestResult): string {
-  return `<p>${label}: ${tx('SR2E.VSec98.roll', { dice: escHtml(diceText(r) || '-'), tn: r.targetNumber, successes: r.successes })}</p>`;
+function rollLine(label: string, r: SuccessTestResult, rows = false): string {
+  // Live-run fix: `rows` lists the base TN and each modifier row under the line (the sensor card's movement row).
+  const mods = rows ? (r.modifiers ?? []).filter((m) => Number(m.value)) : [];
+  const list = rows && mods.length ? `<p class="hint">${tx('SR2E.VSec98.tnRows', { base: r.baseTargetNumber, rows: mods.map((m) => `${escHtml(String(m.label ?? ''))} ${Number(m.value) > 0 ? '+' : ''}${Number(m.value)}`).join('; ') })}</p>` : '';
+  return `<p>${label}: ${tx('SR2E.VSec98.roll', { dice: escHtml(diceText(r) || '-'), tn: r.targetNumber, successes: r.successes })}</p>${list}`;
 }
 
 /** The flag on a site (GM-owned) with its CCSS values, levels and the intruders' access steps. */
@@ -110,13 +115,19 @@ export async function sensorDetect(site: any, d: any, intruder: any, extra: Targ
   const mods: TargetNumberModifier[] = [...(side.modifiers ?? []).filter((m: any) => !moving.has(String(m?.label ?? ''))), ...extra,
     ...(t.move ? [{ id: 'sensorMove98', label: tx('SR2E.VSec98.Sensor.move', { metres: metres == null ? 0 : Math.round(metres * 100) / 100 }), value: t.move }] : [])];
   const rolls: any[] = [];
-  const r = t.auto ? null : await successTest({ dice: Math.max(0, Math.floor(Number(side.dice) || 0)), targetNumber: t.tn, modifiers: mods, roll: roller(rolls) });
+  // Live-run fix: X.sensorTest's `tn` already counts the movement, which is also the sensorMove98 row: roll at the
+  // device's rating (the base TN, CSH pp. 99–100) with the row, so the movement counts once.
+  // v0.99.2 (review): the raw rating; successTest applies the floor of 2 after the modifiers (rating 1 + 3 movement: TN 4).
+  const baseTn = Math.max(0, Math.floor(Number(d?.rating) || 0));
+  const r = t.auto ? null : await successTest({ dice: Math.max(0, Math.floor(Number(side.dice) || 0)), targetNumber: baseTn, modifiers: mods, roll: roller(rolls) });
   const passed = X.sensorPassed(r?.successes ?? 0, t.auto);
   const hp = { device: escHtml(String(d?.name ?? '')), rating: Math.floor(Number(d?.rating) || 0), intruder: name(intruder) };
-  const body = t.auto ? `<p>${tx('SR2E.VSec98.Sensor.tooFast', { metres: metres == null ? 0 : Math.round(metres * 100) / 100 })}</p>` : rollLine(tx('SR2E.VSec98.Sensor.stealth', { intruder: name(intruder) }), r!);
+  const body = t.auto ? `<p>${tx('SR2E.VSec98.Sensor.tooFast', { metres: metres == null ? 0 : Math.round(metres * 100) / 100 })}</p>` : rollLine(tx('SR2E.VSec98.Sensor.stealth', { intruder: name(intruder) }), r!, true);
   const unknown = metres == null ? `<p class="hint">${tx('SR2E.VSec98.Sensor.unknownMove')}</p>` : '';
   await post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${kind === 'vibration' ? tx('SR2E.VSec98.Sensor.vibration', { device: hp.device, rating: hp.rating, intruder: hp.intruder }) : tx('SR2E.VSec98.Sensor.motion', { device: hp.device, rating: hp.rating, intruder: hp.intruder })}</p>${body}${unknown}<p><strong>${passed ? tx('SR2E.VSec98.Sensor.passed', { intruder: name(intruder) }) : tx('SR2E.VSec98.Sensor.tripped', { intruder: name(intruder) })}</strong></p>`,
-    { speaker: { alias: String(site?.name ?? '') }, rolls, whisper: gmIds(), blind: true });
+    // v0.99.2 (review): no rolls on this GM-only card (a message's rolls reach every client; Dice So Nice shows them):
+    // the dice are in its text.
+    { speaker: { alias: String(site?.name ?? '') }, whisper: gmIds(), blind: true });
   if (!passed) {
     const det = RULES.SECURITY.detection;
     await actorClass()?.changeSite?.(site, { add: Math.max(0, Number(det.tallyPerNet) || 0), minAlert: det.detectedAlert }, tx('SR2E.VSec98.Sensor.label', { device: String(d?.name ?? ''), intruder: String(intruder?.name ?? '') }), String(site?.uuid ?? ''));
@@ -302,14 +313,17 @@ async function accessTool(): Promise<void> {
   if (!site) return;
   const picked = controlled().filter((a: any) => ['character', 'npc'].includes(a.type));
   const list = picked.length ? picked : people();
+  // Live-run decision: nothing is preselected unless one token is selected (a request to the wrong actor's owner otherwise).
   const r = await dialogs()?.prompt?.({
     window: { title: tx('SR2E.VSec98.Access.title') },
-    content: `${row(tx('SR2E.VSec98.intruder'), sel(list.map((a: any) => [String(a.uuid), String(a.name)]), 'intruder'))}${row(tx('SR2E.VSec98.Access.step'), sel(X.ACCESS_STEPS.map((k) => [k, tKey(`SR2E.VSec98.Step.${k}`)]), 'step'))}${numIn(tx('SR2E.VSec98.Access.device'), 'device', 3, 0, 20)}
+    content: `${row(tx('SR2E.VSec98.intruder'), sel(chooseFirst(list.map((a: any) => [String(a.uuid), String(a.name)])), 'intruder', picked.length === 1 ? String(picked[0].uuid) : ''))}${row(tx('SR2E.VSec98.Access.step'), sel(X.ACCESS_STEPS.map((k) => [k, tKey(`SR2E.VSec98.Step.${k}`)]), 'step'))}${numIn(tx('SR2E.VSec98.Access.device'), 'device', 3, 0, 20)}
       <p class="hint">${tx('SR2E.VSec98.Access.hint')}</p>`,
     ok: { label: tx('SR2E.VSec98.Access.send'), callback: (_e: Event, b: any) => ({ intruder: String(b.form.elements.intruder.value), step: String(b.form.elements.step.value), device: int(b.form.elements.device.value, 0, 20, 0) }) },
     rejectClose: false,
   });
-  if (r) await requestAccess(site, sync(r.intruder), r.step, r.device);
+  if (!r) return;
+  if (!r.intruder) { warn(tx('SR2E.VSec98.pickActor')); return; }
+  await requestAccess(site, sync(r.intruder), r.step, r.device);
 }
 
 // ================================================================ Rigger combat (Rigger 2 pp. 79–80; CSH p. 105)
@@ -353,7 +367,8 @@ async function combatTool(): Promise<void> {
   const list = people();
   if (!list.length) return;
   const picked = controlled().filter((a: any) => ['character', 'npc'].includes(a.type));
-  const opts = list.map((a: any) => [String(a.uuid), String(a.name)] as [string, string]);
+  // Live-run decision: "(choose)" unless a token is selected (the intruder) or the site has a rigger.
+  const opts = chooseFirst(list.map((a: any) => [String(a.uuid), String(a.name)] as [string, string]));
   const access = site ? siteValues(site).access : {};
   const r = await dialogs()?.prompt?.({
     window: { title: tx('SR2E.VSec98.Combat.title') },
@@ -365,6 +380,7 @@ async function combatTool(): Promise<void> {
     rejectClose: false,
   });
   if (!r) return;
+  if (!r.intruder || !r.rigger) { warn(tx('SR2E.VSec98.pickActor')); return; }
   const intruder = sync(r.intruder), sec = sync(r.rigger);
   if (!intruder || !sec || intruder === sec) return;
   // The intruder should have finished the access steps first (the site's own record; the GM decides).
@@ -567,6 +583,9 @@ export function registerVsec98(isLead: () => boolean): void {
 export async function onCard(message: any, button: HTMLButtonElement, action: string): Promise<void> {
   const flags: any = message?.flags?.[SYSTEM_ID] ?? {};
   const key = `${action}:${String(message?.id ?? '')}`;
+  // Live-run fix: a request posted while the access rule was on doesn't roll or apply after the GM switched it off
+  // (it would roll a test the house rules no longer have): it says so.
+  if ((action === 'vsec98Roll' || action === 'vsec98Apply' || action === 'vsec98ApplyPin') && !X.on('access')) { warn(tx('SR2E.VSec98.Access.ruleOff')); return; }
   if (action === 'vsec98Roll') {
     const q = reqOf(message);
     if (!q) { warn(tx('SR2E.VSec98.gmCardOnly')); return; }

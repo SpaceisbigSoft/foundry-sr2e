@@ -295,3 +295,35 @@ export function officerDice(skills: ReadonlyArray<{ name?: string; rating?: numb
   for (const s of skills) if ((POLICE_SKILLS_99 as readonly string[]).includes(String(s.name ?? '').trim().toLowerCase())) best = Math.max(best, whole(s.rating));
   return Math.min(20, best);
 }
+
+// ---------------------------------------------------------------- Card text (v0.99.1)
+
+/** A row's value already at the end of its label ("… +2", "… −1"): the rows of the frisk table carry it. */
+function labelHasValue(label: string, value: number): boolean {
+  const n = Math.abs(Math.trunc(value));
+  const sign = value > 0 ? '\\+' : value < 0 ? '[-−]' : '[+\\-−]?';
+  return new RegExp(`(^|\\s)${sign}${n}\\s*$`).test(label);
+}
+
+/**
+ * The TN rows of a card in plain text (the caller escapes it): "label +2, label −1". v0.99.1 (live run): a frisk row's
+ * label already ends in its value ("… Rating 1) +2"), so the value is not put after it again.
+ */
+export function modsText(mods: ReadonlyArray<Pick<TargetNumberModifier, 'label' | 'value'>>): string {
+  return mods.map((m) => {
+    const label = String(m.label ?? '');
+    const v = Number(m.value) || 0;
+    return labelHasValue(label, v) ? label : `${label} ${v >= 0 ? '+' : '−'}${Math.abs(v)}`;
+  }).join(', ');
+}
+
+/**
+ * The police card's legality (plain text): the item's Legality code, else its legality category's word (permit,
+ * restricted, forbidden; Shadowtech p. 103 checks the category's number when there is no code), else "-".
+ */
+export function legalityText(code: unknown, category: unknown): string {
+  const c = String(code ?? '').trim();
+  if (c) return c;
+  const cat = String(category ?? '');
+  return ['permit', 'restricted', 'forbidden'].includes(cat) ? tKey(`SR2E.Kit99.Police.cat.${cat}`) : '-';
+}

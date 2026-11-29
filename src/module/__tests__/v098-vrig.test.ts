@@ -342,6 +342,6 @@ describe('v0.98.0 second-round fixes (pure)', () => {
     // Outside a combat: no turn key at all (the id and dice keys still refuse a replay).
     assert.equal(k({ round: null, worldTime: 50, combatId: null }), '');
     assert.deepEqual(X.withApplied([], ['id|x', 'sig|y', '']), ['id|x', 'sig|y']);
-    assert.ok(X.APPLIED_KEEP >= 3 * 20);
+    assert.ok(X.APPLIED_KEEP >= 4 * 20);    // v0.99.2: up to four keys per card
   });
 });

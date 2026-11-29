@@ -54,6 +54,8 @@ describe('v0.99.0 gear: the switches', () => {
     for (const k of [...K.SEARCH_PRO_99, ...K.SEARCH_TIME_99, ...K.SEARCH_STATE_99]) keys.add(`SR2E.Kit99.Search.${k}`);
     for (const k of ['standardRounds', 'explosiveRounds', 'fragGrenades', 'smokeGrenades', 'miniGrenades', 'standardGrams', 'plastiqueGrams']) keys.add(`SR2E.Kit99.Sniff.${k}`);
     for (const k of ['none', 'warn', 'press']) keys.add(`SR2E.Kit99.Police.${k}`);
+    keys.delete('SR2E.Kit99.Police.cat');
+    for (const k of ['permit', 'restricted', 'forbidden']) keys.add(`SR2E.Kit99.Police.cat.${k}`);
     for (const k of ['none', 'general', 'concentration', 'specialization']) keys.add(`SR2E.Kit99.Scope.${k}`);
     for (const k of keys) assert.ok(en[k], k);
   });

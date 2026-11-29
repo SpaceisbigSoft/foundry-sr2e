@@ -19,7 +19,7 @@
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES } from '../rules/config.ts';
 import { escHtml } from '../rules/html.ts';
-import { t as tx, tKey } from '../helpers/i18n.ts';
+import { t as tx, tKey, tNoun } from '../helpers/i18n.ts';
 import { successTest, type SuccessTestResult, type TargetNumberModifier } from '../rules/dice.ts';
 import { signalCheck, type SignalCheck } from '../rules/netrig.ts';
 import { droneLinkOf, linkEncryption } from '../rules/dronelink.ts';
@@ -86,6 +86,21 @@ export function sameSide(a: any, b: any): boolean {
   return playerOwners(a).join(',') === playerOwners(b).join(',');
 }
 
+/**
+ * v0.99.2 (review): whether a rigger's subscriber list entry counts for who runs the drone. The list is writable by the
+ * rigger's owners, so a player rigger's entry counts only for a drone one of his player owners owns; a rigger with no
+ * player owner (the GM's NPC) counts every entry, as before.
+ */
+export function listsOwnDrone(rigger: any, drone: any): boolean {
+  if (!rigger || !drone) return false;
+  const mine = playerOwners(rigger);
+  if (!mine.length) return true;
+  const theirs = new Set(playerOwners(drone));
+  return mine.some((id) => theirs.has(id));
+}
+/** The drones on a rigger's subscriber list that count (listsOwnDrone), resolved. */
+const ownListed = (rigger: any): any[] => [...(rigger?.system?.rigging?.subscribed ?? [])].map((u: string) => sync(u)).filter((d: any) => d && listsOwnDrone(rigger, d));
+
 // ================================================================ Sensor Tests: ECM, ED, results (Rigger 2 pp. 28, 31–32)
 
 /**
@@ -118,25 +133,36 @@ export async function sensorEw(scanner: any, target: any): Promise<TargetNumberM
     if (inc) out.push({ id: 'ecm98', label: tx('SR2E.VRig98.Ecm.mod', { n: inc }), value: inc });
   }
   const ed = X.edPlan({ ed: Number(t.ed ?? 0), sensor, ecd: Number(s.ecd ?? 0) });
+  // ED's effect is the GM's secret (Rigger 2 p. 32). On a GM's client its dice go on the GMs' card. On a player's client
+  // they go on a card of their own, whispered to the GMs and blind, that carries no Roll (Foundry hands a whispered
+  // card's roll data to the author's client, and Dice So Nice would show it): the faces are only in its text.
+  const gmSide = isGm();
+  const edRolls: any[] = gmSide ? rolls : [];
+  const edLines: string[] = gmSide ? lines : [];
   if (ed) {
-    const e = await rollTest(ed.ed.dice, ed.ed.tn, rolls);
-    const d = ed.ecd ? await rollTest(ed.ecd.dice, ed.ecd.tn, rolls) : null;
-    lines.push(rollHtml(tx('SR2E.VRig98.Ed.ed', { name: raw(target) }), e));
-    if (d) lines.push(rollHtml(tx('SR2E.VRig98.Ed.ecd', { name: raw(scanner) }), d));
+    const e = await rollTest(ed.ed.dice, ed.ed.tn, edRolls);
+    const d = ed.ecd ? await rollTest(ed.ecd.dice, ed.ecd.tn, edRolls) : null;
+    edLines.push(rollHtml(tx('SR2E.VRig98.Ed.ed', { name: raw(target) }), e));
+    if (d) edLines.push(rollHtml(tx('SR2E.VRig98.Ed.ecd', { name: raw(scanner) }), d));
     const inc = X.edSignature(e.successes, d?.successes ?? 0);
-    if (inc && isGm()) out.push({ id: 'ed98', label: tx('SR2E.VRig98.Ed.mod', { n: inc }), value: inc });
-    else if (inc) {
-      // A player's own Sensor card: ED's effect is on the GMs' card only, so no ED row: one electronic warfare row with
-      // the ECM's increase folded in (the TN still counts it; VERIFY known limit).
+    if (inc) {
+      // The Sensor card is public: ED's effect is on the GMs' card only, so no ED row: one electronic warfare row with
+      // the ECM's increase folded in (the TN still counts it; VERIFY known limit). v0.99.2 (review): on a GM's client too.
       const ecmRow = out.findIndex((m) => m.id === 'ecm98');
       const total = inc + (ecmRow >= 0 ? Number(out[ecmRow]!.value) : 0);
       if (ecmRow >= 0) out.splice(ecmRow, 1);
       out.push({ id: 'ew98', label: tx('SR2E.VRig98.Ew.mod', { n: total }), value: total });
     }
   }
+  const title = `<p><strong>${tx('SR2E.VRig98.Ecm.title', { name: name(scanner), target: name(target) })}</strong></p>`;
   if (lines.length) {
-    // ED's effect is the GM's secret (Rigger 2 p. 32): that card goes to the GMs only.
-    await post(`<p><strong>${tx('SR2E.VRig98.Ecm.title', { name: name(scanner), target: name(target) })}</strong></p>${lines.join('')}`, { speaker: speaker(target), rolls, ...(ed ? { whisper: gmIds() } : {}) });
+    // On a GM's client with ED rolled, the whole card goes to the GMs only, and (v0.99.2, review) with no rolls: a
+    // message's rolls reach every client; the dice are in its text. Without ED it is a public card with its rolls.
+    const secret = Boolean(ed && gmSide);
+    await post(`${title}${lines.join('')}`, { speaker: speaker(target), ...(secret ? { whisper: gmIds(), blind: true } : { rolls }) });
+  }
+  if (!gmSide && edLines.length) {
+    await post(`<p><em>${tx('SR2E.VRig98.Ed.gmCard')}</em></p>${title}${edLines.join('')}`, { speaker: speaker(target), whisper: gmIds(), blind: true });
   }
   return out;
 }
@@ -193,7 +219,7 @@ export function missileModeRow(weapon: any): string {
 /** The rigger whose network a drone is in: subscribed, and on the drone's side of the table (sameSide). */
 export function networkRigger(drone: any): any | null {
   if (drone?.type !== 'vehicle') return null;
-  return allActors().find((a: any) => a?.type !== 'vehicle' && (a.system?.rigging?.subscribed ?? []).includes(drone.uuid) && sameSide(a, drone)) ?? null;
+  return allActors().find((a: any) => a?.type !== 'vehicle' && (a.system?.rigging?.subscribed ?? []).includes(drone.uuid) && sameSide(a, drone) && listsOwnDrone(a, drone)) ?? null;
 }
 
 /** A rigger's network Signal Monitor (rules/vrig98.ts signalMonitor). */
@@ -284,11 +310,20 @@ function programming(rigger: any): number {
     .reduce((n: number, i: any) => Math.max(n, Number(i.system?.specializationRating ?? 0) || 0), 0);
 }
 
+/** Whether the rigger is jumped into this drone now (its controller, in 'jumped' mode). */
+function riggerInside(rigger: any, drone: any): boolean {
+  const r = rigger?.system?.rigging ?? {};
+  return Boolean(r.jumpedIn) && Boolean(drone?.uuid) && String(r.vehicleUuid ?? '') === String(drone.uuid)
+    && String(drone.system?.controllerUuid ?? '') === String(rigger?.uuid ?? '') && drone.system?.controlMode === 'jumped';
+}
+
 /**
  * A drone told to act by a group command (documents/index.ts groupDrive / groupAttack): its Comprehension Test, on its
  * own card. True when it understood (or the rule is off).
  */
 export async function comprehends(rigger: any, drone: any, tn?: number | null): Promise<boolean> {
+  // Rigger 2 p. 66: the drone the rigger is jumped into is driven by the rigger, so it needs no command (no test).
+  if (riggerInside(rigger, drone)) return true;
   const jumped = Boolean(rigger?.system?.rigging?.jumpedIn) && String(rigger?.system?.rigging?.vehicleUuid ?? '') !== String(drone?.uuid ?? '');
   const plan = X.comprehensionPlan({ pilot: Number(drone?.system?.derived?.autopilotRating ?? 0), tn: tn ?? null, primaryJumped: jumped, programming: programming(rigger), degradation: X.degradationFor(monitorOf(rigger), 'comprehension') });
   if (!plan) return true;
@@ -313,9 +348,12 @@ export function chairContext(actor: any): { on: boolean } | null {
 /** Sit in the captain's chair, or get up (the rigger's own flag: only their own Initiative reads it). */
 export async function toggleChair(actor: any): Promise<void> {
   if (!actor || !canWrite(actor) || !chairContext(actor)) return;
-  const sit = !flag(actor, CHAIR_FLAG);
-  await actor.setFlag(SYSTEM_ID, CHAIR_FLAG, sit);
-  await post(`<p>${sit ? tx('SR2E.VRig98.Chair.sits', { name: name(actor) }) : tx('SR2E.VRig98.Chair.leaves', { name: name(actor) })}</p>`, { speaker: speaker(actor) });
+  // A double click is one toggle (it would sit down and get up again, with two cards).
+  await onceHere(`chair:${String(actor.uuid ?? '')}`, async () => {
+    const sit = !flag(actor, CHAIR_FLAG);
+    await actor.setFlag(SYSTEM_ID, CHAIR_FLAG, sit);
+    await post(`<p>${sit ? tx('SR2E.VRig98.Chair.sits', { name: name(actor) }) : tx('SR2E.VRig98.Chair.leaves', { name: name(actor) })}</p>`, { speaker: speaker(actor) });
+  });
 }
 
 // ================================================================ Flux and range (Rigger 2 p. 30)
@@ -402,7 +440,9 @@ function mijiValues(intruder: any, target: any): { intruderRcd: number; intruder
 
 /** Whether the intruder has intercepted the target network (a link of one of its drones, Rigger 2 p. 68). */
 function intercepted(intruder: any, target: any): boolean {
-  return [...(target?.system?.rigging?.subscribed ?? [])].some((u: string) => droneLinkOf(sync(u)?.system).intercepted.byUuid === intruder?.uuid);
+  // v0.99.2 (review): only the drones that count on the target's list (a player rigger's list naming the GM's drone
+  // doesn't make an interception of that drone one of his network).
+  return ownListed(target).some((d: any) => droneLinkOf(d?.system).intercepted.byUuid === intruder?.uuid);
 }
 
 const opLabel = (op: string): string => tKey(`SR2E.VRig98.Miji.op.${op}`);
@@ -431,7 +471,7 @@ export async function mijiDialog(intruder: any): Promise<void> {
   const target: any = sync(choice.target);
   if (choice.op === 'intercept') {
     // Signal interception (Rigger 2 p. 68) is a drone link's (the existing interception, VEHICLES_V923.interception).
-    const drone = [...(target?.system?.rigging?.subscribed ?? [])].map((u: string) => sync(u)).find((d: any) => d?.type === 'vehicle');
+    const drone = ownListed(target).find((d: any) => d?.type === 'vehicle');
     if (!drone) { warn(tx('SR2E.VRig98.Miji.noDrone', { name: String(target?.name ?? '') })); return; }
     await intruder.interceptDroneLink?.(drone.uuid);
     return;
@@ -460,7 +500,8 @@ export async function mijiTest(intruder: any, target: any, op: X.MijiOp, channel
   const mine = await rollTest(plan.intruder.dice, plan.intruder.tn, rolls, mods);
   const head = `<p><strong>${tx('SR2E.VRig98.Miji.card', { name: name(intruder), op: escHtml(opLabel(op)), channel: escHtml(chLabel(channel)), target: name(target) })}</strong></p>`;
   const mineHtml = rollHtml(tx('SR2E.VRig98.Miji.intruderRoll', { name: raw(intruder) }), mine);
-  const flags = { [SYSTEM_ID]: { vrig98Miji: { intruderUuid: String(intruder.uuid), targetUuid: String(target.uuid), op, channel, mod: extra } } };
+  // `roll`: this test's own id. A copy of the card carries it too, a fresh roll gets a new one (the copy guard's key).
+  const flags = { [SYSTEM_ID]: { vrig98Miji: { intruderUuid: String(intruder.uuid), targetUuid: String(target.uuid), op, channel, mod: extra, roll: newRollId() } } };
   if (!isGm()) {
     // The defender's dice are the GM side's: rolled on the GM's client at Apply, never taken from this card.
     const button = `<p><button type="button" data-sr2e-action="vrig98Apply">${tx('SR2E.VRig98.Miji.apply')}</button></p>`;
@@ -469,15 +510,30 @@ export async function mijiTest(intruder: any, target: any, op: X.MijiOp, channel
   }
   const theirs = await rollTest(plan.defender.dice, plan.defender.tn, rolls);
   const res = X.mijiOutcome(op, mine.successes, theirs.successes);
-  await post(`${head}${mineHtml}${outcomeHtml(intruder, target, channel, res, theirs)}`, { speaker: speaker(intruder), rolls, flags });
+  await post(`${head}${mineHtml}${outcomeHtml(intruder, target, channel, res, theirs, landed(intruder, target, channel, res))}`, { speaker: speaker(intruder), rolls, flags });
   await gmLocked(() => writeOutcome(intruder, target, op, channel, res, v));
   return res;
 }
 
-/** The defender's roll and the outcome lines of a MIJI card. */
-function outcomeHtml(intruder: any, target: any, channel: X.Channel, res: { target: number; self: number }, theirs: SuccessTestResult): string {
-  const self = res.self ? `<p>${tx('SR2E.VRig98.Miji.backfire', { name: name(intruder), boxes: res.self })}</p>` : '';
-  return `${rollHtml(tx('SR2E.VRig98.Miji.defenderRoll', { name: raw(target) }), theirs)}<p><strong>${res.target ? tx('SR2E.VRig98.Miji.hit', { boxes: res.target, channel: escHtml(chLabel(channel)), target: name(target) }) : tx('SR2E.VRig98.Miji.held', { target: name(target) })}</strong></p>${self}`;
+/**
+ * What of a MIJI result lands on the two monitors now (live-run fix: a channel holds at most 10 boxes, so a card at the
+ * cap reports the boxes that landed, with the boxes rolled beside them). Read before the write.
+ */
+function landed(intruder: any, target: any, channel: X.Channel, res: { target: number; self: number }): { target: number; self: number } {
+  return {
+    target: res.target ? X.landedBoxes(flag(target, SIGNAL_FLAG), channel, res.target) : 0,
+    self: res.self ? X.landedBoxes(flag(intruder, SIGNAL_FLAG), 'system', res.self) : 0,
+  };
+}
+/** "n boxes", with the boxes rolled when fewer landed. */
+function boxesText(got: number, rolled: number): string {
+  return got < rolled ? `${tNoun(got, 'box')}${tx('SR2E.VRig98.Miji.capped', { rolled, max: X.SIGNAL_BOXES })}` : tNoun(got, 'box');
+}
+
+/** The defender's roll and the outcome lines of a MIJI card (`got`: the boxes that land, from `landed`). */
+function outcomeHtml(intruder: any, target: any, channel: X.Channel, res: { target: number; self: number }, theirs: SuccessTestResult, got: { target: number; self: number } = res): string {
+  const self = res.self ? `<p>${tx('SR2E.VRig98.Miji.backfire', { name: name(intruder), boxes: escHtml(boxesText(got.self, res.self)) })}</p>` : '';
+  return `${rollHtml(tx('SR2E.VRig98.Miji.defenderRoll', { name: raw(target) }), theirs)}<p><strong>${res.target ? tx('SR2E.VRig98.Miji.hit', { boxes: escHtml(boxesText(got.target, res.target)), channel: escHtml(chLabel(channel)), target: name(target) }) : tx('SR2E.VRig98.Miji.held', { target: name(target) })}</strong></p>${self}`;
 }
 
 /** A MIJI result on the two monitors (a GM's client; the intruder's own monitor also on its owner's). */
@@ -516,18 +572,38 @@ async function replay(faces: readonly number[], dice: number, tn: number, mods: 
   } catch { return null; }
 }
 
-/** The applied-card keys of a MIJI card: its id and its dice signature (rules/vrig98.ts mijiSignature). */
-function appliedKeys(card: any, c: any, faces: readonly number[]): { id: string; sig: string; turn: string } {
+/** A new MIJI test's id (on its card's flags). */
+function newRollId(): string {
+  const f = (globalThis as any).foundry?.utils?.randomID;
+  return typeof f === 'function' ? String(f(16)) : Math.random().toString(36).slice(2, 18);
+}
+/** A card's test id, when it has a well-formed one (cards made before it had none). */
+const rollIdOf = (c: any): string => (typeof c?.roll === 'string' && /^[A-Za-z0-9]{6,32}$/.test(c.roll) ? c.roll : '');
+
+/**
+ * The applied-card keys of a MIJI card: its id, its copy key and its once-per-turn key. Live-run fix: the copy key is
+ * the test's own id from the card that rolled it (a copy carries it, a fresh roll with the same faces doesn't), so a
+ * new roll is never refused for its faces; a card made before it had that id keeps the dice signature
+ * (rules/vrig98.ts mijiSignature).
+ */
+type AppliedKeys = { id: string; sig: string; faces: string; turn: string };
+function appliedKeys(card: any, c: any, faces: readonly number[]): AppliedKeys {
   const intruderUuid = String(c.intruderUuid ?? ''), targetUuid = String(c.targetUuid ?? ''), channel = String(c.channel ?? '');
+  const rid = rollIdOf(c);
+  // v0.99.2: the test id is in the player's own flags, so a re-posted card can carry a new one; the faces key is
+  // recorded but not checked when the card has an id (a fresh roll with the same faces must apply: live-run 68). The
+  // GM confirms every apply in a dialog, so a re-post still needs the GM's yes (best effort: VERIFY).
+  const dice = X.mijiSignature({ intruderUuid, targetUuid, op: String(c.op ?? ''), channel, mod: int(c.mod, 0, 12, 0), faces });
   return {
     id: `id|${String(card?.id ?? '').slice(0, 64)}`,
-    sig: X.mijiSignature({ intruderUuid, targetUuid, op: String(c.op ?? ''), channel, mod: int(c.mod, 0, 12, 0), faces }),
+    sig: rid ? `src|${rid}` : dice,
+    faces: dice,
     turn: X.mijiTurnKey({ intruderUuid, targetUuid, channel, now: now() }),
   };
 }
 type AppliedWhy = '' | 'id' | 'sig' | 'turn';
-/** Whether the target network's GM-written record already holds a key ('id', 'sig' or 'turn'), or ''. */
-function appliedBefore(target: any, keys: { id: string; sig: string; turn: string }): AppliedWhy {
+/** Whether the target network's GM-written record already holds a key ('id', 'sig' for either copy key, 'turn'), or ''. */
+function appliedBefore(target: any, keys: AppliedKeys): AppliedWhy {
   const list = X.appliedList(flag(target, APPLIED_FLAG));
   return list.includes(keys.id) ? 'id' : list.includes(keys.sig) ? 'sig' : list.includes(keys.turn) ? 'turn' : '';
 }
@@ -568,12 +644,13 @@ export async function applyMiji(card: any): Promise<boolean> {
   const rolls: any[] = [];
   const theirs = await rollTest(plan.defender.dice, plan.defender.tn, rolls);
   const res = X.mijiOutcome(op, mine.successes, theirs.successes);
+  const got = landed(intruder, target, channel, res);
   const lines = [
     tx('SR2E.VRig98.Miji.gmIntruder', { name: raw(intruder), dice: plan.intruder.dice, tn: mine.targetNumber, faces: diceText(mine) || '-', successes: mine.successes }),
     tx('SR2E.VRig98.Miji.gmDefender', { name: raw(target), dice: plan.defender.dice, tn: theirs.targetNumber, faces: diceText(theirs) || '-', successes: theirs.successes }),
     tx('SR2E.VRig98.Miji.gmGear', { pem: v.pem, ecm: v.intruderEcm, target: raw(target), eccm: eccmOf(target) }),
-    res.target ? tx('SR2E.VRig98.Miji.gmResult', { boxes: res.target, channel: chLabel(channel), target: raw(target) }) : tx('SR2E.VRig98.Miji.gmHeld', { target: raw(target) }),
-    ...(res.self ? [tx('SR2E.VRig98.Miji.gmBackfire', { boxes: res.self, name: raw(intruder) })] : []),
+    res.target ? tx('SR2E.VRig98.Miji.gmResult', { boxes: boxesText(got.target, res.target), channel: chLabel(channel), target: raw(target) }) : tx('SR2E.VRig98.Miji.gmHeld', { target: raw(target) }),
+    ...(res.self ? [tx('SR2E.VRig98.Miji.gmBackfire', { boxes: boxesText(got.self, res.self), name: raw(intruder) })] : []),
   ];
   // The GM's dialog before the lock (never a dialog while holding it).
   const ok = await gmMay(card, { title: tx('SR2E.VRig98.Miji.gmTitle'), lines, target: String(target.uuid), sources: [String(intruder.uuid)], always: true });
@@ -581,10 +658,10 @@ export async function applyMiji(card: any): Promise<boolean> {
   return gmLocked(async () => {
     // Again under the lock: another click (or GM) may have applied it meanwhile.
     if (refuseApplied(appliedBefore(target, keys), target)) return false;
-    await target.setFlag(SYSTEM_ID, APPLIED_FLAG, X.withApplied(flag(target, APPLIED_FLAG), [keys.id, keys.sig, keys.turn]));
+    await target.setFlag(SYSTEM_ID, APPLIED_FLAG, X.withApplied(flag(target, APPLIED_FLAG), [keys.id, keys.sig, keys.faces, keys.turn]));
     // The acting-author guard cancels a write quietly: only a record that landed counts as applied.
     if (appliedBefore(target, keys) !== 'id') { warn(tx('SR2E.VRig98.refused')); return false; }
-    await post(`<p><strong>${tx('SR2E.VRig98.Miji.appliedCard', { name: name(intruder), op: escHtml(opLabel(op)), channel: escHtml(chLabel(channel)), target: name(target) })}</strong></p>${rollHtml(tx('SR2E.VRig98.Miji.intruderRoll', { name: raw(intruder) }), mine)}${outcomeHtml(intruder, target, channel, res, theirs)}`, { speaker: speaker(target), rolls });
+    await post(`<p><strong>${tx('SR2E.VRig98.Miji.appliedCard', { name: name(intruder), op: escHtml(opLabel(op)), channel: escHtml(chLabel(channel)), target: name(target) })}</strong></p>${rollHtml(tx('SR2E.VRig98.Miji.intruderRoll', { name: raw(intruder) }), mine)}${outcomeHtml(intruder, target, channel, res, theirs, landed(intruder, target, channel, res))}`, { speaker: speaker(target), rolls });
     await writeOutcome(intruder, target, op, channel, res, v);
     return true;
   });
@@ -598,6 +675,10 @@ function eccmOf(rigger: any): number {
 /** Regenerate one channel (Rigger 2 p. 72): the network's owner, a Complex Action, ECCM vs the intruder's rating + 3. */
 export async function regenDialog(rigger: any): Promise<void> {
   if (!rigger || !canWrite(rigger)) return;
+  // A double click opens one dialog and rolls one ECCM Test.
+  await onceHere(`regen:${String(rigger.uuid ?? '')}`, () => regenOnce(rigger));
+}
+async function regenOnce(rigger: any): Promise<void> {
   const m = monitorOf(rigger);
   const worst = X.CHANNELS.filter((c) => m[c].boxes > 0);
   if (!worst.length) { warn(tx('SR2E.VRig98.Miji.clean', { name: String(rigger.name ?? '') })); return; }
@@ -622,7 +703,7 @@ export async function regenerate(rigger: any, channel: X.Channel): Promise<numbe
   const after = X.regenerate(flag(rigger, SIGNAL_FLAG), channel, r.successes);
   await rigger.setFlag(SYSTEM_ID, SIGNAL_FLAG, after);
   const off = m[channel].boxes - after[channel].boxes;
-  await post(`${rollHtml(tx('SR2E.VRig98.Miji.regenRoll', { name: raw(rigger), channel: chLabel(channel) }), r)}<p><strong>${tx('SR2E.VRig98.Miji.regenDone', { boxes: off, left: after[channel].boxes })}</strong></p>`, { speaker: speaker(rigger), rolls });
+  await post(`${rollHtml(tx('SR2E.VRig98.Miji.regenRoll', { name: raw(rigger), channel: chLabel(channel) }), r)}<p><strong>${tx('SR2E.VRig98.Miji.regenDone', { boxes: escHtml(tNoun(off, 'box')), left: after[channel].boxes })}</strong></p>`, { speaker: speaker(rigger), rolls });
   return off;
 }
 
@@ -634,9 +715,16 @@ export function signalContext(actor: any): { text: string; any: boolean } | null
   return { text, any: X.CHANNELS.some((c) => m[c].boxes > 0) };
 }
 
-/** The chat card buttons of this file. */
-/** The MIJI cards whose Apply is running on this client (a double click is one Apply). */
+/** The MIJI cards whose Apply is running on this client (a double click is one Apply); also the sheet buttons in flight. */
 const busy = new Set<string>();
+/** Run `fn` unless the same step is already running on this client (a double click runs once). */
+async function onceHere(key: string, fn: () => Promise<void>): Promise<void> {
+  if (busy.has(key)) return;
+  busy.add(key);
+  try { await fn(); } finally { busy.delete(key); }
+}
+
+/** The chat card buttons of this file. */
 
 export async function onCard(message: any, button: HTMLButtonElement, action: string): Promise<void> {
   if (action === 'vrig98Apply') {

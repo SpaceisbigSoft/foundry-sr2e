@@ -2,6 +2,15 @@
 
 This is the history of the unofficial Shadowrun 2nd Edition system for Foundry VTT (system id `shadowrun2e_unified`; `sr2e` until v0.93.0), newest version first. Every rules change since v0.70.0 has a house-rule switch that puts the old behaviour back. The system was built with AI (Anthropic's Claude) under human direction, and it has not yet been play-tested at a real table.
 
+## v0.99.2 — Live-run fixes for vehicles, security and ware (29 Nov 2026)
+Fixes from the v0.98.0 and v0.99.0 live runs. No rules defaults change.
+- **Fixed (security):** a player can no longer command, drive or fire drones he doesn't own by adding them to his rigger's list: the GM gives him ownership of a drone to lend it (a foreign drone stays listed, marked, with its Unsubscribe button); a teammate's drone in a player's list no longer makes him its network rigger.
+- **Fixed (GM secrets):** the GM-only search, sniffer, police, motion-sensor and ED/ECD cards carry their dice in the text only, so no player's client receives the roll.
+- **Fixed:** the clinic tool's "Remove cyberware" and "Set a ware's damage level" work; the GM's Apply on a player's surgery card is no longer refused under the book rules, and its confirm names the real item; motion and vibration sensors count movement once (and show their TN rows); a damaged orthoskin no longer gets the "only the better armor counts" note; no Comprehension Test for the drone the rigger is jumped into; a fresh MIJI roll with the same faces as an earlier one applies; double clicks on Repair, the captain's chair and the Signal Monitor regeneration run once.
+- **Changed:** the surgeon's fee is sized by the ware's Essence before the surgery (was after; Cybertechnology prices surgery by category only, so sizing by Essence is the system's reading). "Release vehicle" keeps the rigger aboard (by design: leave the seat with the crew tool).
+- **Wording:** the GM's install toast says the ware went in (with its warning); the install box unticks after a refusal; "1 box cleared"; MIJI says how many boxes landed; "No further cyberware is damaged."; removal, sniffer, police and clinic cards show their TN rows; hours under a day to a tenth, in the reader's number format; the GM tools' actor lists start at "(choose)"; an old access card says its rule is off instead of rolling under it.
+- API changes: none.
+
 ## v0.99.1 — Ware damage proof timing (28 Nov 2026)
 - **Fixed:** a repair card had to be newer than the damage it clears, but the damage's time was read from Foundry v14's server clock, which isn't a calendar time, so every card passed; it now uses the same clock as the cards (found in the live run).
 - API changes: none.

@@ -2488,6 +2488,20 @@ export class SR2Actor extends Actor {
   }
 
   /**
+   * v0.99.1 (live run): the GM's Apply confirm's operation line from the documents (plain text): the real item's name
+   * and its Essence or Body Index as surgeryFromCard derives them (the card's `itemName` and `points` are the
+   * author's words). '' when the card names nothing real.
+   */
+  static surgeryApplyLine(f: any): string {
+    const patient: any = fromUuidSync(String(f?.snap?.surgery?.patientUuid ?? ''));
+    const sg = SR2Actor.surgeryFromCard(f?.snap?.surgery, patient, true);
+    if (!sg) return '';
+    let surgeon = '';
+    try { surgeon = String((fromUuidSync(String(f?.surgeonUuid ?? '')) as any)?.name ?? ''); } catch { surgeon = ''; }
+    return tx('SR2E.Text.Trust.surgery', { surgeon: surgeon || String(f?.surgeonUuid ?? ''), patient: String(patient?.name ?? ''), item: sg.itemName, points: sg.points });
+  }
+
+  /**
    * v0.81.1 (RA2-1, SEC1-7): what applying a surgery card does with money, as plain text for the GM's confirm
    * ("¥1,200 charged to Bob", "no money changes hands"), worked out as applySurgeryAsGm will (state from the patient).
    */
@@ -2618,6 +2632,8 @@ export class SR2Actor extends Actor {
       const list = [...(patient.system.recovering ?? [])];
       const i = list.findIndex((r: any) => r.itemId === sg.itemId);
       if (i >= 0) { list[i] = { ...list[i], until: now + days * 86400, care, factor }; await patient.update({ 'system.recovering': list }); }
+      // v0.99.1 (live run): a Karma re-roll's card keeps the fee line (nothing charged again).
+      fee99 = CLG99.surgeonFeeNote(patient, opItem, { id: sg.id, points: Number(sg.points ?? 0), grade: sg.grade99 });
     }
     // v0.48.0: paid care (hospital, intensive) for the recovery days, charged once.
     // A re-roll that changes the days charges or refunds the difference.
@@ -2629,6 +2645,9 @@ export class SR2Actor extends Actor {
       const ok = await patient.adjustNuyen?.(-diff, tx('SR2E.Text.Actor.careAfterSurgery', { itemName: sg.itemName, days: plural(days, 'day') }));
       if (ok) { next.paid = true; next.paidAmount = owed; careNote = diff > 0 ? tx('SR2E.Card.Actor.careCosts', { diff }) : tx('SR2E.Card.Actor.ofCareRefunded', { value: -diff }); }
       else careNote = ` <em>${tx('SR2E.Card.Actor.canTPayForCare', { sgPatientName: escText(sg.patientName), diff })}</em>`;
+    } else if (sg.installed && sg.paid && owed > 0) {
+      // v0.99.1 (live run): a re-roll that changes nothing keeps the care line (text only: nothing charged).
+      careNote = ` ${tx('SR2E.Clinic99.carePaidBefore', { amount: owed.toLocaleString() })}`;
     }
     // Mark the recovery as paid (or not) so changing the care later refunds only what was paid.
     if (patient && care && recoveryCareCost(care, 1) > 0) {
@@ -8699,6 +8718,8 @@ export class SR2Actor extends Actor {
     // v0.92.3 (RULES.GEAR_V923.cyberDamage 'book', Shadowtech p. 36; Cybertechnology p. 44): systems hit by the wound.
     if (gearBook('cyberDamage') && (level === 'S' || level === 'D')) return this.#systemDamageBook(ware.filter((w) => !w.bioware && !/cortex\s*bomb|cranial\s*bomb|fingertip/i.test(w.name)), level);
     const odds = cyberDamageChances(ware, calledLocation);
+    // v0.99.1 (live run): "No further cyberware is damaged" when some already is (read before this check writes).
+    const none99 = CLG99.noDamageText([...this.items].filter((i: any) => i.type === 'cyberware' && i.system.installed));
     if (!odds.length) {
       await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), content: `<p>${tx('SR2E.Card.Actor.hasNoWorkingCyberwareToDamage', { name: escText(this.name) })}</p>` });
       return [];
@@ -8716,7 +8737,7 @@ export class SR2Actor extends Actor {
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }), rolls,
       content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.cyberwareDamageCheck2', { part: calledLocation ? ` (${escText((LIMB_LABELS[calledLocation] ?? calledLocation).toLowerCase())})` : '' })}</h3><ul>${rows}</ul></div>
-        <p>${hit.length ? `<strong>${tx('SR2E.Card.Actor.damaged2')}</strong> ${tx('SR2E.Card.Actor.givesNothingUntilRepaired', { hit: escText(hit.map((h) => h.name).join(', ')) })}` : tx('SR2E.Card.Actor.noCyberwareIsDamaged')}</p>`,
+        <p>${hit.length ? `<strong>${tx('SR2E.Card.Actor.damaged2')}</strong> ${tx('SR2E.Card.Actor.givesNothingUntilRepaired', { hit: escText(hit.map((h) => h.name).join(', ')) })}` : none99}</p>`,
     });
     return hit.map((h) => h.name);
   }
@@ -8727,6 +8748,8 @@ export class SR2Actor extends Actor {
    * success ignores it. Moderate or worse marks it damaged (it gives nothing until repaired); Light is noted only.
    */
   async #systemDamageBook(ware: Array<{ id: string; name: string; damaged: boolean }>, level: string): Promise<string[]> {
+    // v0.99.1 (live run): "No further cyberware is damaged" when some already is (read before this check writes).
+    const none99 = CLG99.noDamageText(ware.map((w) => this.items.get?.(w.id) ?? [...this.items].find((i: any) => i.id === w.id)));
     const rolls: any[] = [];
     const count = await new Roll('1d6').evaluate();
     rolls.push(count);
@@ -8759,7 +8782,7 @@ export class SR2Actor extends Actor {
       if ((now99 ? CL99.levelStops(now99) : systemStops(d)) && it && !w.damaged) { await it.update({ 'system.damaged': true }); hit.push(w.name); }
     }
     const list = rows.length ? `<ul>${rows.join('')}</ul>` : '';
-    const verdict = hit.length ? `<strong>${tx('SR2E.Card.Actor.damaged2')}</strong> ${tx('SR2E.Card.Actor.givesNothingUntilRepaired', { hit: escText(hit.join(', ')) })}` : tx('SR2E.Card.Actor.noCyberwareIsDamaged');
+    const verdict = hit.length ? `<strong>${tx('SR2E.Card.Actor.damaged2')}</strong> ${tx('SR2E.Card.Actor.givesNothingUntilRepaired', { hit: escText(hit.join(', ')) })}` : none99;
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), rolls, content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.systemDamageTitle', { level, n })}</h3>${list}</div><p>${verdict}</p>` });
     return hit;
   }
@@ -8900,8 +8923,9 @@ export class SR2Actor extends Actor {
       const r = await successTest({ dice: o.dice, targetNumber: t.tn, modifiers: o.modifiers, roll: foundryRoller(rolls) });
       const ok = searchFinds(r.successes);
       (ok ? found : missed).push(t.name);
-      const why = escText(r.modifiers.map((m) => `${m.label} ${m.value >= 0 ? '+' : ''}${m.value}`).join(', '));
-      rows.push(`<li>${escText(t.name)} (<span title="${tx('SR2E.Card.Actor.tnBase2', { baseTargetNumber: r.baseTargetNumber, part: why ? `; ${why}` : '' })}">${tx('SR2E.Card.Actor.tn4', { targetNumber: r.targetNumber })}</span>): ${escText(plural(r.successes, 'success'))}${ok ? ` — <strong>${tx('SR2E.Card.Actor.found3')}</strong>` : tx('SR2E.Card.Actor.missed')}</li>`);
+      // v0.99.1 (live run): the TN's rows inline (a frisk row's label already ends in its value: not shown twice), and
+      // the dice in the text (the GM-only card carries no rolls).
+      rows.push(`<li>${escText(t.name)} (${escText(KG99.tnText(r))}): ${escText(KG99.rolledText(r))}${ok ? ` — <strong>${tx('SR2E.Card.Actor.found3')}</strong>` : tx('SR2E.Card.Actor.missed')}</li>`);
     }
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
     // v0.58.0: whether what was found is legal (and covered by a permit).
@@ -8913,7 +8937,9 @@ export class SR2Actor extends Actor {
         <p>${found.length ? `<strong>${tx('SR2E.Card.Actor.found')}</strong> ${escText(found.join(', '))}.` : list.length ? `<strong>${tx('SR2E.Card.Actor.nothingFound')}</strong>` : tx('SR2E.Card.Actor.thereIsNothingOfThatKind')}</p>${legal.length ? `<ul class="sr2e-legal">${legal.map((x) => `<li>${escText(x)}</li>`).join('')}</ul>` : ''}`,
     });
     if (list.some((t) => t.tn !== null)) {
-      await ChatMessage.create({ speaker: o.speaker, whisper: gms, blind: true, rolls, content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> ${tx('SR2E.Card.Actor.sSearchOf', { searcherName: escText(o.searcherName), targetName: escText(o.target.name) })}</p><ul>${rows.join('')}</ul>` });
+      // v0.99.1 (live run): no rolls on the GM-only card: Foundry sends a message's roll data to every client (a
+      // player's console showed the hidden items, TNs and results) and Dice So Nice would show them.
+      await ChatMessage.create({ speaker: o.speaker, whisper: gms, blind: true, content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> ${tx('SR2E.Card.Actor.sSearchOf', { searcherName: escText(o.searcherName), targetName: escText(o.target.name) })}</p><ul>${rows.join('')}</ul>` });
     }
     return { found, missed };
   }
@@ -17892,6 +17918,8 @@ export class SR2Actor extends Actor {
     if (v?.type === 'site' && v.system?.riggerUuid === this.uuid) await v.setRigger(null);
     else if (v && v.system?.controllerUuid === this.uuid) await v.setController(null);
     else await this.update({ 'system.rigging.vehicleUuid': '', 'system.rigging.jumpedIn': false });
+    // v0.99.2 (review): letting go hands the vehicle to its autopilot; it does not take the character out of it (a
+    // rigger in his van stays aboard). Leaving the seat is the crew tool's job.
   }
 
   /**
@@ -18450,9 +18478,45 @@ export class SR2Actor extends Actor {
     await this.update({ 'system.locks': locks });
   }
 
-  /** Drones subscribed to this rigger's remote control deck. */
+  /**
+   * Drones subscribed to this rigger's remote control deck. Live-run fix (security): the subscriber list is player-writable,
+   * so on a non-GM client (or a GM re-running a player's card, runAsAuthor) only drones the acting user owns count.
+   */
   subscribedDrones(): any[] {
-    return [...(this.sys.rigging?.subscribed ?? [])].map((u: string) => fromUuidSync(u)).filter((d: any) => d?.type === 'vehicle');
+    return [...(this.sys.rigging?.subscribed ?? [])].map((u: string) => fromUuidSync(u)).filter((d: any) => d?.type === 'vehicle' && SR2Actor.#mayCommandDrone(d));
+  }
+
+  /**
+   * v0.99.2 (review): every vehicle on the deck's subscriber list, with whether this resolution may command it. The
+   * sheet lists them all (a drone that is not the user's still takes a deck slot, and he can unsubscribe it).
+   */
+  subscriberEntries(): Array<{ uuid: string; drone: any; mine: boolean }> {
+    // v0.99.2 (second review): every entry, also one that no longer resolves to a vehicle (it still takes a slot in
+    // subscribeDrone's count), so the sheet can offer its Unsubscribe.
+    return [...(this.sys.rigging?.subscribed ?? [])].map((u: string) => {
+      const d: any = fromUuidSync(u);
+      const drone = d?.type === 'vehicle' ? d : null;
+      return { uuid: String(u), drone, mine: Boolean(drone) && SR2Actor.#mayCommandDrone(drone) };
+    });
+  }
+
+  /** Live-run fix (security): whether this resolution may command a drone: GM authority, or the acting user owns it. */
+  static #mayCommandDrone(drone: any): boolean {
+    return isGmNow() || canWriteNow(drone);
+  }
+
+  /** Live-run fix: the subscribed uuids this resolution may not command (a non-GM's list naming someone else's drone). */
+  #foreignDrones(): any[] {
+    return [...(this.sys.rigging?.subscribed ?? [])].map((u: string) => fromUuidSync(u)).filter((d: any) => d?.type === 'vehicle' && !SR2Actor.#mayCommandDrone(d));
+  }
+
+  /** Live-run fix: a group command with no drone this user may command is refused before the action is spent (one warning). */
+  #noCommandableDrones(): boolean {
+    if (this.subscribedDrones().length) return false;
+    const foreign = this.#foreignDrones();
+    if (!foreign.length) return false;
+    ui.notifications?.warn?.(tx('SR2E.Notify.Actor.notYourDrone', { name: escHtml(foreign.map((d: any) => String(d.name ?? '')).join(', ')) }));
+    return true;
   }
 
   /** Subscribe a vehicle to this rigger's remote control deck (up to its capacity). */
@@ -18460,6 +18524,11 @@ export class SR2Actor extends Actor {
     const r = this.sys.derived?.rigging;
     if (!r?.rcd) {
       ui.notifications?.warn?.(tx('SR2E.Notify.Actor.hasNoRemoteControlDeck', { name: escHtml(this.name) }));
+      return false;
+    }
+    // Live-run fix (security): only a drone this user owns (a GM: any).
+    if (!SR2Actor.#mayCommandDrone(drone)) {
+      ui.notifications?.warn?.(tx('SR2E.Notify.Actor.notYourDrone', { name: escHtml(String(drone?.name ?? '')) }));
       return false;
     }
     const list: string[] = [...(this.sys.rigging?.subscribed ?? [])];
@@ -18480,6 +18549,7 @@ export class SR2Actor extends Actor {
   async groupDrive(opts: DriveOptions = {}): Promise<number> {
     // v0.98.0 (RULES.VRIG_V98.miji 'book', Rigger 2 p. 70): the command channel lost, no drone takes it (one warning).
     if (VR98G.commandRefused(this)) return 0;
+    if (this.#noCommandableDrones()) return 0;
     // v0.59.0: a command to the subscribed drones takes the rigger's action (RULES.ACTIONS.costs.droneCommand).
     if (!(await this.useAction('droneCommand', tx('SR2E.Card.Actor.aCommandToTheDrones')))) return 0;
     let n = 0;
@@ -18497,6 +18567,7 @@ export class SR2Actor extends Actor {
   async groupAttack(targetUuid: string, opts: AttackOptions = {}): Promise<number> {
     // v0.98.0 (RULES.VRIG_V98.miji 'book', Rigger 2 p. 70): the command channel lost, no drone takes it (one warning).
     if (VR98G.commandRefused(this)) return 0;
+    if (this.#noCommandableDrones()) return 0;
     if (!(await this.useAction('droneCommand', tx('SR2E.Card.Actor.aCommandToTheDrones')))) return 0;
     let n = 0;
     for (const d of this.subscribedDrones()) {
@@ -18805,7 +18876,9 @@ export class SR2Actor extends Actor {
   /** v0.57.0: a crash test called for (heavy damage, tires shot out): the driver, or the autopilot. */
   async crashTestFor(o: { tn?: number; why?: string } = {}): Promise<SuccessTestResult | null> {
     if (this.type !== 'vehicle') return null;
-    return this.driveTest({ crashTest: true, label: tx('SR2E.Card.Actor.crashTestWhy', { why: o.why ?? tx('SR2E.Card.Actor.damageWord') }), ...(o.tn ? { modifiers: [{ label: o.why ?? tx('SR2E.Card.Mod.crash'), value: o.tn }] } : {}) });
+    // Live-run fix: an empty reason (a card with none) gets the default label too, so the TN row is never unlabelled.
+    const why = String(o.why ?? '').trim();
+    return this.driveTest({ crashTest: true, label: tx('SR2E.Card.Actor.crashTestWhy', { why: why || tx('SR2E.Card.Actor.damageWord') }), ...(o.tn ? { modifiers: [{ label: why || tx('SR2E.Card.Mod.crash'), value: o.tn }] } : {}) });
   }
 
   /**
@@ -19197,7 +19270,8 @@ export class SR2Actor extends Actor {
     }
     const ctl: any = drone.controller?.() ?? null;
     const remoteRigger = ctl && drone.system.controlMode === 'jumped' && !drone.isAboard(ctl) ? ctl : null;
-    const subscriber: any = allActors().find((a: any) => (a.system?.rigging?.subscribed ?? []).includes(drone.uuid)) ?? null;
+    // v0.99.2 (review): a player rigger's list counts only for a drone his owners own (VR98G.listsOwnDrone).
+    const subscriber: any = allActors().find((a: any) => (a.system?.rigging?.subscribed ?? []).includes(drone.uuid) && VR98G.listsOwnDrone(a, drone)) ?? null;
     const rigger: any = remoteRigger ?? subscriber;
     const signal = rigger?.rcdSignal?.() ?? 0;
     const tn = jamTarget({ signal, eccm: drone.system.eccm ?? 0 });
@@ -19232,7 +19306,8 @@ export class SR2Actor extends Actor {
   #droneLinkFacts(drone: any) {
     const ctl: any = drone.controller?.() ?? null;
     const kind = droneLinkKind({ controlMode: String(drone.system.controlMode ?? 'autopilot'), controllerAboard: Boolean(ctl && drone.isAboard(ctl)), hasController: Boolean(ctl) });
-    const subscriber: any = allActors().find((a: any) => (a.system?.rigging?.subscribed ?? []).includes(drone.uuid)) ?? null;
+    // v0.99.2 (review): a player rigger's list counts only for a drone his owners own (VR98G.listsOwnDrone).
+    const subscriber: any = allActors().find((a: any) => (a.system?.rigging?.subscribed ?? []).includes(drone.uuid) && VR98G.listsOwnDrone(a, drone)) ?? null;
     const rigger: any = (kind.remoteJumped ? ctl : null) ?? subscriber;
     const deck: any = rigger ? [...rigger.items].filter((i: any) => i.type === 'gear' && (i.system?.rcdRating ?? 0) > 0 && !i.system?.damaged && isCarried(i))
       .sort((a: any, b: any) => b.system.rcdRating - a.system.rcdRating)[0] ?? null : null;

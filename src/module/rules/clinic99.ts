@@ -107,7 +107,8 @@ export function feeFactor(grade: string, bioware = false): number {
 
 /**
  * The surgeon's fee for an operation at its list price (Cybertechnology p. 54, "Surgery (includes cost of surgeon)"),
- * sized by the Essence the ware actually costs (its grade applied; bioware by its Body Index); 0 when the fee is off.
+ * sized by the Essence the ware costs going in, before the surgery changed it (its grade applied; v0.99.1; bioware by
+ * its Body Index); 0 when the fee is off.
  * The graded × 50 / × 200 is not on it (Cybertechnology p. 44 multiplies the daily rates: the care).
  */
 export function surgeonFee(points: number, bioware: boolean): number {

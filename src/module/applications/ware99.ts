@@ -3,7 +3,8 @@
  *
  * - Ware that may not be installed together (SSC p. 87: boosted reflexes with wired reflexes or a control rig;
  *   Shadowtech p. 17: orthoskin with dermal plating): `preUpdateItem` and `preCreateItem` hooks keep a player's item
- *   out (the `installed` change is dropped, a new item is created uninstalled), with a warning; a GM is only warned.
+ *   out (the `installed` change is dropped, a new item is created uninstalled), with a warning; a GM is only warned
+ *   (once the write is in: gmWentIn).
  *   `surgeryClash` lets the surgery button refuse the same way.
  * - Leading with a cyberlimb in melee (Cybertechnology p. 50): `limbLeadModifier`, the attack's TN modifier.
  *
@@ -51,22 +52,37 @@ function actingPlayer(): any {
   return a && !a.isGM ? a : null;
 }
 const isGm = (userId?: string): boolean => !actingPlayer() && Boolean(g().game?.users?.get?.(userId)?.isGM ?? (userId === undefined && g().game?.user?.isGM));
-/** The refusal as a warning, its values escaped where they are passed (as the other v0.9x notifications do). */
-const warn = (c: { why: string; other: string }, item: any): void => {
+const pairOf = (why: string): 'boostedVcr' | 'orthoPlating' | 'boostedWired' =>
+  why === W.PAIR_KEY('boostedVcr') ? 'boostedVcr' : why === W.PAIR_KEY('orthoPlating') ? 'orthoPlating' : 'boostedWired';
+/**
+ * The refusal as a warning, its values escaped where they are passed (as the other v0.9x notifications do). v0.99.1
+ * (live run): a GM's own write isn't refused, so the GM's toast says so: `went` (after the write: "went in beside …
+ * (warning)") or `gm` (before a GM's surgery: "may not go in beside … (warning)").
+ */
+const warn = (c: { why: string; other: string }, item: any, mode: 'refuse' | 'went' | 'gm' = 'refuse'): void => {
   const n = g().ui?.notifications;
   const name = escHtml(String(item?.name ?? ''));
   const other = escHtml(c.other);
-  if (c.why === W.PAIR_KEY('boostedVcr')) n?.warn?.(tx('SR2E.Ware99.Refuse.boostedVcr', { name, other }));
-  else if (c.why === W.PAIR_KEY('orthoPlating')) n?.warn?.(tx('SR2E.Ware99.Refuse.orthoPlating', { name, other }));
-  else n?.warn?.(tx('SR2E.Ware99.Refuse.boostedWired', { name, other }));
+  const pair = pairOf(c.why);
+  if (mode === 'refuse') {
+    // Literal keys: the v0.89.1 key check reads each notification's key from the source.
+    if (pair === 'boostedVcr') n?.warn?.(tx('SR2E.Ware99.Refuse.boostedVcr', { name, other }));
+    else if (pair === 'orthoPlating') n?.warn?.(tx('SR2E.Ware99.Refuse.orthoPlating', { name, other }));
+    else n?.warn?.(tx('SR2E.Ware99.Refuse.boostedWired', { name, other }));
+    return;
+  }
+  const why = tKey(`SR2E.Ware99.Why.${pair}`);
+  n?.warn?.(mode === 'went' ? tx('SR2E.Ware99.Gm.wentIn', { name, other, why }) : tx('SR2E.Ware99.Gm.mayNot', { name, other, why }));
 };
 
-/** preUpdateItem: a player's ware that may not go in beside what is there stays out; a GM is only warned. False: nothing left. */
+/**
+ * preUpdateItem: a player's ware that may not go in beside what is there stays out (warned); a GM's goes in, warned
+ * after the write (gmWentIn: a batch is read once it applied). False: nothing left.
+ */
 export function preUpdateWare(item: any, change: any, userId?: string): false | void {
   const c = wareClash(item, change);
-  if (!c) return;
+  if (!c || isGm(userId)) return;
   warn(c, item);
-  if (isGm(userId)) return;
   delete change.system.installed;
   if (!Object.keys(change.system).length) delete change.system;
   if (!Object.keys(change).filter((k) => k !== '_id').length) return false;
@@ -75,10 +91,22 @@ export function preUpdateWare(item: any, change: any, userId?: string): false | 
 /** preCreateItem: such ware created installed on a player's actor is created uninstalled; a GM is only warned. */
 export function preCreateWare(item: any, data: any, userId?: string): void {
   const c = wareClash(item, data ?? {}, true);
-  if (!c) return;
+  if (!c || isGm(userId)) return;
   warn(c, item);
-  if (isGm(userId)) return;
   item.updateSource?.({ 'system.installed': false });
+}
+
+/**
+ * updateItem / createItem on the writing GM's own client (v0.99.1, live run): ware the GM put in beside what it may
+ * not go with is warned once it is in, read after the write (so a batch is judged as it ended, not before it ran).
+ */
+export function gmWentIn(item: any, change: any, userId: string | undefined, create = false): boolean {
+  if (!userId || userId !== g().game?.user?.id || !isGm(userId)) return false;
+  if (!create && change?.system?.installed !== true) return false;
+  const c = installedClash(item);
+  if (!c) return false;
+  warn(c, item, 'went');
+  return true;
 }
 
 /**
@@ -88,8 +116,9 @@ export function preCreateWare(item: any, data: any, userId?: string): void {
 export function surgeryClash(item: any): boolean {
   const c = item?.system?.installed ? null : W.installClash({ id: item?.id, name: item?.name, type: item?.type, system: { ...(item?.system ?? {}), installed: true } }, othersOf(item));
   if (!c) return false;
-  warn(c, item);
-  return !isGm();
+  const gm = isGm();
+  warn(c, item, gm ? 'gm' : 'refuse');
+  return !gm;
 }
 
 /**
@@ -133,6 +162,6 @@ export function registerWare99(): void {
   const H = g().Hooks;
   H?.on?.('preUpdateItem', (item: any, change: any, _opts: any, userId: string) => preUpdateWare(item, change, userId));
   H?.on?.('preCreateItem', (item: any, data: any, _opts: any, userId: string) => preCreateWare(item, data, userId));
-  H?.on?.('updateItem', (item: any, change: any, _opts: any, userId: string) => { void noticeInstalledPair(item, change, userId).catch(() => {}); });
-  H?.on?.('createItem', (item: any, _opts: any, userId: string) => { void noticeInstalledPair(item, null, userId, true).catch(() => {}); });
+  H?.on?.('updateItem', (item: any, change: any, _opts: any, userId: string) => { gmWentIn(item, change, userId); void noticeInstalledPair(item, change, userId).catch(() => {}); });
+  H?.on?.('createItem', (item: any, _opts: any, userId: string) => { gmWentIn(item, null, userId, true); void noticeInstalledPair(item, null, userId, true).catch(() => {}); });
 }

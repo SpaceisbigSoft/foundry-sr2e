@@ -348,6 +348,13 @@ export function degrade(raw: unknown, channel: Channel, boxes: number, op: MijiO
   return { ...m, [channel]: { boxes: Math.min(SIGNAL_BOXES, c.boxes + b), ops: [...new Set([...c.ops, op])] }, by: { rating: Math.min(30, whole(by.rating)), uuid: str(by.uuid) } };
 }
 
+/** How many of `boxes` land on a channel now (the monitor holds at most SIGNAL_BOXES a channel): what a card reports. */
+export function landedBoxes(raw: unknown, channel: Channel, boxes: number): number {
+  const m = signalMonitor(raw);
+  if (!(CHANNELS as readonly string[]).includes(channel)) return 0;
+  return Math.max(0, Math.min(SIGNAL_BOXES, m[channel].boxes + whole(boxes)) - m[channel].boxes);
+}
+
 /** The ECCM Test to regenerate a channel (Rigger 2 p. 72): ECCM dice vs the intruder's deck or ECM (the higher) + 3. */
 export function regenPlan(o: { eccm: number; intruderRating: number }): Side & { why?: string } {
   const s = side(o.eccm, whole(o.intruderRating) + 3);
@@ -370,8 +377,8 @@ export function degradationMods(value: number, label: string): TargetNumberModif
 
 // ---------------------------------------------------------------- Applied MIJI cards (GM-side once-guard)
 
-/** How many applied-MIJI keys a network remembers (three per card: id, dice, turn; the oldest drop off). */
-export const APPLIED_KEEP = 90;
+/** How many applied-MIJI keys a network remembers (up to four per card: id, test id, dice, turn; the oldest drop off). */
+export const APPLIED_KEEP = 120;
 
 /**
  * A MIJI card's dice signature: the operation, the two sides and the intruder's faces in order. A reposted copy of an

@@ -6,7 +6,7 @@
  * check only posts a card whispered to the GMs.
  */
 import { escHtml } from '../rules/html.ts';
-import { t as tx, tKey } from '../helpers/i18n.ts';
+import { t as tx, tKey, tCount } from '../helpers/i18n.ts';
 import { successTest, type SuccessTestResult, type TargetNumberModifier } from '../rules/dice.ts';
 import { searchTargets, searchFinds, type SearchTarget } from '../rules/armory.ts';
 import { isCarried, isAtHand } from '../rules/tweaks.ts';
@@ -37,6 +37,22 @@ function roller(sink: any[]): (count: number) => Promise<number[]> {
   };
 }
 const diceText = (r: SuccessTestResult): string => r.dice.map((d) => Number(d.total)).join(', ');
+
+/**
+ * v0.99.1 (live run): a GM-only test's TN with its rows inline (plain text: the caller escapes it), as the card shows
+ * them: "TN 6: base 4; Light +1, …", or "TN 4" with no rows.
+ */
+export function tnText(r: SuccessTestResult): string {
+  const mods = K.modsText(r.modifiers ?? []);
+  return mods ? tx('SR2E.Kit99.Search.tnMods', { tn: r.targetNumber, base: r.baseTargetNumber, mods }) : tx('SR2E.Card.Actor.tn4', { targetNumber: r.targetNumber });
+}
+/**
+ * v0.99.1 (live run): a GM-only test's dice and successes in the card's own text (plain text), "5, 3, 1 → 1 success".
+ * The GM-only cards carry no rolls (Foundry sends a message's roll data to every client, and Dice So Nice shows it).
+ */
+export function rolledText(r: SuccessTestResult): string {
+  return tx('SR2E.Kit99.Search.rolled', { dice: diceText(r) || '-', successes: tCount(r.successes, 'SR2E.Card.Actor.successes') });
+}
 
 // ================================================================ Smartlinks and smart goggles (attack)
 
@@ -101,7 +117,8 @@ export function sniffFor(target: any, method: string, kind: string): { targets: 
 /** One row of the search's GM card (plain text: the caller escapes it) for the sniffer's single test (`hit`) or a strip search (`hit` null: found). */
 export function sniffRow(itemName: string, hit: SuccessTestResult | null): { found: boolean; text: string } {
   const found = hit ? searchFinds(hit.successes) : true;
-  const text = hit ? tx('SR2E.Kit99.Sniff.row', { name: itemName, tn: hit.targetNumber, successes: hit.successes }) : tx('SR2E.Kit99.Search.stripRow', { name: itemName });
+  // v0.99.1 (live run): the load's rows inline and "N successes" as the other cards say it.
+  const text = hit ? tx('SR2E.Kit99.Sniff.row', { name: itemName, tn: tnText(hit), result: rolledText(hit) }) : tx('SR2E.Kit99.Search.stripRow', { name: itemName });
   return { found, text };
 }
 
@@ -140,7 +157,7 @@ export function manualSearchFrom(form: Record<string, unknown>, method: string):
 // ================================================================ The police check (Shadowtech p. 103)
 
 /** A restricted item the character carries, as the check sees it (`catalogue`: the GM's catalogue's stricter number). */
-export interface PoliceItem { name: string; restriction: number; code: string; shown: boolean; catalogue: number | null }
+export interface PoliceItem { name: string; restriction: number; code: string; shown: boolean; catalogue: number | null; category?: string }
 
 /** The GM's catalogue entry (built-in or the world's) of an item's type and name, or null. */
 function catalogueEntry(type: string, name: string): { code: unknown; category: unknown } | null {
@@ -169,7 +186,7 @@ export function policeItems(subject: any): PoliceItem[] {
     const code = String(i.system?.legalCode ?? '').slice(0, 20);
     const n = K.policeRestriction({ code, category: i.system?.legality }, catalogueEntry(String(i.type), String(i.name ?? '')));
     if (n === null) continue;
-    out.push({ name: String(i.name ?? ''), restriction: n.restriction, code, shown: plain.has(i.id), catalogue: n.catalogue });
+    out.push({ name: String(i.name ?? ''), restriction: n.restriction, code, shown: plain.has(i.id), catalogue: n.catalogue, category: String(i.system?.legality ?? '').slice(0, 20) });
   }
   return out.slice(0, 60);
 }
@@ -191,14 +208,16 @@ export async function policeCheck(subject: any, o: { dice: number; enforcement: 
     const outcome = K.policeOutcome(r.successes);
     const catNote = i.catalogue === null ? '' : SPACE + tx('SR2E.Kit99.Police.catalogue', { n: i.catalogue });
     results.push({ name: i.name, tn, successes: r.successes, outcome });
-    lines.push(`${LI_OPEN}${tx('SR2E.Kit99.Police.row', { name: escHtml(i.name), code: escHtml(i.code || '-'), tn, dice: escHtml(diceText(r) || '-'), successes: r.successes })}${catNote} <strong>${escHtml(tKey(`SR2E.Kit99.Police.${outcome}`))}</strong>${LI_CLOSE}`);
+    lines.push(`${LI_OPEN}${tx('SR2E.Kit99.Police.row', { name: escHtml(i.name), code: escHtml(K.legalityText(i.code, i.category)), tn, dice: escHtml(diceText(r) || '-'), successes: tCount(r.successes, 'SR2E.Card.Actor.successes') })}${catNote} <strong>${escHtml(tKey(`SR2E.Kit99.Police.${outcome}`))}</strong>${LI_CLOSE}`);
   }
   const legal: string[] = subject.legalNotes?.(results.filter((x) => x.outcome === 'press').map((x) => x.name)) ?? [];
   const head = tx('SR2E.Kit99.Police.head', { subject: escHtml(String(subject.name ?? '')), officer: escHtml(o.officer || tx('SR2E.Kit99.Police.anOfficer')), dice, enforcement: int(o.enforcement, -3, 3, 0) });
   const empty = o.all ? tx('SR2E.Kit99.Police.nothing') : tx('SR2E.Kit99.Police.nothingShown');
   const body = items.length ? `<ul>${lines.join('')}</ul>` : `<p>${empty}</p>`;
   const notes = legal.length ? `<ul class="sr2e-legal">${legal.map((x) => LI_OPEN + escHtml(x) + LI_CLOSE).join('')}</ul>` : '';
-  await (globalThis as any).ChatMessage.create({ content: `<p><em>${tx('SR2E.Kit99.gmOnly')}</em> ${head}</p>${body}${notes}<p class="hint">${tx('SR2E.Kit99.Police.hint')}</p>`, whisper: gmIds(), blind: true, rolls });
+  // v0.99.1 (live run): no rolls on the GM-only card: Foundry sends a message's roll data to every client (a player's
+  // console showed the items, TNs and results) and Dice So Nice would show them; the dice are in the card's text.
+  await (globalThis as any).ChatMessage.create({ content: `<p><em>${tx('SR2E.Kit99.gmOnly')}</em> ${head}</p>${body}${notes}<p class="hint">${tx('SR2E.Kit99.Police.hint')}</p>`, whisper: gmIds(), blind: true });
   return results;
 }
 

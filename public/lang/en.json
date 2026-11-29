@@ -2004,6 +2004,7 @@
       "dronesSignalKm": "{length} / {rcdCapacity} drones · signal {signal} ({rangeKm} km)",
       "pilot2": "Pilot {pilot} · {status}",
       "unsubscribe": "Unsubscribe",
+      "droneNotYours": "(not yours: the GM must give you ownership)",
       "noDronesSubscribed": "No drones subscribed.",
       "subscribeADrone": "Subscribe a drone…",
       "groupDrivingTest": "Group driving test…",
@@ -3414,6 +3415,7 @@
         "hasNoRemoteControlDeck": "{name} has no remote control deck.",
         "sRemoteControlDeckHoldsDrones": "{name}'s remote control deck holds {rcdCapacity} drones; unsubscribe one first.",
         "hasNoWorkingSubscribedDrones": "{name} has no working subscribed drones.",
+        "notYourDrone": "Not yours to command: {name} (only a drone you own takes your rigger's commands).",
         "noneOfSSubscribedDronesCould": "None of {name}'s subscribed drones could fire.",
         "isNotChasingAnyone": "{name} is not chasing anyone.",
         "pickAChassisAndAPowerplant": "Pick a chassis and a powerplant.",
@@ -6198,7 +6200,6 @@
         "people": "{part} {uuidsLength} people",
         "inPlainSight": "{name}: in plain sight",
         "concealmentHighestDie": "{name} (concealment {need}): highest die {mad}{part}",
-        "tnBase2": "TN: Base {baseTargetNumber}{part}",
         "tn4": "TN {targetNumber}",
         "frisks": "frisks",
         "scans": "scans",
@@ -16025,7 +16026,9 @@
         "whyNoVehicle": "Not driving a vehicle: take the controls on the Rigging tab",
         "whyNoDeckInUse": "No cyberdeck in use: tick one In use on the Matrix tab",
         "whyNotJackedIn": "Jack in first",
-        "whyNoControlRig": "Jumping in needs a vehicle control rig"
+        "whyNoControlRig": "Jumping in needs a vehicle control rig",
+        "droneMissing": "(a drone that no longer exists)",
+        "droneUnknown": "A drone you cannot see"
       },
       "Shop": {
         "streetIndexTitle": "The price with its Street Index (×{si})",
@@ -21032,7 +21035,7 @@
       "Text": {
         "crashDice": ", +{n} crash dice",
         "offroadHalf": "Off-road without off-road suspension: Speed {speed}",
-        "partHolds": "Not enough damage to knock out the {part}.",
+        "partHolds": "Not enough damage to knock out the part hit ({part}).",
         "speedCapped": "{name} can't go faster than {max} (1.5 × its Speed)."
       },
       "Tool": {
@@ -21123,6 +21126,7 @@
       "Ed": {
         "ed": "{name}'s electronic deception vs Sensor",
         "ecd": "{name}'s ECD vs ED",
+        "gmCard": "GM only (rolled on the player's client for their Sensor Test):",
         "mod": "Electronic deception: Signature +{n}",
         "label": "ED",
         "tip": "Electronic deception: its rating in dice against a scanner's Sensor, +1 Signature per success (Rigger 2 p. 32, optional rule)."
@@ -21198,9 +21202,10 @@
         "card": "{name}: {op} on the {channel} of {target}",
         "intruderRoll": "{name}'s deck (Flux) vs the target deck's rating",
         "defenderRoll": "{name}'s deck (Flux) vs the intruder's module or ECM",
-        "hit": "{boxes} boxes of degradation on the {channel} of {target}.",
+        "hit": "{boxes} of degradation on the {channel} of {target}.",
+        "capped": " ({rolled} rolled; a channel holds at most {max})",
         "held": "{target}'s network holds: its channels stay clear.",
-        "backfire": "The interference fails: {boxes} boxes on {name}'s own system channel.",
+        "backfire": "The interference fails: {boxes} on {name}'s own system channel.",
         "apply": "Apply (GM)",
         "gmTitle": "Apply signal degradation",
         "gmLine": "{name}'s MIJI Test (counted again from the card's dice): {boxes} boxes on the {channel} of {target}.",
@@ -21219,17 +21224,17 @@
         "regenTitle": "{name}: regenerate a channel",
         "regenAction": "Regenerating signal degradation",
         "regenRoll": "{name}'s ECCM Test on the {channel}",
-        "regenDone": "{boxes} boxes cleared ({left} left).",
+        "regenDone": "{boxes} cleared ({left} left).",
         "clean": "{name}'s network has no degradation.",
         "pending": "The GM rolls {target}'s side of the test when applying this card.",
         "gmIntruder": "{name} (from the card): {dice} dice vs TN {tn}, rolled {faces}: {successes} successes.",
         "gmDefender": "{name} (rolled now): {dice} dice vs TN {tn}, rolled {faces}: {successes} successes.",
         "gmGear": "Protocol emulation module {pem}, intruder's ECM {ecm}; {target}'s ECCM {eccm}.",
-        "gmResult": "Result: {boxes} boxes on the {channel} of {target}.",
+        "gmResult": "Result: {boxes} on the {channel} of {target}.",
         "gmHeld": "Result: {target}'s network holds.",
-        "gmBackfire": "And {boxes} boxes on {name}'s own system channel (interference lost).",
+        "gmBackfire": "And {boxes} on {name}'s own system channel (interference lost).",
         "appliedCard": "GM: {name}'s {op} on the {channel} of {target}, the defence rolled on applying",
-        "sameDice": "Refused: these dice match a MIJI card already applied against {target} (a copy of it). A fresh roll is a new card.",
+        "sameDice": "Refused: this card is a copy of a MIJI card already applied against {target}. A fresh roll is a new card.",
         "oncePerTurn": "Refused: a MIJI Test by this intruder on this channel of {target}'s network has already been applied this Combat Turn."
       },
       "Ew": {
@@ -21239,6 +21244,7 @@
     "VSec98": {
       "Access": {
         "alertLabel": "{intruder} fails to access the rigged system",
+        "ruleOff": "Accessing a rigged system is switched off in the house rules now: this card no longer rolls or applies.",
         "alerted": "The security system goes on alert ({alert}).",
         "apply": "Apply (GM)",
         "badRoll": "This card's dice don't make the requested test.",
@@ -21393,7 +21399,7 @@
       },
       "Repair": {
         "noAvailability": "as the vehicle",
-        "parts": "Replacement parts (Rigger 2 p. 26): {cost}¥ for {boxes} boxes ({percent}% of the vehicle's cost per box), Availability {availability}; the repair starts when the parts arrive."
+        "parts": "Replacement parts (Rigger 2 p. 26): {cost}¥ for {boxes} boxes ({percent}% of the vehicle's cost per box), Availability {availability}; the repair project starts now (the GM holds it back if the parts aren't in yet)."
       },
       "Sensor": {
         "label": "{device} picks up {intruder}",
@@ -21473,8 +21479,11 @@
       "intruder": "Intruder",
       "noSites": "There is no security site actor in this world.",
       "ok": "OK",
+      "choose": "(choose)",
+      "pickActor": "Choose who it is for first.",
       "ownerOnly": "Only {name}'s owner or the GM can do that.",
       "roll": "{dice} vs TN {tn} ({successes} successes)",
+      "tnRows": "TN {base}: {rows}",
       "roll2": "Roll",
       "senseVibration": "Vibration (CSH)",
       "site": "Site"
@@ -21499,7 +21508,9 @@
       "nothingRecorded": "The damage record has nothing for that ware (already cleared).",
       "noPeople": "There are no characters or NPCs in the world.",
       "noWare": "Nobody has cyberware for this.",
-      "roll": "{dice} vs {tn}: successes {successes}",
+      "roll": "{dice} vs {tn}: {successes}",
+      "tnMods": "TN {tn} (base {base}; {mods})",
+      "tnOnly": "TN {tn}",
       "patient": "Character",
       "contact": "Contact",
       "typed": "Type the contact's ratings",
@@ -21592,7 +21603,11 @@
       "recordEvicted": "The damage record had no room: {owner}'s {item} left it to make room for {byOwner}'s {by}. Check that ware's damage with the Clinics and ware damage tool.",
       "goneEvicted": "A note of deleted ware ({item}, {level}) was dropped to make room for a newer one: if that ware is made again it has no damage.",
       "copyGotLevel": "Recorded damaged ware was deleted by a player: {owner}'s {item} of the same name and kind now has its {level} damage (clear it with the tool if it is really sound).",
-      "untickedAfter": "{user} took {owner}'s {name} out without the removal test (under the book's removal rule only the GM's Clinics and ware damage tool removes cyberware). Nothing was changed back."
+      "untickedAfter": "{user} took {owner}'s {name} out without the removal test (under the book's removal rule only the GM's Clinics and ware damage tool removes cyberware). Nothing was changed back.",
+      "choose": "(choose)",
+      "chooseFirst": "Choose a character first: nothing was chosen.",
+      "noFurtherDamaged": "No further cyberware is damaged.",
+      "carePaidBefore": "Care {amount}¥ (already paid)."
     },
     "Kit99": {
       "Mod": {
@@ -21639,7 +21654,9 @@
         "timeLabel": "Frisk: time spent",
         "stateLabel": "Frisk: the searcher is",
         "hint": "The frisk rows are the Manual Detection Modifiers Table (Neo-Anarchist's Guide p. 93); only a GM can order a strip search.",
-        "stripRow": "{name}: strip search"
+        "stripRow": "{name}: strip search",
+        "tnMods": "TN {tn}: base {base}; {mods}",
+        "rolled": "{dice} → {successes}"
       },
       "Sniff": {
         "standardRounds": "standard rounds: {n}",
@@ -21649,7 +21666,7 @@
         "miniGrenades": "mini-grenades: {n}",
         "standardGrams": "{n} g of explosive",
         "plastiqueGrams": "{n} g of plastique",
-        "row": "{name} (chemical sniffer, TN {tn}): successes {successes}"
+        "row": "{name} (chemical sniffer, {tn}): {result}"
       },
       "gmOnly": "GM only:",
       "Police": {
@@ -21666,14 +21683,19 @@
         "noOne": "No one to check: put tokens on the scene or make player characters.",
         "head": "Police check of {subject} by {officer} (dice: {dice}, enforcement {enforcement}).",
         "anOfficer": "an officer",
-        "row": "{name} (legality {code}, TN {tn}): {dice} → successes {successes}:",
+        "row": "{name} (legality {code}, TN {tn}): {dice} → {successes}:",
         "none": "not noticed",
         "warn": "noticed: a warning",
         "press": "presses the issue: a permit, or an arrest",
         "nothing": "They carry nothing restricted.",
         "nothingShown": "Nothing restricted in plain sight (tick \"Everything they carry\" if the officer suspects more).",
         "hint": "What the character carries is read from their own items. A concealed item needs the officer's Perception Test (a search) first.",
-        "catalogue": "(the GM's catalogue entry says {n}: the stricter counts)"
+        "catalogue": "(the GM's catalogue entry says {n}: the stricter counts)",
+        "cat": {
+          "permit": "needs a permit",
+          "restricted": "restricted",
+          "forbidden": "forbidden"
+        }
       }
     },
     "Ware99": {
@@ -21697,10 +21719,17 @@
         "limbPaid": "priced in its Essence already: Strength {strength}, Quickness {quickness}"
       },
       "Gm": {
-        "pairInstalled": "{user} installed {name} on {actor} beside {other}, though the two may not be installed together (Street Samurai Catalog p. 87; Shadowtech p. 17). The player's client skipped the refusal; nothing was changed."
+        "pairInstalled": "{user} installed {name} on {actor} beside {other}, though the two may not be installed together (Street Samurai Catalog p. 87; Shadowtech p. 17). The player's client skipped the refusal; nothing was changed.",
+        "wentIn": "{name} went in beside {other} (warning): {why}",
+        "mayNot": "{name} may not go in beside {other} (warning: a GM may go on): {why}"
       },
       "Migration": {
         "limbs99": "Cyberlimb enhancements already priced in their Essence (v0.99.0)"
+      },
+      "Why": {
+        "boostedWired": "boosted reflexes can never be used with wired reflexes (Street Samurai Catalog p. 87)",
+        "boostedVcr": "boosted reflexes can never be used with a vehicle control rig (Street Samurai Catalog p. 87)",
+        "orthoPlating": "orthoskin is not compatible with dermal plating (Shadowtech p. 17)"
       }
     }
   },

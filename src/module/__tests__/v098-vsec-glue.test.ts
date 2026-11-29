@@ -557,3 +557,74 @@ describe('second-round fixes (v0.98.0 fix2 vsec)', () => {
     } finally { delete g.Hooks; restore(); }
   });
 });
+
+describe('live-run fixes (v0.99.1): security', () => {
+  test('a motion sensor counts the movement once (rating 4, 2 m moved: TN 8, not 12), and the card lists the row', async () => {
+    const cls = g.CONFIG.Actor.documentClass;
+    const tokenFor0 = cls.tokenFor;
+    cls.tokenFor = () => ({ document: { movementHistory: [{ x: 0, y: 0, elevation: 0 }], elevation: 0 }, w: 0, h: 0, center: { x: 0, y: 0 } });
+    g.game.combat = { started: true };
+    g.canvas = { grid: { measurePath: () => ({ distance: 2 }) }, scene: { grid: { units: 'm' } } };
+    runner.stealthSide = () => ({ dice: 3, modifiers: [] });
+    try {
+      faces.push(6, 1, 1, 2);    // 6 + 2 = 8: one success at TN 8 (none at 12)
+      assert.equal((await G.sensorDetect(site, { name: 'PIR', rating: 4, sense: 'motion' }, runner)).detected, false);
+      const card = chat.at(-1).content;
+      assert.match(card, /vs TN 8 /);
+      assert.match(card, /TN 4: [^<]*\+4/);
+    } finally { cls.tokenFor = tokenFor0; g.game.combat = null; delete g.canvas; }
+  });
+  test('v0.99.2: the GM-only sensor card carries no rolls (dice in its text); rating 1 + 3 movement is TN 4 (the floor after the rows)', async () => {
+    const cls = g.CONFIG.Actor.documentClass;
+    const tokenFor0 = cls.tokenFor;
+    cls.tokenFor = () => ({ document: { movementHistory: [{ x: 0, y: 0, elevation: 0 }], elevation: 0 }, w: 0, h: 0, center: { x: 0, y: 0 } });
+    g.game.combat = { started: true };
+    g.canvas = { grid: { measurePath: () => ({ distance: 1.75 }) }, scene: { grid: { units: 'm' } } };
+    runner.stealthSide = () => ({ dice: 3, modifiers: [] });
+    try {
+      // 1.75 m moved on a motion sensor: +3 (CSH p. 99); rating 1 + 3 = TN 4 (not the floored 2 + 3 = 5).
+      faces.push(1, 1, 1);
+      await G.sensorDetect(site, { name: 'PIR', rating: 1, sense: 'motion' }, runner);
+      const m = chat.at(-1);
+      assert.ok(!m.rolls?.length, 'no rolls on the GM-only card');
+      assert.match(m.content, /1, 1, 1/);
+      assert.match(m.content, /vs TN 4 /);
+    } finally { cls.tokenFor = tokenFor0; g.game.combat = null; delete g.canvas; }
+  });
+  test("an access request made while the rule was on doesn't roll or apply once it is switched off", async (t) => {
+    const req = await G.requestAccess(site, runner, 'tap', 3);
+    const restore = oldWay({ 'VSEC_V98.access': 'v971' });
+    t.after(restore);
+    g.game.user = P1;
+    faces.push(6, 5, 1, 1, 2, 3, 4);
+    await G.onCard(req, { disabled: false } as any, 'vsec98Roll');
+    g.game.user = GM;
+    assert.equal(chat.length, 1);
+    assert.equal(faces.length, 7);
+    assert.ok(warnings.some((w) => /switched off in the house rules now/.test(w)));
+    await G.onCard(req, { disabled: false } as any, 'vsec98ApplyPin');
+    assert.equal(site.flags[S].vsec98.access, undefined);
+  });
+  test("the GM tool's Access and Rigger combat selects start at (choose); nothing chosen sends nothing", async () => {
+    g.game.actors = [site, runner, sec];
+    const dlg = g.foundry.applications.api.DialogV2;
+    const wait0 = dlg.wait, prompt0 = dlg.prompt;
+    const seen: string[] = [];
+    let pick = 'access';
+    dlg.wait = async () => pick;
+    dlg.prompt = async (o: any) => {
+      seen.push(String(o?.content ?? ''));
+      return pick === 'access' ? { intruder: '', step: 'tap', device: 3 } : { intruder: '', rigger: 'Actor.sec', who: 'intruder', decker: false, emulation: 0, pool: 0 };
+    };
+    try {
+      await G.openVsecTool();
+      pick = 'combat';
+      await G.openVsecTool();
+    } finally { dlg.wait = wait0; dlg.prompt = prompt0; delete g.game.actors; }
+    assert.equal(seen.length, 2);
+    for (const html of seen) assert.match(html, /<select name="intruder"><option value="" selected>\(choose\)<\/option>/);
+    assert.match(seen[1]!, /<option value="Actor.sec" selected>Eyes/);
+    assert.equal(chat.length, 0);
+    assert.equal(warnings.filter((w) => /Choose who it is for first/.test(w)).length, 2);
+  });
+});

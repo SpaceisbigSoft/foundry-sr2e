@@ -115,7 +115,8 @@ export function bioConflicts(bio: readonly BioItem[], cyberNames: readonly strin
   const warnings: string[] = [];
   let armorConflict = false;
   for (const c of B().conflicts) {
-    const b = bio.find((i) => i.installed && i.bioKind === c.bio);
+    // v0.99.1 (live run): damaged bioware does nothing (as bioEffect and the armor sum treat it), so it conflicts with nothing either.
+    const b = bio.find((i) => i.installed && !i.damaged && i.bioKind === c.bio);
     const cy = cyberNames.find((n) => n.toLowerCase().includes(c.cyber.toLowerCase()));
     if (!b || !cy) continue;
     if (c.rule === 'armor') {

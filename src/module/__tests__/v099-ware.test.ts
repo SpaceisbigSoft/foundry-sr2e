@@ -48,9 +48,9 @@ describe('v0.99.0 cyberware and bioware: the switches', () => {
     const src = ['src/module/rules/ware99.ts', 'src/module/applications/ware99.ts', 'src/module/applications/sheets.ts', 'src/module/documents/index.ts', 'src/module/models/index.ts']
       .map((f) => readFileSync(join(...f.split('/')), 'utf8')).join('\n');
     const keys = new Set([...src.matchAll(/SR2E\.Ware99\.[A-Za-z0-9_.]+[A-Za-z0-9]/g)].map((m) => m[0]));
-    for (const k of ['boostedWired', 'boostedVcr', 'orthoPlating']) { keys.add(`SR2E.Ware99.Refuse.${k}`); keys.add(`SR2E.Ware99.Note.${k}`); }
+    for (const k of ['boostedWired', 'boostedVcr', 'orthoPlating']) { keys.add(`SR2E.Ware99.Refuse.${k}`); keys.add(`SR2E.Ware99.Note.${k}`); keys.add(`SR2E.Ware99.Why.${k}`); }
     for (const k of ['limbStrengthCap', 'limbQuicknessCap']) keys.add(`SR2E.Ware99.Note.${k}`);
-    for (const dyn of ['SR2E.Ware99.Refuse', 'SR2E.Ware99.Note']) keys.delete(dyn);
+    for (const dyn of ['SR2E.Ware99.Refuse', 'SR2E.Ware99.Note', 'SR2E.Ware99.Why']) keys.delete(dyn);
     for (const k of keys) assert.ok(en[k], k);
     const draftPath = join('i18n-drafts', 'ware99.json');
     const draft = existsSync(draftPath) ? JSON.parse(readFileSync(draftPath, 'utf8')) : {};

@@ -709,3 +709,109 @@ describe('v0.99.1 live run: the rise time is on the same clock as a card\'s crea
     } finally { if (g.game) g.game.time = prev; }
   });
 });
+
+describe('v0.99.1 live run: the clinic tool, the fee, the cards', () => {
+  /** A dialog's form as Foundry gives it: `elements` is an HTMLFormControlsCollection, whose own item() and namedItem() methods shadow fields of those names. */
+  const formOf = (values: Record<string, string>) => {
+    const els: any = { length: Object.keys(values).length, item(i: number) { return Object.values(values)[i] ?? null; }, namedItem(n: string) { return Object.hasOwn(values, n) ? { value: values[n] } : null; } };
+    for (const [k, v] of Object.entries(values)) if (!(k in els)) els[k] = { value: v };
+    return { form: { elements: els } };
+  };
+  const withTool = async (op: string, answers: Array<Record<string, string>>, fn: () => Promise<void>, seen: string[] = []) => {
+    const api = g.foundry.applications.api.DialogV2;
+    const was = { wait: api.wait, prompt: api.prompt };
+    api.wait = async () => op;
+    api.prompt = async (o: any) => { seen.push(String(o.content)); const a = answers.shift(); return a ? o.ok.callback(null, formOf(a)) : null; };
+    try { await fn(); } finally { api.wait = was.wait; api.prompt = was.prompt; }
+  };
+
+  test('item 9: "Remove cyberware" reads the field named "item" (not elements.item(), the collection\'s method)', async () => {
+    faces.push(...Array(10).fill(1));
+    const seen: string[] = [];
+    await withTool('remove', [{ patient: runner.uuid }, { item: 'w', surgeon: doc.uuid }], () => G.openClinicTool(), seen);
+    assert.equal(wired.system.installed, false, 'the ware came out');
+    assert.ok(chat.some((m: any) => /removes Wired Reflexes/.test(m.content)));
+    // item 15: the actor picks start at "(choose)", nothing chosen.
+    assert.match(seen[0]!, /<select name="patient"><option value="" selected>\(choose\)<\/option>/);
+    assert.match(seen[1]!, /<select name="surgeon"><option value="" selected>\(choose\)<\/option>/);
+    assert.doesNotMatch(seen.join(''), /value="Actor[^"]*" selected/);
+  });
+
+  test('item 9: "Set a ware\'s damage level" works the same way', async () => {
+    await withTool('damage', [{ patient: runner.uuid }, { item: 'w', level: 'S' }], () => G.openClinicTool());
+    assert.equal(X.wareLevel(wired), 'S');
+    assert.equal(wired.system.damaged, true);
+  });
+
+  test('item 15: nothing chosen: a warning, nothing removed (no surgeon taken from the list)', async () => {
+    await withTool('remove', [{ patient: '' }], () => G.openClinicTool());
+    assert.equal(wired.system.installed, true);
+    assert.ok(warnings.some((w) => /Choose a character first/.test(w)));
+    warnings.length = 0;
+    await withTool('remove', [{ patient: runner.uuid }, { item: 'w', surgeon: '' }], () => G.openClinicTool());
+    assert.equal(wired.system.installed, true);
+    assert.ok(warnings.some((w) => /Choose a character first/.test(w)));
+  });
+
+  test('item 15: the removal card shows its TN rows and "N successes"', async () => {
+    faces.push(...Array(10).fill(1));
+    await G.removeWare(runner, wired, fixer);
+    const c = chat.at(-1).content;
+    assert.match(c, /No Biotech or Cybertechnology skill \(Intelligence\) \+4/);
+    assert.match(c, /vs TN \d+ \(base \d+; [^<]*\+4\): 0 successes/);
+    // v0.99.2 (review): one colon after "vs" in the roll line (the rows in parentheses).
+    assert.equal((c.match(/vs TN[^<]*/)?.[0] ?? '').split(':').length - 1, 1);
+    assert.match(c, /0 successes/);
+    assert.doesNotMatch(c, /successes \d/);
+  });
+
+  test('item 14: the surgeon\'s fee is sized by the Essence before the surgery changed it', () => {
+    // 0.5 Essence before (major invasive, 25,000); the book's surgery made it 0.4 (minor invasive, 5,000).
+    const eyes = item(runner, { id: 'e14', name: 'Cybereyes', flags: { [S]: { surgeryEssence: 0.5 } }, system: { essenceCost: 0.4, installed: false } });
+    assert.equal(G.surgeryCharges(runner, eyes, 0.4).fee, 25_000);
+    const plain = item(runner, { id: 'p14', name: 'Datajack', system: { essenceCost: 0.4, installed: false } });
+    assert.equal(G.surgeryCharges(runner, plain, 0.4).fee, 5_000, 'never operated on: its own cost');
+  });
+
+  test('item 15: a Karma re-roll\'s card keeps the fee line (nothing charged again)', async () => {
+    const eyes = item(runner, { id: 'e15', name: 'Cybereyes', system: { essenceCost: 0.2, installed: false } });
+    runner.nuyen = 100_000;
+    await G.chargeSurgeonFee(runner, eyes, { id: 'op15', points: 0.2, pay: true, itemName: 'Cybereyes' });
+    assert.equal(runner.nuyen, 95_000);
+    assert.match(G.surgeonFeeNote(runner, eyes, { id: 'op15', points: 0.2 }), /Surgeon's fee ¥5,000 paid/);
+    assert.equal(runner.nuyen, 95_000);
+    assert.equal(G.surgeonFeeNote(runner, eyes, { id: 'other', points: 0.2 }), '', 'another operation: no line');
+  });
+
+  test('item 15: "No further cyberware is damaged." when some already is', () => {
+    assert.equal(G.noDamageText([wired]), 'No cyberware is damaged.');
+    wired.system.damaged = true;
+    assert.equal(G.noDamageText([wired]), 'No further cyberware is damaged.');
+  });
+
+  test('item 15: a repair of ware this client can\'t write: no write tried, a plain line that the GM clears the record', async () => {
+    await G.recordHit(wired, 'M');
+    g.game.user = P2;
+    let writes = 0;
+    const setFlag = wired.setFlag;
+    wired.setFlag = async (...a: any[]) => { writes++; return setFlag.apply(wired, a); };
+    try {
+      await repairCard('t15', [5]);
+      const note = await G.repaired(wired, { repairer: runner, testId: 't15' });
+      assert.equal(writes, 0, 'no refused write (no red permission error)');
+      assert.match(note, /The GM clears the damage record/);
+    } finally { wired.setFlag = setFlag; }
+  });
+
+  test('item 13: the Repair button has the surgery button\'s one-at-a-time guard', async () => {
+    let calls = 0;
+    let done: () => void = () => {};
+    const first = G.oneSurgery('repair:Actor.run:w', () => { calls++; return new Promise<void>((r) => { done = r; }); });
+    await G.oneSurgery('repair:Actor.run:w', async () => { calls++; });
+    done();
+    await first;
+    assert.equal(calls, 1);
+    const sheets = readFileSync(join('src', 'module', 'applications', 'sheets.ts'), 'utf8');
+    assert.match(sheets, /#onRepairCyber[^}]*oneSurgery99\(`repair:/);
+  });
+});

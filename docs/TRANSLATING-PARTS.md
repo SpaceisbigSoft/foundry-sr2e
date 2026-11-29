@@ -313,6 +313,7 @@ See `docs/TRANSLATING.md` for the rest.
 | `SR2E.Card.Safehouse.monthSOfUpkeepOn`: {part} {yen}: {choiceMonths} month(s) of upkeep on | `{part}` | `SR2E.Card.Safehouse.paid` (Paid)<br>`SR2E.Card.Safehouse.pays` (pays) |
 | `SR2E.Catalogue942.moved`: SR2e: your catalogue ({n}) now lives in the world compendium {pack}. The old setting keeps its copy until you remove it (GM panel, Setup tab). | `{n}` | `SR2E.Count.template` ({count} template \| {count} templates) |
 | `SR2E.Catalogue942.removeBody`: Every one of the {n} in the old world setting is in the catalogue compendium. Remove the old copy? This can't be undone (save a catalogue file first if unsure). | `{n}` | `SR2E.Count.template` ({count} template \| {count} templates) |
+| `SR2E.Clinic99.roll`: {dice} vs {tn}: {successes} | `{successes}` | `SR2E.Card.Actor.successes` ({count} success \| {count} successes) |
 | `SR2E.Dialog.Catalogue.alreadyInTheWorld`: , {plural} already in the world{part} | `{part}` | `SR2E.Dialog.Catalogue.leftAsTheyAre` ( (left as they are))<br>`SR2E.Dialog.Catalogue.theirItemsMissingValuesFilledIn` ( (their items' missing values filled in)) |
 | `SR2E.Dialog.Chat.aRatingIsCreated`: A {barrierKind} "{name}" (rating {rating}) is created, {owner} | `{barrierKind}` | `SR2E.Dialog.Chat.barrier` (barrier) |
 | `SR2E.Dialog.Chat.aSpiritForceIsCreated`: A spirit "{name}" (Force {force}{part}) is created, {owner} | `{part}` | `SR2E.Dialog.Chat.services` (, {services} services) |
@@ -461,6 +462,8 @@ See `docs/TRANSLATING.md` for the rest.
 | `SR2E.Dialog.Trust.whoIsNotAGmAnd`: , who is not a GM and doesn't own {actingName}. It says it comes from {from}. Go ahead? | `{actingName}` | `SR2E.Dialog.Trust.thisCharacter` (this character) |
 | `SR2E.Dialog.Ui.membersInGoodStandingUseThe`: Members in good standing use the shared sites and grimoire ({grimoireLength}), and initiate at the group's lower Karma cost. | `{grimoireLength}` | `SR2E.Count.spell` ({count} spell \| {count} spells) |
 | `SR2E.Kit99.Police.head`: Police check of {subject} by {officer} (dice: {dice}, enforcement {enforcement}). | `{officer}` | `SR2E.Kit99.Police.anOfficer` (an officer) |
+| `SR2E.Kit99.Police.row`: {name} (legality {code}, TN {tn}): {dice} → {successes}: | `{successes}` | `SR2E.Card.Actor.successes` ({count} success \| {count} successes) |
+| `SR2E.Kit99.Search.rolled`: {dice} → {successes} | `{successes}` | `SR2E.Card.Actor.successes` ({count} success \| {count} successes) |
 | `SR2E.MxIc97.Trust.bomb`: {vs} goes off against them | `{vs}` | `SR2E.MxIc97.Trust.aDataBomb` (a data bomb) |
 | `SR2E.Notify.Actor.aRatingFocusNeedsMaterialHas`: A rating {focusRating} focus needs {need}; {name} has {have}. | `{need}` | `SR2E.Count.kindMaterial` ({count} {kind} material \| {count} {kind} materials) |
 | `SR2E.Notify.Actor.alreadyHasBoundElementalLimit`: {name} already has {bound} (limit {max}). | `{bound}` | `SR2E.Count.boundElemental` ({count} bound elemental \| {count} bound elementals) |
@@ -600,4 +603,4 @@ See `docs/TRANSLATING.md` for the rest.
 | `SR2E.Text.Sorcery.physicalAdeptsCanLearnOnly`: Physical adepts can learn only {list}. | `{list}` | `SR2E.Text.Sorcery.noTechniques` (no techniques) |
 | `SR2E.Text.Trust.patchOn`: {name} ({kind} {rating}) on {target} | `{name}` | `SR2E.Text.Trust.aPatch` (A patch) |
 | `SR2E.Trade.liveEffect`: {item} carries an Active Effect “{name}”: {changes} | `{changes}` | `SR2E.Trade.liveEffectNone` (no changes) |
-| `SR2E.VSec98.Repair.parts`: Replacement parts (Rigger 2 p. 26): {cost}¥ for {boxes} boxes ({percent}% of the vehicle's cost per box), Availability {availability}; the repair starts when the parts arrive. | `{availability}` | `SR2E.VSec98.Repair.noAvailability` (as the vehicle) |
+| `SR2E.VSec98.Repair.parts`: Replacement parts (Rigger 2 p. 26): {cost}¥ for {boxes} boxes ({percent}% of the vehicle's cost per box), Availability {availability}; the repair project starts now (the GM holds it back if the parts aren't in yet). | `{availability}` | `SR2E.VSec98.Repair.noAvailability` (as the vehicle) |

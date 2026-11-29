@@ -5839,7 +5839,7 @@ describe("v0.43.0 gear and combat", () => {
     assert.match(pub.content, /Guard frisks Runner/);
     assert.match(pub.content, /Found:<\/strong> Hold-out, Armor jacket/);
     assert.ok(Array.isArray(pub.whisper) && pub.whisper.includes("gm1"));
-    assert.match(chat.at(-1).content, /GM only.*Ceramic knife \(<span[^>]*>TN 7<\/span>\)/s);
+    assert.match(chat.at(-1).content, /GM only.*Ceramic knife \(TN 7[:)]/s);
     const sc = person([{ id: "mad", type: "gear", name: "Weapon detector", system: { quantity: 1, scanner: { kind: "weapon", rating: 2 } } }], { name: "Door guard" });
     faces.push(6, 1, 1, 1, 1, 1, 1);                                     // Hold-out TN 6 (6, the six re-rolls a 1: 7); knife TN 9; spur TN 4
     const s2 = await sc.searchFor(runner.uuid, { method: "scanner", scannerId: "mad" });
@@ -6856,13 +6856,13 @@ describe("v0.47.0 combat and gear", () => {
     faces.push(1, 1, 1, 1);                                               // Pistol: TN 5: missed
     const r = await searcher.searchGroup([a.uuid, b.uuid, a.uuid]);
     assert.deepEqual(r.map((x: any) => [x.found, x.missed]), [[["Hold-out"], []], [[], ["Pistol"]]]);
-    assert.ok(chat.some((m) => /Hold-out \(<span[^>]*>TN 7<\/span>\)/.test(m.content)));
-    assert.ok(chat.some((m) => /Pistol \(<span[^>]*>TN 5<\/span>\)/.test(m.content)));
+    assert.ok(chat.some((m) => /Hold-out \(TN 7[:)]/.test(m.content)));
+    assert.ok(chat.some((m) => /Pistol \(TN 5[:)]/.test(m.content)));
     // The searcher is never one of the people searched.
     chat.length = 0;
     faces.push(1, 1, 1, 1);
     assert.equal((await searcher.searchGroup([searcher.uuid, a.uuid])).length, 1);
-    assert.ok(chat.some((m) => /Hold-out \(<span[^>]*>TN 6<\/span>\)/.test(m.content)));
+    assert.ok(chat.some((m) => /Hold-out \(TN 6[:)]/.test(m.content)));
     chat.length = 0;
     faces.push(1, 1, 1, 1);
     const f = await searcher.searchGroup([a.uuid, b.uuid], { method: "frisk" });

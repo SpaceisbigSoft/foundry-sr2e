@@ -1603,6 +1603,8 @@ async function gmApplyFlag<T = any>(message: any, action: string): Promise<T | n
   const lines = describeGmChange(action, flags, nameOfUuid, mx97NameOf);
   // v0.81.1 (SEC1-7, RA2-1, FX-DOC wiring): what the surgery does with money, worked out as the Apply will (plain text).
   if (action === 'applySurgery') {
+    // v0.99.1 (live run): the operation line names the real item and its Essence, not the card's itemName and points.
+    try { const live = (CONFIG.Actor.documentClass as any).surgeryApplyLine?.(flags[spec.flag]); if (typeof live === 'string' && live && lines.length) lines[0] = live; } catch { /* the card's line stays */ }
     try { const m = (CONFIG.Actor.documentClass as any).surgeryApplyMoney?.(flags[spec.flag]?.snap); if (typeof m === 'string' && m) lines.push(tx('SR2E.Dialog.Chat.money', { m })); } catch { /* the line stays out */ }
   }
   // v0.94.2 (item 28): what the documents hold now (the item's real name and count, the loot mark), beside the card's word.

@@ -13,12 +13,14 @@
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES } from '../rules/config.ts';
 import { escHtml } from '../rules/html.ts';
-import { t as tx, tKey } from '../helpers/i18n.ts';
+import { t as tx, tKey, tCount } from '../helpers/i18n.ts';
+import { modsText } from '../rules/kit99.ts';
 import { allActors } from '../helpers/actors.ts';
 import { successTest, type SuccessTestResult, type TargetNumberModifier } from '../rules/dice.ts';
 import { wareCost } from '../rules/bioware.ts';
 import { essenceLoss } from '../rules/cyberware.ts';
 import * as X from '../rules/clinic99.ts';
+import * as W99 from '../rules/ware99.ts';
 import { authorOwns, gmMay } from './trust.ts';
 import { withGmLock } from './gmlock.ts';
 import { leadSettled } from './leader.ts';
@@ -37,6 +39,8 @@ const sync = (uuid: unknown): any => { try { return uuidOk(uuid) ? (globalThis a
 const actorClass = (): any => (globalThis as any).CONFIG?.Actor?.documentClass;
 const users = (): any[] => [...(G()?.users ?? [])];
 const gmIds = (): string[] => users().filter((u: any) => u.isGM).map((u: any) => u.id);
+/** Whether this client may write the item (v0.99.1, live run: a refused write showed a red permission error). */
+const mayWrite = (item: any): boolean => isGm() || Boolean(item?.isOwner ?? item?.parent?.isOwner);
 const ownerIds = (a: any): string[] => users().filter((u: any) => !u.isGM && a?.testUserPermission?.(u, 'OWNER')).map((u: any) => u.id);
 const total = (a: any, k: string): number => Math.max(0, Math.min(30, Math.floor(Number(a?.system?.attributes?.[k]?.total ?? 0) || 0)));
 const SELECTED = ' selected';
@@ -57,8 +61,12 @@ function roller(sink: any[]): (count: number) => Promise<number[]> {
   };
 }
 const diceText = (r: SuccessTestResult): string => r.dice.map((d) => Number(d.total)).join(', ');
+/** A test's line: its dice, TN and successes, and (v0.99.1, live run) the TN's rows inline as the other cards show them. */
 function rollLine(label: string, r: SuccessTestResult): string {
-  return `<p>${label}: ${tx('SR2E.Clinic99.roll', { dice: escHtml(diceText(r) || '-'), tn: r.targetNumber, successes: r.successes })}</p>`;
+  const mods = modsText(r.modifiers ?? []);
+  // v0.99.2 (review): the rows in parentheses (the card's line already has its colon before the successes).
+  const tn = mods ? tx('SR2E.Clinic99.tnMods', { tn: r.targetNumber, base: r.baseTargetNumber, mods: escHtml(mods) }) : tx('SR2E.Clinic99.tnOnly', { tn: r.targetNumber });
+  return `<p>${label}: ${tx('SR2E.Clinic99.roll', { dice: escHtml(diceText(r) || '-'), tn, successes: tCount(r.successes, 'SR2E.Card.Actor.successes') })}</p>`;
 }
 
 /** World settings (GM-written): the clinics found for each character, and the ware damage record. */
@@ -191,14 +199,24 @@ export async function recordHit(item: any, hit: string): Promise<X.WareLevel> {
   if (!X.on('damageLevels') || !item || item.system?.bioware) return '';
   const level = X.accumulate(X.wareLevel(item), X.levelOf(hit));
   if (!level) return '';
-  try { await item.setFlag(SYSTEM_ID, X.WARE_FLAG, level); } catch { /* not ours to write */ }
-  if (X.levelStops(level) && !item.system?.damaged) { try { await item.update({ 'system.damaged': true }); } catch { /* not ours */ } }
+  if (mayWrite(item)) {
+    try { await item.setFlag(SYSTEM_ID, X.WARE_FLAG, level); } catch { /* not ours to write */ }
+    if (X.levelStops(level) && !item.system?.damaged) { try { await item.update({ 'system.damaged': true }); } catch { /* not ours */ } }
+  }
   if (isGm()) await recordRise(item, level);
   return level;
 }
 
 /** The card label of a level ('' none). */
 export function levelText(level: string): string { return level ? levelLabel(level) : ''; }
+
+/**
+ * The damage check's "nothing damaged" line (v0.99.1, live run): "No further cyberware is damaged." when some of
+ * `ware` (the character's installed cyberware, read before the check) already is damaged or has a damage level.
+ */
+export function noDamageText(ware: readonly any[]): string {
+  return ware.some((i: any) => i && (i.system?.damaged || X.wareLevel(i))) ? tx('SR2E.Clinic99.noFurtherDamaged') : tx('SR2E.Card.Actor.noCyberwareIsDamaged');
+}
 
 /** Whether the ware has something to repair (book: any level; the old damaged box always counts). */
 export function repairable(item: any): boolean {
@@ -323,11 +341,14 @@ export async function repaired(item: any, o: { project?: boolean; repairer?: any
   const acting = actingPlayer();
   if (acting && !owner?.testUserPermission?.(acting, 'OWNER')) return '';
   const level = X.wareLevel(item);
-  try { await item.setFlag(SYSTEM_ID, X.WARE_FLAG, ''); } catch { /* not ours */ }
+  // v0.99.1 (live run): a client that can't write the ware doesn't try (the refused write showed a red permission
+  // error); the GM's clear (applyClear) clears the item's own level too.
+  const mine = mayWrite(item);
+  if (mine) { try { await item.setFlag(SYSTEM_ID, X.WARE_FLAG, ''); } catch { /* not ours */ } }
   const recorded = X.recordedLevel(item.uuid);
   // fix2 M1: the GM's own repair marks its test used even with nothing recorded.
   if (gmSelf()) { if (recorded || o.testId) await gmStep(() => recordClear(item, o.testId ? [`test:${o.testId}`] : [])); return ''; }
-  if (!recorded) return '';
+  if (!recorded) return mine ? '' : ` ${tx('SR2E.Clinic99.clearAsked')}`;
   await askClear(item, level || recorded, o.testId, { repairer: o.repairer, author: acting });
   return ` ${tx('SR2E.Clinic99.clearAsked')}`;
 }
@@ -356,7 +377,7 @@ export async function completedRepair(item: any, testId: unknown, userId?: strin
 export async function unrepaired(item: any, level: unknown): Promise<void> {
   const l = X.levelOf(level);
   if (!X.on('damageLevels') || !item || !l) return;
-  try { await item.setFlag(SYSTEM_ID, X.WARE_FLAG, X.worse(X.itemLevel(item), l)); } catch { /* not ours */ }
+  if (mayWrite(item)) { try { await item.setFlag(SYSTEM_ID, X.WARE_FLAG, X.worse(X.itemLevel(item), l)); } catch { /* not ours */ } }
 }
 
 /** Whether a repair undone by a GM's TN change marks the ware damaged again (C7: not for Light damage). */
@@ -373,12 +394,18 @@ export function frozenGrade(item: any): { grade99?: string } {
 }
 
 /**
- * The operation's size for the fee (C3): cyberware by the Essence it actually costs (its grade applied, as it stands:
- * after the book's surgery changed it), bioware by its Body Index.
+ * The operation's size for the fee (C3; Cybertechnology p. 54, Medical Costs Table): cyberware by the Essence it costs
+ * the patient going in, before the surgery changed it (v0.99.1, the lead's reading: the base cost the book's surgery
+ * started from, `surgeryEssence`, with a cyberlimb's enhancement and the grade applied; the surgery's own +15 % … −20 %
+ * no longer moves the fee, nor a Karma re-roll of it), bioware by its Body Index.
  */
-function feePoints(item: any, points: number, grade: string): number {
+function feePoints(patient: any, item: any, points: number, grade: string): number {
   if (item?.system?.bioware) return points;
-  return essenceLoss({ essenceCost: Math.max(0, Number(item?.system?.essenceCost ?? points) || 0), grade: grade as any });
+  const raw = item?.getFlag?.(SYSTEM_ID, 'surgeryEssence');
+  const was = typeof raw === 'number' ? raw : NaN;
+  const base = Number.isFinite(was) ? was : Math.max(0, Number(item?.system?.essenceCost ?? points) || 0);
+  const before = item ? W99.limbEssenceCost(base, item, patient?.system?.metatype) : base;
+  return essenceLoss({ essenceCost: before, grade: grade as any });
 }
 
 /** The surgeon's fee for this operation and the graded multiplier on its care, with the clinic note. */
@@ -387,7 +414,7 @@ export function surgeryCharges(patient: any, item: any, points: number, frozen?:
   const grade = gradeFor(item, frozen);
   const graded = !bio && ['alpha', 'beta', 'delta'].includes(grade);
   return {
-    fee: X.surgeonFee(feePoints(item, points, grade), bio),
+    fee: X.surgeonFee(feePoints(patient, item, points, grade), bio),
     factor: X.feeFactor(grade, bio),
     clinic: X.on('clinicSearch') && graded ? X.hasClinic(clinicRecord(), X.recordKey(patient?.uuid), grade) : null,
   };
@@ -423,10 +450,7 @@ function feeIsPaid(patient: any, keys: readonly string[]): boolean {
 export async function chargeSurgeonFee(patient: any, item: any, op: { id?: string; points: number; pay?: boolean; itemName: string; grade?: unknown; inLock?: boolean }): Promise<string> {
   if (!patient || !item) return '';
   const c = surgeryCharges(patient, item, op.points, op.grade);
-  const gradeText = escHtml(tKey(`SR2E.Clinic99.Grade.${gradeFor(item, op.grade)}`));
-  let note = '';
-  if (c.clinic === false) note += ` ${tx('SR2E.Clinic99.noClinic', { grade: gradeText })}`;
-  if (c.clinic === true) note += ` ${tx('SR2E.Clinic99.atClinic', { grade: gradeText })}`;
+  const note = clinicNote(c, item, op.grade);
   if (!c.fee || !op.pay || !op.id) return note;
   const keys = X.feeKeys(op.id, item.id);
   if (feeIsPaid(patient, keys)) return note;
@@ -438,6 +462,27 @@ export async function chargeSurgeonFee(patient: any, item: any, op: { id?: strin
     try { await gmStep(() => G().settings.set(SYSTEM_ID, FEE_SETTING, X.feeWith(feeRecord(), pk, keys, c.fee), { sr2eRelay: true }), Boolean(op.inLock)); } catch { /* not saved */ }
   } else { try { await patient.setFlag(SYSTEM_ID, FEE_FLAG, marks); } catch { /* not saved */ } }
   return `${note} ${tx('SR2E.Clinic99.feePaid', { fee: c.fee.toLocaleString() })}`;
+}
+
+/** The card's clinic note (graded ware: the clinic found, or none found). */
+function clinicNote(c: { clinic: boolean | null }, item: any, grade?: unknown): string {
+  const gradeText = escHtml(tKey(`SR2E.Clinic99.Grade.${gradeFor(item, grade)}`));
+  if (c.clinic === false) return ` ${tx('SR2E.Clinic99.noClinic', { grade: gradeText })}`;
+  if (c.clinic === true) return ` ${tx('SR2E.Clinic99.atClinic', { grade: gradeText })}`;
+  return '';
+}
+
+/**
+ * v0.99.1 (live run): a re-roll's card of an operation already in charges nothing, but keeps its lines: the clinic
+ * note, and the surgeon's fee this operation paid (as this client's paid mark records it). Text only.
+ */
+export function surgeonFeeNote(patient: any, item: any, op: { id?: string; points: number; grade?: unknown }): string {
+  if (!patient || !item) return '';
+  const note = clinicNote(surgeryCharges(patient, item, op.points, op.grade), item, op.grade);
+  if (!op.id) return note;
+  const entries: any = isGm() ? feeRecord()[X.recordKey(patient?.uuid)] : patient?.getFlag?.(SYSTEM_ID, FEE_FLAG);
+  const paid = Number(entries?.[`op-${op.id}`]);
+  return paid > 0 ? `${note} ${tx('SR2E.Clinic99.feePaid', { fee: paid.toLocaleString() })}` : note;
 }
 
 /** The fee line for the GM's confirm before applying a surgery card (plain text). */
@@ -465,7 +510,10 @@ export function surgeryRefused(item: any): boolean {
   return true;
 }
 
-/** The sheet's Surgery button: one operation at a time per item on this client (a double click opens one dialog, P4). */
+/**
+ * The sheet's Surgery button: one operation at a time per item on this client (a double click opens one dialog, P4).
+ * v0.99.1 (live run): the Repair button too, under its own key (`repair:` + the actor and the item).
+ */
 const surgeryBusy = new Set<string>();
 export async function oneSurgery(key: string, fn: () => Promise<unknown>): Promise<void> {
   if (surgeryBusy.has(key)) return;
@@ -479,6 +527,8 @@ function people(): any[] {
   return allActors().filter((a: any) => ['character', 'npc'].includes(String(a?.type)));
 }
 const choices = (list: any[]): Array<[string, string]> => list.map((a: any) => [String(a.uuid), String(a.name ?? '')]);
+/** v0.99.1 (live run): an actor pick starts at "(choose)", nothing chosen (it preselected the first world actor). */
+const chooseFirst = (list: any[]): Array<[string, string]> => [['', tx('SR2E.Clinic99.choose')], ...choices(list)];
 
 /** The contact's Etiquette (Street) rating: the Street concentration's rating when the skill has it. */
 function etiquetteOf(a: any): number {
@@ -532,14 +582,14 @@ async function clinicTool(): Promise<void> {
   const modes = X.SEARCH_MODES.map((g) => [g, tKey(`SR2E.Clinic99.Mode.${g}`)] as [string, string]);
   const pick = await dialogs()?.prompt?.({
     window: { title: tx('SR2E.Clinic99.Search.title') },
-    content: `${row(tx('SR2E.Clinic99.patient'), sel(choices(list), 'patient'))}${row(tx('SR2E.Clinic99.contact'), sel([['', tx('SR2E.Clinic99.typed')], ...choices(list)], 'contact'))}${row(tx('SR2E.Clinic99.grade'), sel(grades, 'grade'))}${row(tx('SR2E.Clinic99.route'), sel(routes, 'route'))}${row(tx('SR2E.Clinic99.mode'), sel(modes, 'mode'))}`,
+    content: `${row(tx('SR2E.Clinic99.patient'), sel(chooseFirst(list), 'patient'))}${row(tx('SR2E.Clinic99.contact'), sel([['', tx('SR2E.Clinic99.typed')], ...choices(list)], 'contact'))}${row(tx('SR2E.Clinic99.grade'), sel(grades, 'grade'))}${row(tx('SR2E.Clinic99.route'), sel(routes, 'route'))}${row(tx('SR2E.Clinic99.mode'), sel(modes, 'mode'))}`,
     ok: { label: tx('SR2E.Clinic99.next'), callback: (_e: Event, b: any) => ({ patient: String(b.form.elements.patient.value), contact: String(b.form.elements.contact.value), grade: String(b.form.elements.grade.value), route: String(b.form.elements.route.value), mode: String(b.form.elements.mode.value) }) },
     rejectClose: false,
   });
   if (!pick) return;
   const patient = sync(pick.patient);
   const contact = pick.contact ? sync(pick.contact) : null;
-  if (!patient) return;
+  if (!patient) { warn(tx('SR2E.Clinic99.chooseFirst')); return; }
   let rt: X.ContactRatings = { etiquette: 0, intelligence: 0, charisma: 0 };
   if (pick.grade !== 'delta') {
     const r = await dialogs()?.prompt?.({
@@ -595,35 +645,47 @@ function wareChoice(i: any): string {
   return l ? tx('SR2E.Clinic99.wareWithLevel', { name: String(i.name ?? ''), level: levelLabel(l) }) : String(i.name ?? '');
 }
 
-const surgeonRow = (): string => row(tx('SR2E.Clinic99.surgeon'), sel(choices(people()), 'surgeon'));
+const surgeonRow = (): string => row(tx('SR2E.Clinic99.surgeon'), sel(chooseFirst(people()), 'surgeon'));
 const levelRow = (): string => row(tx('SR2E.Clinic99.level'), sel([['', levelLabel('')], ...X.WARE_LEVELS.map((l) => [l, levelLabel(l)] as [string, string])], 'level'));
+
+/**
+ * A dialog field's value by name. v0.99.1 (live run): `form.elements.item` is the HTMLFormControlsCollection's own
+ * `item()` method, not the field named "item" (so the removal and damage tools closed silently): `namedItem` always.
+ */
+function field(b: any, n: string): string {
+  const el: any = b?.form?.elements?.namedItem?.(n);
+  return String(el?.value ?? '');
+}
 
 async function pickWare(title: string, filter: (i: any) => boolean, want: 'surgeon' | 'level'): Promise<{ actor: any; item: any; extra: any } | null> {
   const list = people().filter((a: any) => [...(a.items ?? [])].some(filter));
   if (!list.length) { warn(tx('SR2E.Clinic99.noWare')); return null; }
   const a1 = await dialogs()?.prompt?.({
     window: { title },
-    content: row(tx('SR2E.Clinic99.patient'), sel(choices(list), 'patient')),
-    ok: { label: tx('SR2E.Clinic99.next'), callback: (_e: Event, b: any) => String(b.form.elements.patient.value) },
+    content: row(tx('SR2E.Clinic99.patient'), sel(chooseFirst(list), 'patient')),
+    ok: { label: tx('SR2E.Clinic99.next'), callback: (_e: Event, b: any) => field(b, 'patient') },
     rejectClose: false,
   });
+  if (a1 === '') { warn(tx('SR2E.Clinic99.chooseFirst')); return null; }
   const actor = a1 ? sync(a1) : null;
   if (!actor) return null;
   const ware = [...(actor.items ?? [])].filter(filter);
   const r = await dialogs()?.prompt?.({
     window: { title },
     content: `${row(tx('SR2E.Clinic99.ware'), sel(ware.map((i: any) => [String(i.id), wareChoice(i)] as [string, string]), 'item'))}${want === 'surgeon' ? surgeonRow() : levelRow()}`,
-    ok: { label: tx('SR2E.Clinic99.ok'), callback: (_e: Event, b: any) => ({ item: String(b.form.elements.item.value), surgeon: String(b.form.elements.surgeon?.value ?? ''), level: String(b.form.elements.level?.value ?? '') }) },
+    ok: { label: tx('SR2E.Clinic99.ok'), callback: (_e: Event, b: any) => ({ item: field(b, 'item'), surgeon: field(b, 'surgeon'), level: field(b, 'level') }) },
     rejectClose: false,
   });
   const item = r ? ware.find((i: any) => i.id === r.item) : null;
+  if (item && want === 'surgeon' && !sync(r.surgeon)) { warn(tx('SR2E.Clinic99.chooseFirst')); return null; }
   return item ? { actor, item, extra: r } : null;
 }
 
 async function removalTool(): Promise<void> {
   const p = await pickWare(tx('SR2E.Clinic99.Remove.title'), (i: any) => i.type === 'cyberware' && Boolean(i.system?.installed) && !i.system?.bioware, 'surgeon');
   if (!p) return;
-  await removeWare(p.actor, p.item, sync(p.extra.surgeon) ?? p.actor);
+  const surgeon = sync(p.extra.surgeon);
+  if (surgeon) await removeWare(p.actor, p.item, surgeon);
 }
 
 /** The GM sets (or clears) a ware's damage level by hand: the record and the item together. */

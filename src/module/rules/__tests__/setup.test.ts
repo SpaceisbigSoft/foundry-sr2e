@@ -137,7 +137,7 @@ describe('v0.66.0 assigning characters', () => {
     { id: 'g', name: 'GM', isGM: true, character: null },
     { id: 'u1', name: 'Corvo', isGM: false, character: null },
     { id: 'u2', name: 'Pell', isGM: false, character: 'a2' },
-    { id: 'u3', name: 'Matt', isGM: false, character: 'a1' },
+    { id: 'u3', name: 'Juno', isGM: false, character: 'a1' },
   ];
   const actors = [{ id: 'a1', name: 'Rook', owners: ['u3'] }, { id: 'a2', name: 'Vex', owners: [] }];
   test('sets characters and ownership; GMs and unpicked users untouched', () => {
@@ -146,7 +146,7 @@ describe('v0.66.0 assigning characters', () => {
     assert.deepEqual(r.owners, [{ actorId: 'a1', userId: 'u1' }, { actorId: 'a2', userId: 'u2' }]);
     assert.ok(r.lines.includes('Corvo plays Rook'));
     assert.ok(r.lines.includes('Pell now owns Vex'));
-    assert.ok(r.lines.includes('Matt has no character now'));
+    assert.ok(r.lines.includes('Juno has no character now'));
   });
   test('an unknown actor is ignored', () => {
     assert.deepEqual(assignmentPlan(users, actors, { u1: 'zzz' }).users, []);

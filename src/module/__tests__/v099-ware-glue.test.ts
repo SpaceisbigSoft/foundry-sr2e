@@ -361,7 +361,7 @@ describe('v0.99.0 fix (C5): orthoskin against plating counts only working platin
 
 describe('v0.99.0 fix (C7, S9): the install hooks inside a GM\'s re-run and on the lead GM', () => {
   const setup = () => {
-    const a = who({ name: 'Sam <b>' }, [cw('br', 'Boosted reflexes <2>', { reaction: 1, initiativeDice: 1 }), cw('wr', 'Wired reflexes 1', { installed: false, reaction: 2, initiativeDice: 1 })]);
+    const a = who({ name: 'Vex <b>' }, [cw('br', 'Boosted reflexes <2>', { reaction: 1, initiativeDice: 1 }), cw('wr', 'Wired reflexes 1', { installed: false, reaction: 2, initiativeDice: 1 })]);
     return { a, wr: a.items.get('wr') };
   };
   test('a GM acting for a player\'s card is refused like the player; the GM for themselves is only warned', () => {
@@ -394,7 +394,7 @@ describe('v0.99.0 fix (C7, S9): the install hooks inside a GM\'s re-run and on t
     assert.equal(await WG.noticeInstalledPair(wr, { system: { installed: true } }, 'p1'), true);
     const m = chat.at(-1);
     assert.deepEqual(m.whisper, ['gm1']);
-    assert.match(m.content, /Sam &lt;b&gt;/);
+    assert.match(m.content, /Vex &lt;b&gt;/);
     assert.match(m.content, /Boosted reflexes &lt;2&gt;/);
     assert.equal(JSON.stringify([a.flags, wr.flags]), flagsBefore);
     assert.equal(await WG.noticeInstalledPair(wr, { system: { installed: true } }, 'gm1'), false, 'a GM was warned already');
@@ -405,5 +405,47 @@ describe('v0.99.0 fix (C7, S9): the install hooks inside a GM\'s re-run and on t
     g.game.user = GM();
     t.after(oldWay(WARE_V980_WAY));
     assert.equal(await WG.noticeInstalledPair(wr, { system: { installed: true } }, 'p1'), false);
+  });
+});
+
+describe('v0.99.1 live run: the GM\'s install toast, the surgery confirm', () => {
+  const setup = () => {
+    const a = who({ name: 'Vex' }, [cw('br', 'Boosted reflexes 2', { reaction: 1, initiativeDice: 1 }), cw('wr', 'Wired reflexes 1', { installed: false, reaction: 2, initiativeDice: 1 })]);
+    return { a, wr: a.items.get('wr') };
+  };
+  test('a GM\'s own install: no "can\'t go in" before the write; "went in beside … (warning)" once it is in', () => {
+    const { wr } = setup();
+    g.game.users = Object.assign([GM(), PLAYER()], { get: (id: string) => (id === 'gm1' ? GM() : PLAYER()) });
+    assert.equal(WG.preUpdateWare(wr, { system: { installed: true } }, 'gm1'), undefined);
+    assert.equal(warnings.length, 0, 'nothing read before the write (a batch is judged once it applied)');
+    wr.system.installed = true;
+    assert.equal(WG.gmWentIn(wr, { system: { installed: true } }, 'gm1'), true);
+    assert.match(warnings.at(-1)!, /Wired reflexes 1 went in beside Boosted reflexes 2 \(warning\): boosted reflexes can never be used with wired reflexes/);
+    assert.doesNotMatch(warnings.at(-1)!, /can.t go in/);
+    // Another client's write, a player's write, or no install: no toast here.
+    assert.equal(WG.gmWentIn(wr, { system: { installed: true } }, 'p1'), false);
+    assert.equal(WG.gmWentIn(wr, { system: { rating: 2 } }, 'gm1'), false);
+  });
+  test('a GM\'s batch that takes the other out in the same write: no warning', () => {
+    const { a, wr } = setup();
+    g.game.users = Object.assign([GM(), PLAYER()], { get: (id: string) => (id === 'gm1' ? GM() : PLAYER()) });
+    wr.system.installed = true;
+    a.items.get('br').system.installed = false;
+    assert.equal(WG.gmWentIn(wr, { system: { installed: true } }, 'gm1'), false);
+    assert.equal(warnings.length, 0);
+  });
+  test('the GM\'s surgery: worded as a warning, not a refusal', () => {
+    const { wr } = setup();
+    assert.equal(WG.surgeryClash(wr), false);
+    assert.match(warnings.at(-1)!, /may not go in beside Boosted reflexes 2 \(warning: a GM may go on\)/);
+  });
+  test('item 13: the Apply confirm names the real item and its Essence, not the card\'s words', () => {
+    const pat = who({ name: 'Patient' }, [cw('wp', 'Wired P', { installed: false, essenceCost: 2 })]);
+    const doc = who({ name: 'Doc' });
+    const line = SR2Actor.surgeryApplyLine({ surgeonUuid: doc.uuid, snap: { surgery: { id: 'op1', patientUuid: pat.uuid, itemId: 'wp', itemName: 'cheap', points: 0, pay: true } } });
+    assert.match(line, /Doc/);
+    assert.match(line, /Wired P goes in \(2 points\)/);
+    assert.doesNotMatch(line, /cheap/);
+    assert.equal(SR2Actor.surgeryApplyLine({ surgeonUuid: doc.uuid, snap: { surgery: { id: 'op1', patientUuid: pat.uuid, itemId: 'nope' } } }), '');
   });
 });

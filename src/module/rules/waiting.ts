@@ -82,13 +82,21 @@ export function readyAt(startSeconds: number, hours: number): number {
   return Math.round(num(startSeconds) + Math.max(0, num(hours)) * 3600);
 }
 
+/** A number with at most one decimal in the user's language (game.i18n.lang when there is one, else 'en'). */
+function decimal1(n: number): string {
+  const lang = String((globalThis as any).game?.i18n?.lang ?? '') || 'en';
+  try { return new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(n); } catch { return new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format(n); }
+}
+
 /** "3 d 4 h", "45 min", "now". */
 export function timeLabel(hours: number): string {
   const h = Math.max(0, num(hours));
   if (h <= 0) return tx('SR2E.Text.Waiting.now');
   if (h < 1) return tx('SR2E.Text.Waiting.minutes', { m: Math.max(1, Math.round(h * 60)) });
   const d = Math.floor(h / 24), r = Math.round(h - d * 24);
-  if (!d) return tx('SR2E.Text.Waiting.hours', { h: r });
+  // v0.99.1 (live run): under a day to the tenth of an hour (a repair of 1.5 hours showed "2 h").
+  // v0.99.2 (review): the decimal in the user's locale (game.i18n.lang, else English), one decimal at most.
+  if (!d) return tx('SR2E.Text.Waiting.hours', { h: decimal1(Math.round(h * 10) / 10) });
   return r ? tx('SR2E.Text.Waiting.daysHours', { d, h: r }) : tx('SR2E.Text.Waiting.days', { d });
 }
 

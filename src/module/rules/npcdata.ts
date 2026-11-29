@@ -6,7 +6,7 @@
 export const FIRST_NAMES: readonly string[] = [
   // English / Western
   'Alice', 'Ben', 'Callum', 'Dana', 'Eliot', 'Fiona', 'Grace', 'Harvey', 'Isla', 'Jack',
-  'Kate', 'Liam', 'Molly', 'Nate', 'Owen', 'Paige', 'Quinn', 'Ruth', 'Sam', 'Tess',
+  'Kate', 'Liam', 'Molly', 'Nate', 'Owen', 'Paige', 'Quinn', 'Ruth', 'Seth', 'Tess',
   'Vince', 'Wendy', 'Zoe', 'Declan', 'Maggie', 'Rory', 'Shannon', 'Travis', 'Holly', 'Gus',
   // Spanish / Portuguese / Latin American
   'Alejandro', 'Beatriz', 'Carmen', 'Diego', 'Esteban', 'Lucia', 'Mateo', 'Paloma', 'Rafael', 'Ximena',

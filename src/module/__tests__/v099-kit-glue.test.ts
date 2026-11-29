@@ -154,7 +154,10 @@ describe('searches: the lined coat, the chemical sniffer, the strip search', () 
     faces.push(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
     await guard.searchFor(runner.uuid, { method: 'frisk' });
     const gmCard = chat.at(-1).content;
-    assert.match(gmCard, /Hold-out \(<span[^>]*>TN 6<\/span>\)/);
+    // v0.99.1: the TN's rows inline (no hover), the dice in the text.
+    assert.match(gmCard, /Hold-out \(TN 6[^)]*\): 1, 1, 1, 1 → 0 successes/);
+    assert.equal(chat.at(-1).rolls, undefined, 'v0.99.1: the GM-only card carries no rolls (a player\'s client gets roll data)');
+    assert.doesNotMatch(gmCard, /<span title/);
   });
   test('the chemical sniffer: one test, 6 rounds and 2 grenades: TN 10 − 1 − 2 = 7, every load item found', async () => {
     const guard = person([{ id: 'sn', type: 'gear', name: 'Chem sniffer', system: { quantity: 1, scanner: { kind: 'explosive', rating: 2 } } }], 'Door');
@@ -164,6 +167,10 @@ describe('searches: the lined coat, the chemical sniffer, the strip search', () 
     assert.deepEqual(r, { found: ['Hold-out', 'Frag grenade'], missed: [] });
     assert.equal(faces.length, 0, 'one test only');
     assert.match(chat.at(-1).content, /chemical sniffer, TN 7/);
+    // v0.99.1: the load's rows inline, "1 success" as the other cards say it, and no rolls on the GM-only card.
+    assert.match(chat.at(-1).content, /chemical sniffer, TN 7: base 10; [^)]+\): [\d, ]+ → 1 success/);
+    assert.doesNotMatch(chat.at(-1).content, /successes \d/);
+    assert.equal(chat.at(-1).rolls, undefined);
   });
   test('a GM\'s strip search finds every weapon; a player\'s request is not one', async () => {
     const guard = person([], 'Guard');
@@ -184,7 +191,7 @@ describe('searches: the lined coat, the chemical sniffer, the strip search', () 
     assert.deepEqual(r, { found: [], missed: ['Frag grenade'] });
     faces.push(...Array(12).fill(1));
     await person([], 'G2').searchFor(runner.uuid, { method: 'frisk' });
-    assert.match(chat.at(-1).content, /Hold-out \(<span[^>]*>TN 4<\/span>\)/);
+    assert.match(chat.at(-1).content, /Hold-out \(TN 4\)/);
   });
   test('the frisk dialog\'s rows: a player can\'t pick the strip search', () => {
     assert.match(KG.manualSearchFields(), /kit99time[\s\S]*value="strip"/);
@@ -233,6 +240,13 @@ describe('the police check (KIT_V99.policeCheck, Shadowtech p. 103)', () => {
     faces.push(1, 1, 1, 1, 1, 1, 1, 1);
     const r = await KG.policeCheck(s, { dice: 4, enforcement: 0, all: true });
     assert.deepEqual(r.map((x: any) => [x.name, x.tn]).sort(), [['Fairlight', 2], ['Power focus', 4]]);
+    // v0.99.1 (live run): a category and no code: the category's word, not "legality -"; "0 successes"; no rolls.
+    const c = chat.at(-1);
+    assert.match(c.content, /Power focus \(legality restricted, TN 4\): 1, 1, 1, 1 → 0 successes/);
+    assert.match(c.content, /Fairlight \(legality forbidden, TN 2\)/);
+    assert.doesNotMatch(c.content, /legality -/);
+    assert.equal(c.rolls, undefined, 'the GM-only card carries no rolls');
+    assert.equal(c.blind, true);
   });
   test('review S7: a blanked legality still counts by the GM\'s catalogue entry of that name, noted on the card', async () => {
     g.game.settings = { get: (_s: string, k: string) => (k === 'itemTemplates' ? [{ id: 't1', type: 'weapon', name: 'Heavy Pistol', system: { legality: 'permit', legalCode: '5P-E' } }] : undefined) };

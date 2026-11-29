@@ -376,7 +376,7 @@ describe('MIJI and the Signal Monitor (Rigger 2 pp. 69–72)', () => {
     faces.push(1, 1, 1, 1, 1);
     assert.equal(await confirming(() => VG.applyMiji(card)), true);
     assert.equal(corp.flags[SYSTEM_ID].vrig98Signal.system.boxes, 5);
-    assert.equal(corp.flags[SYSTEM_ID].vrig98MijiApplied.length, 2);    // id, dice (no turn key outside a combat)
+    assert.equal(corp.flags[SYSTEM_ID].vrig98MijiApplied.length, 3);    // id, test id, dice (v0.99.2; no turn key outside a combat)
     // The player's own card flags count for nothing (the old once-guard lived there).
     card.flags[SYSTEM_ID].vrig98Done = false;
     assert.equal(await confirming(() => VG.applyMiji(card)), false);
@@ -385,7 +385,7 @@ describe('MIJI and the Signal Monitor (Rigger 2 pp. 69–72)', () => {
     const copy = await g.ChatMessage.create({ author: PLAYER(), content: card.content, rolls: card.rolls, flags: JSON.parse(JSON.stringify(card.flags)) });
     assert.notEqual(copy.id, card.id);
     assert.equal(await confirming(() => VG.applyMiji(copy)), false);
-    assert.ok(warnings.some((w) => /match a MIJI card already applied/.test(w)));
+    assert.ok(warnings.some((w) => /copy of a MIJI card already applied/.test(w)));
     assert.equal(corp.flags[SYSTEM_ID].vrig98Signal.system.boxes, 5);
   });
   test('R3: a jammer of 1000 counts as EW_MAX: the defender rolls vs TN 20 on the GM\'s client, the dialog shows 20', async () => {
@@ -414,7 +414,10 @@ describe('MIJI and the Signal Monitor (Rigger 2 pp. 69–72)', () => {
     assert.equal(await confirming(() => VG.applyMiji(card), []), true);
     // Outside a combat a fresh roll (other dice) on the same channel counts (no Combat Turn to limit it; the
     // once-per-turn key is tested on its own in v098-vrig.test.ts).
-    const again = await g.ChatMessage.create({ author: PLAYER(), content: card.content, rolls: [{ dice: [{ results: [5, 5, 5, 5, 5, 5, 5, 5].map((result) => ({ result })) }] }], flags: JSON.parse(JSON.stringify(card.flags)) });
+    // (A fresh roll is a new test: its own test id on the card, as mijiTest writes it.)
+    const fresh = JSON.parse(JSON.stringify(card.flags));
+    fresh[SYSTEM_ID].vrig98Miji.roll = 'freshroll0001';
+    const again = await g.ChatMessage.create({ author: PLAYER(), content: card.content, rolls: [{ dice: [{ results: [5, 5, 5, 5, 5, 5, 5, 5].map((result) => ({ result })) }] }], flags: fresh });
     faces.push(1, 1, 1, 1, 1);
     assert.equal(await confirming(() => VG.applyMiji(again)), true);
     assert.equal(corp.flags[SYSTEM_ID].vrig98Signal.system.boxes, 10);
@@ -533,7 +536,7 @@ describe('v0.98.0 review fixes (glue)', () => {
     assert.equal(VG.chairContext(deckOnly), null);
     assert.deepEqual(VG.chairContext(rigger([rcd(3)])), { on: false });
   });
-  test("P8: with the optional ED rule, a player's own Sensor card gets no ED row (one electronic warfare row); the GM's does", async (t) => {
+  test("P8: with the optional ED rule, the public Sensor card gets no ED row (one electronic warfare row), on a player's client and a GM's", async (t) => {
     t.after(oldWay({ 'VRIG_V98.ed': 'book' }));
     const scanner = vehicle({ name: 'Doberman', drone: true, pilot: 3, sensor: 4 });
     const target = vehicle({ name: 'Ghost', ed: 3 });
@@ -544,7 +547,7 @@ describe('v0.98.0 review fixes (glue)', () => {
     assert.doesNotMatch(mine[0].label, /deception|ED/);
     g.game.user = GM();
     faces.push(5, 5, 1);
-    assert.deepEqual((await VG.sensorEw(scanner, target)).map((m: any) => m.id), ['ed98']);
+    assert.deepEqual((await VG.sensorEw(scanner, target)).map((m: any) => m.id), ['ew98']);
   });
   test("P9 / C11: the link's Flux takes the deck's encryption (linkEncryption) and ECCM gear (eccmOf); 'v971' the plain one", (t) => {
     const r = rigger([rcd(3, { signal: 4, radio: { encryption: 2 } }), { id: 'eccm', type: 'gear', name: 'ECCM 4', system: { carried: true } }]);
@@ -566,5 +569,254 @@ describe('v0.98.0 review fixes (glue)', () => {
     warnings.length = 0;
     assert.equal(await r.groupAttack(a.uuid, {}), 0);
     assert.equal(warnings.length, 1);
+  });
+});
+
+describe('live-run fixes (v0.99.1): rigging, drones and MIJI', () => {
+  /** A player's rigger with their own drone and the GM's drone written into the subscriber list. */
+  const lists = () => {
+    g.game.users = Object.assign([GM(), PLAYER()], { activeGM: { id: 'gm1', isSelf: false } });
+    const r = owners(rigger([rcd(3)]), ['p1']);
+    const mine = owners(vehicle({ name: 'Mine', drone: true, pilot: 3, autonav: 0 }, [mg('fixed')]), ['p1']);
+    const gms = owners(vehicle({ name: 'GM drone', drone: true, pilot: 3, autonav: 0 }, [{ ...mg('fixed'), id: 'wgm' }]), []);
+    r.system.rigging.subscribed = [mine.uuid, gms.uuid];
+    r.system.prepareDerivedData();
+    g.game.actors = [r, mine, gms];
+    const asPlayer = () => { g.game.user = PLAYER(); gms.isOwner = false; };
+    return { r, mine, gms, asPlayer };
+  };
+  test("security: a player's group command takes only the drones they own; the GM's drone is never rolled or fired", async (t) => {
+    t.after(oldWay({ 'VRIG_V98.comprehension': 'v971' }));
+    const { r, mine, gms, asPlayer } = lists();
+    asPlayer();
+    assert.deepEqual(r.subscribedDrones().map((d: any) => d.name), ['Mine']);
+    faces.push(...new Array(40).fill(5));
+    assert.equal(await r.groupDrive({}), 1);
+    assert.equal(chat.some((m) => /GM drone/.test(String(m.content))), false);
+    // Only the GM's drone in the list: refused with one warning, before anything is rolled.
+    r.system.rigging.subscribed = [gms.uuid];
+    warnings.length = 0;
+    const left = faces.length;
+    assert.equal(await r.groupDrive({}), 0);
+    assert.equal(await r.groupAttack(mine.uuid, {}), 0);
+    assert.equal(faces.length, left);
+    assert.ok(warnings.every((w) => /Not yours to command: GM drone/.test(w)) && warnings.length === 2);
+    // Subscribing it is refused too; the GM may.
+    r.system.rigging.subscribed = [mine.uuid];
+    assert.equal(await r.subscribeDrone(gms), false);
+    assert.deepEqual(r.system.rigging.subscribed, [mine.uuid]);
+    g.game.user = GM(); gms.isOwner = true;
+    assert.equal(await r.subscribeDrone(gms), true);
+    assert.deepEqual(r.subscribedDrones().map((d: any) => d.name), ['Mine', 'GM drone']);
+    // The GM re-running the player's card acts as the player: their own drones only.
+    const seen = await SR2Actor.runAsAuthor(PLAYER(), async () => r.subscribedDrones().map((d: any) => d.name));
+    assert.deepEqual(seen, ['Mine']);
+  });
+  test("v0.99.2: the sheet lists a drone the player doesn't own (marked, with Unsubscribe); it takes a deck slot; he can unsubscribe it", async () => {
+    const { r, mine, gms, asPlayer } = lists();
+    asPlayer();
+    assert.deepEqual(r.subscriberEntries().map((e: any) => [e.drone.name, e.mine]), [['Mine', true], ['GM drone', false]]);
+    // The deck's slots count the raw list: full with the GM's drone in it, a new one of his own is refused.
+    const cap = 3 * Number(RULES.RIGGING.remote.dronesPerRating);
+    const fill = Array.from({ length: cap - 2 }, (_x, i) => owners(vehicle({ name: `Own ${i}`, drone: true, pilot: 2 }), ['p1']));
+    const extra = owners(vehicle({ name: 'Extra', drone: true, pilot: 2 }), ['p1']);
+    g.game.actors = [r, mine, gms, ...fill, extra];
+    r.system.rigging.subscribed = [mine.uuid, gms.uuid, ...fill.map((d) => d.uuid)];
+    warnings.length = 0;
+    assert.equal(await r.subscribeDrone(extra), false);
+    assert.ok(warnings.some((w) => /holds/.test(w)));
+    // He can take the GM's drone off his list.
+    await r.unsubscribeDrone(gms.uuid);
+    assert.equal(r.system.rigging.subscribed.includes(gms.uuid), false);
+    // The sheet reads the whole list and marks the foreign one; the template keeps its Unsubscribe button.
+    const sheets = readFileSync(join('src', 'module', 'applications', 'sheets.ts'), 'utf8');
+    assert.match(sheets, /drones: \(actor\.subscriberEntries\?\.\(\) \?\? \[\]\)\.map\(\(\{ uuid, drone: d, mine \}: any\) => \{/);
+    assert.match(sheets, /testUserPermission\?\.\(game\.user, 'LIMITED'\)\);\s*return \{ uuid: d\.uuid, name: seen \? d\.name : tx\('SR2E\.App\.Sheets\.droneUnknown'\), foreign: true \};/);
+    const hbs = readFileSync(join('public', 'templates', 'rigging-section.hbs'), 'utf8');
+    assert.match(hbs, /\{\{#each rigging\.drones\}\}<li>\{\{#if foreign\}\}\{\{name\}\}\{\{#unless missing\}\} <span class="sr2e-warn">\{\{sr2eT "SR2E\.UI\.droneNotYours"\}\}<\/span>\{\{\/unless\}\}\{\{else\}\}[\s\S]*?\{\{\/if\}\}\s*<a data-action="unsubscribeDrone"/);
+    // An entry that no longer resolves is listed (it takes a slot), with no drone and not commandable.
+    r.system.rigging.subscribed = [mine.uuid, 'Actor.gone000000000'];
+    assert.deepEqual(r.subscriberEntries().map((e: any) => [e.uuid, Boolean(e.drone), e.mine]), [[mine.uuid, true, true], ['Actor.gone000000000', false, false]]);
+  });
+  test("v0.99.2: a GM re-running a player's card (runAsAuthor) can't group-drive or subscribe the GM's drone", async (t) => {
+    t.after(oldWay({ 'VRIG_V98.comprehension': 'v971' }));
+    const { r, mine, gms } = lists();
+    r.system.rigging.subscribed = [gms.uuid];
+    warnings.length = 0;
+    faces.push(...new Array(40).fill(5));
+    const left = faces.length;
+    assert.equal(await SR2Actor.runAsAuthor(PLAYER(), () => r.groupDrive({})), 0);
+    assert.equal(faces.length, left);
+    assert.ok(warnings.some((w) => /Not yours to command: GM drone/.test(w)));
+    r.system.rigging.subscribed = [mine.uuid];
+    assert.equal(await SR2Actor.runAsAuthor(PLAYER(), () => r.subscribeDrone(gms)), false);
+    assert.deepEqual(r.system.rigging.subscribed, [mine.uuid]);
+    // The GM acting for himself still may.
+    assert.equal(await r.subscribeDrone(gms), true);
+  });
+  test("v0.99.2: a player rigger's list naming the GM's drone doesn't make him its network rigger, its subscriber or its network (an NPC rigger's list: as before)", async () => {
+    const { r, mine, gms } = lists();
+    const npc = owners(rigger([rcd(6, { signal: 9 })]), []);
+    npc.name = 'Corp rigger';
+    npc.system.rigging.subscribed = [gms.uuid];
+    npc.system.prepareDerivedData();
+    r.system.rigging.subscribed = [gms.uuid, mine.uuid];    // the GM's drone first
+    g.game.actors = [r, mine, gms, npc];
+    assert.equal(VG.listsOwnDrone(r, gms), false);
+    assert.equal(VG.listsOwnDrone(r, mine), true);
+    assert.equal(VG.listsOwnDrone(npc, gms), true);
+    assert.equal(VG.networkRigger(gms), npc);
+    assert.equal(VG.networkRigger(mine), r);
+    // The jam's TN uses the drone's subscriber's signal: the NPC's, not the player's listed first.
+    assert.notEqual(npc.rcdSignal(), r.rcdSignal());
+    const jammer = who({ name: 'Jammer' });
+    g.game.actors = [r, mine, gms, npc, jammer];
+    faces.push(1, 1, 1);
+    await jammer.jamTest(gms.uuid, { rating: 3 });
+    assert.match(chat.at(-1).content, new RegExp(`vs signal ${npc.rcdSignal()}`));
+    // Intercepting the player's network picks his own drone, not the GM's drone listed first.
+    const intruder = owners(rigger([rcd(3)]), []);
+    intruder.name = 'Intruder';
+    g.game.actors = [r, mine, gms, npc, intruder];
+    const dlg = g.foundry.applications.api.DialogV2;
+    const prompt0 = dlg.prompt;
+    let picked = '';
+    intruder.interceptDroneLink = async (u: string) => { picked = u; };
+    dlg.prompt = async () => ({ target: r.uuid, op: 'intercept', channel: 'command', mod: 0 });
+    try { await VG.mijiDialog(intruder); } finally { dlg.prompt = prompt0; }
+    assert.equal(picked, mine.uuid);
+  });
+  test('Rigger 2 p. 66: the drone the rigger is jumped into needs no Comprehension Test', async () => {
+    const r = rigger([rcd(3)]);
+    const d = vehicle({ name: 'Ridden', drone: true, pilot: 2, autonav: 0, controllerUuid: '', controlMode: 'autopilot' });
+    d.system.controllerUuid = r.uuid; d.system.controlMode = 'jumped';
+    r.system.rigging.jumpedIn = true; r.system.rigging.vehicleUuid = d.uuid;
+    assert.equal(await VG.comprehends(r, d), true);
+    assert.equal(chat.length, 0);
+    // Another drone still tests (and the jumped-in primary adds its row).
+    const other = vehicle({ name: 'Other', drone: true, pilot: 2, autonav: 0 });
+    faces.push(1, 1);
+    assert.equal(await VG.comprehends(r, other), false);
+    assert.equal(chat.length, 1);
+  });
+  test("a double click on the captain's chair or Regenerate is one step", async () => {
+    const r = rigger([rcd(3), { id: 'eccm', type: 'gear', name: 'ECCM 4', system: { carried: true } }]);
+    await Promise.all([VG.toggleChair(r), VG.toggleChair(r)]);
+    assert.equal(r.flags[SYSTEM_ID].vrig98Chair, true);
+    assert.equal(chat.length, 1);
+    r.flags[SYSTEM_ID].vrig98Signal = { system: { boxes: 3, ops: ['jamming'] }, by: { rating: 2, uuid: 'x' } };
+    const dlg = g.foundry.applications.api.DialogV2;
+    const prompt0 = dlg.prompt;
+    let dialogs = 0;
+    dlg.prompt = async () => { dialogs++; await new Promise((res) => setTimeout(res, 5)); return 'system'; };
+    faces.push(5, 5, 1, 1);    // ECCM 4 vs TN 5: two successes, one box off
+    try { await Promise.all([VG.regenDialog(r), VG.regenDialog(r)]); } finally { dlg.prompt = prompt0; }
+    assert.equal(dialogs, 1);
+    assert.equal(r.flags[SYSTEM_ID].vrig98Signal.system.boxes, 2);
+    // "1 box cleared", not "1 boxes".
+    assert.match(chat.at(-1).content, /1 box cleared \(2 left\)/);
+  });
+  test("with the optional ED rule a player's client posts the ED dice on a blind GM card with no Roll; v0.99.2: the GM's own card carries none either (dice in its text)", async (t) => {
+    t.after(oldWay({ 'VRIG_V98.ed': 'book' }));
+    const scanner = vehicle({ name: 'Doberman', drone: true, pilot: 3, sensor: 4 });
+    const target = vehicle({ name: 'Ghost', ed: 3 });
+    g.game.user = PLAYER();
+    faces.push(5, 5, 1);
+    await VG.sensorEw(scanner, target);
+    assert.equal(chat.length, 1);
+    assert.deepEqual(chat[0].whisper, ['gm1']);
+    assert.equal(chat[0].blind, true);
+    assert.equal((chat[0].rolls ?? []).length, 0);
+    assert.match(chat[0].content, /5, 5, 1/);
+    g.game.user = GM();
+    chat.length = 0;
+    faces.push(5, 5, 1);
+    await VG.sensorEw(scanner, target);
+    assert.equal(chat.length, 1);
+    assert.equal((chat[0].rolls ?? []).length, 0);
+    assert.match(chat[0].content, /5, 5, 1/);
+    assert.deepEqual(chat[0].whisper, ['gm1']);
+    assert.equal(chat[0].blind, true);
+  });
+  test('MIJI (v0.99.2): a fresh roll with the same faces applies (its own test id), a copy of an applied card is refused; a card at the cap says what landed', async () => {
+    const intruder = owners(who({ name: 'Trixie' }, [skill('car', 'Car', 4), cyber('vcr', 'Control rig', { controlRig: 1 }), rcd(6, { signal: 8 }), { id: 'pem', type: 'gear', name: 'Protocol Emulation Module 6', system: { carried: true } }]), ['p1']);
+    const corp = owners(rigger([rcd(3, { signal: 5 })]), []);
+    corp.name = 'Corp rigger';
+    const drone = owners(vehicle({ name: 'Corp drone', drone: true, pilot: 3 }), []);
+    drone.system.link = { encryption: 0, intercepted: { byUuid: intruder.uuid, by: 'Trixie' }, spoofed: { active: false, byUuid: '', by: '' } };
+    corp.system.rigging.subscribed = [drone.uuid];
+    corp.system.prepareDerivedData();
+    g.game.actors = [intruder, corp, drone];
+    const dlg = g.foundry.applications.api.DialogV2;
+    const confirm0 = dlg.confirm;
+    dlg.confirm = async () => true;
+    const roll = async (first = [3, 3, 4, 5, 5]) => {
+      g.game.user = PLAYER(); corp.isOwner = false;
+      faces.push(...first, 1, 1, 2);
+      await VG.mijiTest(intruder, corp, 'meaconing', 'system');
+      g.game.user = GM(); corp.isOwner = true;
+      return [...chat].reverse().find((m) => m.flags?.[SYSTEM_ID]?.vrig98Miji);
+    };
+    try {
+      const a = await roll();
+      faces.push(1, 1, 1, 1, 1);
+      assert.equal(await VG.applyMiji(a), true);
+      // A copy of card a (another message, the same test id): refused.
+      const copy = { ...a, id: 'copyOfA', flags: JSON.parse(JSON.stringify(a.flags)) };
+      warnings.length = 0;
+      faces.push(1, 1, 1, 1, 1);
+      assert.equal(await VG.applyMiji(copy), false);
+      assert.ok(warnings.some((w) => /copy of a MIJI card/.test(w)), warnings.join(" / "));
+      // A fresh roll with the very same faces gets its own test id and applies (live-run 68).
+      const b = await roll();
+      assert.notEqual(b.flags[SYSTEM_ID].vrig98Miji.roll, a.flags[SYSTEM_ID].vrig98Miji.roll);
+      faces.push(1, 1, 1, 1, 1);
+      assert.equal(await VG.applyMiji(b), true);
+      // The applied record holds both copy keys of card a.
+      const rec: string[] = corp.flags[SYSTEM_ID].vrig98MijiApplied;
+      assert.ok(rec.some((k) => k.startsWith('src|')) && rec.some((k) => k.startsWith('sig|')));
+      // A fresh roll with other faces applies.
+      faces.length = 0;
+      const c = await roll([3, 4, 3, 5, 5]);
+      faces.push(1, 1, 1, 1, 1);
+      assert.equal(await VG.applyMiji(c), true);
+      assert.equal(corp.flags[SYSTEM_ID].vrig98Signal.system.boxes, 10);
+    } finally { dlg.confirm = confirm0; }
+    // The GM's own MIJI at 8 boxes: 5 rolled, 2 land (the card says 2, and that 5 were rolled).
+    corp.flags[SYSTEM_ID].vrig98Signal = { system: { boxes: 8, ops: ['meaconing'] }, by: { rating: 6, uuid: intruder.uuid } };
+    faces.push(3, 3, 4, 5, 5, 1, 1, 2, 1, 1, 1, 1, 1);
+    const res = await VG.mijiTest(intruder, corp, 'meaconing', 'system');
+    assert.equal(res.target, 5);
+    assert.equal(corp.flags[SYSTEM_ID].vrig98Signal.system.boxes, 10);
+    assert.match([...chat].reverse().find((m) => /of degradation/.test(m.content)).content, /2 boxes \(5 rolled; a channel holds at most 10\) of degradation/);
+  });
+  test('v0.99.2: letting go of a vehicle one is in hands it to the autopilot and keeps the seat; a drone by remote control too', async () => {
+    const r = rigger([rcd(3)]);
+    const car = vehicle({ name: 'Car' });
+    car.system.occupants = [r.uuid]; car.system.controllerUuid = r.uuid; car.system.controlMode = 'manual';
+    r.system.rigging.vehicleUuid = car.uuid;
+    g.game.actors = [r, car];
+    assert.equal(r.vehicleAboard(), car);
+    await r.releaseVehicle({ action: false });
+    assert.equal(car.system.controllerUuid, '');
+    assert.deepEqual(car.system.occupants, [r.uuid]);
+    assert.equal(r.vehicleAboard(), car);
+    // Riding in the van, jumped into a drone through the deck: letting go of the drone keeps the seat in the van.
+    const van = vehicle({ name: 'Van' });
+    const d = vehicle({ name: 'Spotter', drone: true, pilot: 3 });
+    van.system.occupants = [r.uuid];
+    d.system.controllerUuid = r.uuid; d.system.controlMode = 'jumped';
+    r.system.rigging.vehicleUuid = d.uuid; r.system.rigging.jumpedIn = true;
+    g.game.actors = [r, van, d];
+    await r.releaseVehicle({ action: false });
+    assert.deepEqual(van.system.occupants, [r.uuid]);
+    assert.equal(r.vehicleAboard(), van);
+  });
+  test("a Crash Test card with an empty reason still labels its TN row", async () => {
+    const car = vehicle({ name: 'Car', autonav: 3 });
+    faces.push(...new Array(20).fill(5));
+    const r = await car.crashTestFor({ tn: 2, why: '' });
+    const row = r.modifiers.find((m: any) => m.value === 2);
+    assert.ok(row && String(row.label).trim().length > 0);
   });
 });

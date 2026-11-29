@@ -41,7 +41,7 @@
   {{#if rigging.rcd}}
   <h3 data-help="rigging">{{sr2eT "SR2E.UI.remoteControlDeck" rcd=rigging.rcd}} <span class="sr2e-status">{{sr2eT "SR2E.UI.dronesSignalKm" length=rigging.drones.length rcdCapacity=rigging.rcdCapacity signal=rigging.signal rangeKm=rigging.rangeKm}}</span></h3>
   <ul class="sr2e-list">
-    {{#each rigging.drones}}<li><a data-action="openActor" data-uuid="{{uuid}}">{{name}}</a> <span>{{sr2eT "SR2E.UI.pilot2" pilot=pilot status=status}}{{#if ctl}} · {{ctl}}{{/if}}{{#if link}} · <span class="{{#if linkBad}}sr2e-warn{{/if}}">{{link}}</span>{{/if}}</span>
+    {{#each rigging.drones}}<li>{{#if foreign}}{{name}}{{#unless missing}} <span class="sr2e-warn">{{sr2eT "SR2E.UI.droneNotYours"}}</span>{{/unless}}{{else}}<a data-action="openActor" data-uuid="{{uuid}}">{{name}}</a> <span>{{sr2eT "SR2E.UI.pilot2" pilot=pilot status=status}}{{#if ctl}} · {{ctl}}{{/if}}{{#if link}} · <span class="{{#if linkBad}}sr2e-warn{{/if}}">{{link}}</span>{{/if}}</span>{{/if}}
       <a data-action="unsubscribeDrone" data-uuid="{{uuid}}" title="{{sr2eT "SR2E.UI.unsubscribe"}}"><i class="fa-solid fa-xmark"></i></a></li>
     {{else}}<li><em>{{sr2eT "SR2E.UI.noDronesSubscribed"}}</em></li>{{/each}}
   </ul>

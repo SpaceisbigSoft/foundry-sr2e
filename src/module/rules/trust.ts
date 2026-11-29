@@ -311,7 +311,9 @@ export function possessorShapeOk(by: any): boolean {
 }
 
 /** The keys of a surgery snapshot's `surgery` (documents/index.ts `TestSnapshot.surgery`). */
-const SURGERY_KEYS = ['patientUuid', 'patientName', 'itemId', 'itemName', 'points', 'installed', 'harmed', 'id', 'traumaDone', 'care', 'pay', 'paid', 'paidAmount'];
+// v0.99.1 (live run): `grade99`, the grade frozen on the card when rolled (RULES.CLINIC_V99 fees, S6), is written
+// under either book fee switch; without it here every book-rules surgery card was refused.
+const SURGERY_KEYS = ['patientUuid', 'patientName', 'itemId', 'itemName', 'points', 'installed', 'harmed', 'id', 'traumaDone', 'care', 'pay', 'paid', 'paidAmount', 'grade99'];
 
 /**
  * Pure (v0.81.1, SEC1-7 / RA2-1 / D1-2): an Apply (GM) surgery card's snapshot: an operation id, its own keys with
@@ -322,7 +324,7 @@ export function surgerySnapShapeOk(snap: any): boolean {
   if (snap.successes !== undefined && !intIn(snap.successes, 0, 60)) return false;
   const sg = snap.surgery;
   if (!onlyKeys(sg, SURGERY_KEYS) || !safeStr(sg.id, 200) || !safeStr(sg.patientUuid, 400) || !safeStr(sg.itemId, 200)) return false;
-  if (!optStr(sg.patientName, 200) || !optStr(sg.itemName, 200) || !optStr(sg.care, 60)) return false;
+  if (!optStr(sg.patientName, 200) || !optStr(sg.itemName, 200) || !optStr(sg.care, 60) || !optStr(sg.grade99, 20)) return false;
   if (!(typeof sg.points === 'number' && Number.isFinite(sg.points) && sg.points >= 0 && sg.points <= 10)) return false;
   for (const k of ['installed', 'harmed', 'traumaDone', 'pay', 'paid']) if (sg[k] !== undefined && typeof sg[k] !== 'boolean') return false;
   return sg.paidAmount === undefined || (typeof sg.paidAmount === 'number' && intIn(sg.paidAmount, 0, 10_000_000));

@@ -141,7 +141,7 @@ describe('v0.93.5 the party view: what each user may see', () => {
     });
     const mine = actor('Mine', { u1: 3 }, 3), seen = actor('Seen', { u1: 2, u2: 3 }, 7), hidden = actor('Hidden', { u2: 3 }, 1);
     let woundsOn = true;
-    g.game = { user: me, users: [me, { id: 'u2', name: 'Sam', isGM: false }], actors: [mine, seen, hidden], combat: null, settings: { get: () => woundsOn }, i18n: { localize: (k: string) => k, format: (k: string) => k } };
+    g.game = { user: me, users: [me, { id: 'u2', name: 'Vex', isGM: false }], actors: [mine, seen, hidden], combat: null, settings: { get: () => woundsOn }, i18n: { localize: (k: string) => k, format: (k: string) => k } };
     g.Hooks = { on: () => 0 };
     try {
       const { SR2PartyView, userLevel } = await import('../applications/party.ts');
