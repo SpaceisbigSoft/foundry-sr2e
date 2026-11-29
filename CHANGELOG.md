@@ -2,6 +2,16 @@
 
 This is the history of the unofficial Shadowrun 2nd Edition system for Foundry VTT (system id `shadowrun2e_unified`; `sr2e` until v0.93.0), newest version first. Every rules change since v0.70.0 has a house-rule switch that puts the old behaviour back. The system was built with AI (Anthropic's Claude) under human direction, and it has not yet been play-tested at a real table.
 
+## v0.99.5 — One design across the windows (29 Nov 2026)
+The owner's design choices from the 29 Nov UI review, applied everywhere. No rules change.
+- **Buttons in four kinds:** the main action of a window or dialog (Roll, Next, Finish, Build the scene, Buy, Create, Save) stands out in the accent colour; ordinary buttons as before; minor ones (Cancel, Later) are plain text; a button you can't use now is dimmed with a solid edge (no more dashed edges, which used to mean several things). Disabled fields are solid-edged too.
+- **One checkbox style** everywhere, including the Add window's and catalogue's category filters and a crew seat's Ready mark; a checkbox lines up with the first line of a long label.
+- **Three heading levels:** the window title, the section (capitals in the area's colour with a coloured rule under it) and the subsection (small grey capitals). The same sizes on every sheet, dialog, the GM panel, the wizard and the guide; rich text keeps its own headings.
+- **One colour per area:** combat, magic, the Matrix, rigging, street and social, and health keep the same colour on sheet tabs (the selected tab is underlined in its area's colour), section headings, chat cards, item sheets, roll dialogs (a strip under the title bar), the GM panel and the tools window, in Street, Corp and High contrast. Every chat card kind now belongs to an area.
+- **The combat tracker in SR2e's look** (the owner's exception to "one theme per window"): the whole tracker, in the sidebar and popped out, takes the player's theme: the acting row in the combat colour, initiative scores in the number font, the wound chips (L, M, S, D) and the initiative-rules strip in the palette.
+- **The sheet's action bar by area:** the main actions (Attack, Reload, Full defense, Delay, Initiative, Cast, Jack in, Drive, First aid, as the character has them) in one row, grouped by area with a coloured edge; the rest behind **More…** at every width, listed by area; the urgent ones (a jam, held, prone, on fire) always after the row.
+- API changes: none.
+
 ## v0.99.4 — Initiative rules switch, long names on chat cards (29 Nov 2026)
 - **New: choose the initiative rules (GM).** The combat tracker's header has a list for the GM: **SR2: Combat Phases** (the book's own, the default), **SR3: Initiative Passes** or **SR1: actions every 7**. Players see which one is in use, the tracker shows the phase or the pass, and a chat note tells everyone when the GM switches. Ties follow each edition's rule (SR3: first-pass score, then Reaction; SR1: an earlier action, then Reaction, then a die). A surprised combatant loses their first action under each. Older worlds get a one-time note to the GM that the setting is there.
 - **Fixed (live test):** a Surprise test rolled before **Start Combat** counts for the first Combat Turn and gives the first turn to the first who may act; the tracker's Combat Turn banner goes when the combat is deleted.

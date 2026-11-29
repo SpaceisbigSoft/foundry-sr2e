@@ -2,7 +2,7 @@
   "id": "shadowrun2e_unified",
   "title": "Shadowrun 2nd Edition (Unofficial)",
   "description": "Unofficial Shadowrun 2nd Edition rules for Foundry VTT: success tests with target numbers, Rule of Six, Combat Pool, initiative passes, damage staging, magic, the Matrix, vehicles and security. Requires your own copy of the rulebook; contains no rulebook text. A fan project, not affiliated with or endorsed by The Topps Company, Catalyst Game Labs or Black Book Editions; Shadowrun and Matrix are trademarks of The Topps Company, Inc. Licence CC BY-SA 4.0, based on the SRA2 build setup. Built with AI: written by Anthropic's Claude under human direction; not yet play-tested at a table.",
-  "version": "0.99.4",
+  "version": "0.99.5",
   "compatibility": {
     "minimum": 14,
     "verified": 14,
@@ -109,8 +109,8 @@
       "folders": []
     }
   ],
-  "changelog": "https://github.com/SpaceisbigSoft/foundry-sr2e/blob/v0.99.4/CHANGELOG.md",
-  "readme": "https://github.com/SpaceisbigSoft/foundry-sr2e/blob/v0.99.4/README.md",
+  "changelog": "https://github.com/SpaceisbigSoft/foundry-sr2e/blob/v0.99.5/CHANGELOG.md",
+  "readme": "https://github.com/SpaceisbigSoft/foundry-sr2e/blob/v0.99.5/README.md",
   "manifest": "https://github.com/SpaceisbigSoft/foundry-sr2e/releases/latest/download/shadowrun2e_unified.json",
-  "download": "https://github.com/SpaceisbigSoft/foundry-sr2e/releases/download/v0.99.4/shadowrun2e_unified.zip"
+  "download": "https://github.com/SpaceisbigSoft/foundry-sr2e/releases/download/v0.99.5/shadowrun2e_unified.zip"
 }
