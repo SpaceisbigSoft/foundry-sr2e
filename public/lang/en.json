@@ -2166,6 +2166,7 @@
       "unpinNamed": "Unpin {name}",
       "dropHereToPin": "Drop a skill, weapon, spell, power or effect here to pin it",
       "moreActions": "More actions",
+      "areaStreetSocial": "Street and social",
       "firingMode": "Firing mode",
       "vstripDamageTip": "Damage: {filled} of {boxes} boxes",
       "vstripDestroyed": "Destroyed",

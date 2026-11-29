@@ -6410,16 +6410,39 @@ function quickActions(actor: any, items: any[]): QuickButton[] {
   return enabledActions(actionFactsOf(actor, items)).map((a) => quickButton(actor, a));
 }
 
-/** v0.93.5: the summary's bar: the primary row, the rest (behind More… in a narrow window) and the urgent ones last. */
-function actionBarContext(actor: any, items: any[]): { main: QuickButton[]; rest: QuickButton[]; urgent: QuickButton[] } {
+/**
+ * v0.93.5: the summary's bar: the primary row, the rest and the urgent ones last.
+ * v0.99.5 (the design pass): each part in groups of one area (rules/actions935.ts ACTION_AREA, in look.ts AREAS order),
+ * each group with its area's name (the More… menu's headings); the rest are behind More… at every width.
+ */
+function actionBarContext(actor: any, items: any[]): Record<"main" | "rest" | "urgent", Array<{ area: string; label: string; buttons: QuickButton[] }>> {
   const all = actionBar(actionFactsOf(actor, items)).map((a) => {
     const q = quickButton(actor, a);
-    if (a.enabled) return { ...q, enabled: true, group: a.group };
+    if (a.enabled) return { ...q, enabled: true, group: a.group, area: a.area };
     const why = whyText(a.why);
     // Foundry renders data-tooltip as HTML: the template escapes this escaped copy once more (rules/html.ts).
-    return { ...q, enabled: false, why, tip: escHtml(`${q.title} · ${why}`), group: a.group };
+    return { ...q, enabled: false, why, tip: escHtml(`${q.title} · ${why}`), group: a.group, area: a.area };
   });
-  return { main: all.filter((a) => a.group === "main"), rest: all.filter((a) => a.group === "rest"), urgent: all.filter((a) => a.group === "urgent") };
+  const areaName = (area: string): string => {
+    switch (area) {
+      case "combat": return tx('SR2E.App.Sheets.combat');
+      case "magic": return tx('SR2E.App.Sheets.magic');
+      case "matrix": return tx('SR2E.App.Sheets.matrix');
+      case "rigging": return tx('SR2E.App.Sheets.rigging');
+      case "health": return tx('SR2E.App.Effects.health');
+      default: return tx('SR2E.UI.areaStreetSocial');
+    }
+  };
+  // Runs of one area, in the bar's fixed order (an area's buttons are together in each part, so one run is one area).
+  const runs = (group: string) => {
+    const out: Array<{ area: string; label: string; buttons: QuickButton[] }> = [];
+    for (const b of all.filter((x) => x.group === group)) {
+      const last = out[out.length - 1];
+      if (last && last.area === b.area) last.buttons.push(b); else out.push({ area: b.area, label: areaName(b.area), buttons: [b] });
+    }
+    return out;
+  };
+  return { main: runs("main"), rest: runs("rest"), urgent: runs("urgent") };
 }
 
 /** v0.58.0: a gear row's extras: tools, vision gear, surveillance gear and legality, and which buttons it gets. */

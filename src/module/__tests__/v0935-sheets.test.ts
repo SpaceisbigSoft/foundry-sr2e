@@ -60,7 +60,8 @@ describe('v0.93.5 greyed actions (rules/actions935.ts)', () => {
     assert.equal(bar.find((a) => a.action === 'clearJam')!.itemId, 'w1');
     // The situational buttons don't move the others.
     assert.deepEqual(bar.filter((a) => a.group !== 'urgent').map((a) => a.action), actionBar(base).map((a) => a.action));
-    assert.deepEqual(bar.filter((a) => a.group === 'main').map((a) => a.action), ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit']);
+    // v0.99.5 D: the main row by area (combat's five, then First aid); see v0995-bar.test.ts.
+    assert.deepEqual(bar.filter((a) => a.group === 'main').map((a) => a.action), ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'firstAid']);
     assert.equal(BAR_MAIN.length + BAR_REST.length, new Set([...BAR_MAIN, ...BAR_REST]).size);
   });
   test('greyed means "applies to this kind of character": a mundane gets no Cast or Summon, a magician gets them greyed', () => {
@@ -120,12 +121,12 @@ describe('v0.93.5 the action bar on the sheet (sheet-summary.hbs, sheets.ts)', (
     assert.ok(g.includes("ev.key === 'Escape'") && g.includes("addEventListener('pointerdown'") && g.includes("addEventListener('focusout'"));
     assert.ok(read('src', 'module', 'applications', 'sheets.ts').includes('decorateSheet935(this);'));
   });
-  test('the CSS draft: wide layout unchanged (groups take no room), narrow at 1100 px or a narrow sheet', () => {
+  test('the CSS draft: scoped (v0.99.5 D: the bar\'s layout moved to its block, one layout at every width)', () => {
     const all = read('public', 'style', 'sr2e.css');
     // v0.93.5 (merged): agent B's part of the stylesheet, from its heading to agent C's.
     const css = all.slice(all.indexOf('v0.93.5 (Agent B): sheets'), all.indexOf('v0.93.5 (Agent C)'));
-    assert.ok(css.includes('.sr2e-actionbar .sr2e-qa-group,\n.application.sr2e-look .sr2e-actionbar .sr2e-qa-more-wrap { display: contents; }'));
-    assert.ok(css.includes('@media (max-width: 1100px) {') && css.includes('@container (max-width: 30rem) {'));
+    assert.ok(css.includes('.sr2e-summary:has(.sr2e-qa-open) { overflow: visible;'));
+    assert.ok(all.includes('/* ==== v0.99.5 D: the sheet action bar by area ==== */\n/* The bar'));
     for (const line of css.split('\n').filter((l) => /^\S.*\{/.test(l) && !l.startsWith('@'))) assert.ok(line.includes('.sr2e-look'), line);
   });
   test('no metatype chip: the Metatype field shows it', () => {
