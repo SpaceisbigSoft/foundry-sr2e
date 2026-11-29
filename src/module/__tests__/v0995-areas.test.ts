@@ -249,3 +249,14 @@ describe('v0.99.5 review: one action-to-area map', () => {
     assert.ok(src.includes("doc.addEventListener('click', noteClick, true);"));
   });
 });
+
+describe('v0.99.5: plain tests that belong to an area', () => {
+  test('the knockdown test is combat, a spirit resisting banishing is magic; a bogus area is ignored', () => {
+    assert.equal(cardArea({ kind: 'plain', area: 'combat' }), 'combat');
+    assert.equal(cardArea({ kind: 'plain', area: 'magic' }), 'magic');
+    assert.equal(cardArea({ kind: 'plain', area: '<b>x' }), 'street');
+    const src = read('src', 'module', 'documents', 'index.ts');
+    assert.ok(src.includes("tx('SR2E.Card.Actor.knockdownTest'), result, { kind: 'plain', area: 'combat' }"));
+    assert.match(src, /resistForceVsSMagic[\s\S]{0,600}\{ kind: 'plain', area: 'magic' \}/);
+  });
+});

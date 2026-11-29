@@ -534,8 +534,10 @@ export function isArea(v: unknown): v is AreaId { return (AREAS as readonly stri
  * The area a card belongs to (its header strip colour), or 'neutral' for the accent colour: a test card by its kind
  * (and a plain test by its context), any other card of ours by the flag that marks it (v0.99.5 B).
  */
-export function cardArea(snap: { kind?: string; soak?: { noun?: string; track?: string } | null; spell?: unknown } | null | undefined,
+export function cardArea(snap: { kind?: string; area?: string; soak?: { noun?: string; track?: string } | null; spell?: unknown } | null | undefined,
   flags?: Record<string, unknown> | null): AreaId | 'neutral' {
+  // v0.99.5: a plain test that belongs to an area says so (the knockdown test, a spirit resisting banishing).
+  if (snap?.kind && isArea(snap.area)) return snap.area;
   if (snap?.kind) {
     if (snap.kind === 'soak') {
       if (snap.soak?.noun === 'drain') return 'magic';

@@ -2,6 +2,11 @@
 
 This is the history of the unofficial Shadowrun 2nd Edition system for Foundry VTT (system id `shadowrun2e_unified`; `sr2e` until v0.93.0), newest version first. Every rules change since v0.70.0 has a house-rule switch that puts the old behaviour back. The system was built with AI (Anthropic's Claude) under human direction, and it has not yet been play-tested at a real table.
 
+## v0.99.6 — Area colours, finished (29 Nov 2026)
+- **Fixed:** in the light Corp theme, the street-and-social strip under a window's title bar was hard to see against the title bar; a thin gap in the window colour now separates them (every theme).
+- **Fixed:** the knockdown test's card is in the combat colour and a spirit's resistance to banishing in the magic colour (they showed in the street colour).
+- API changes: none.
+
 ## v0.99.5 — One design across the windows (29 Nov 2026)
 The owner's design choices from the 29 Nov UI review, applied everywhere. No rules change.
 - **Buttons in four kinds:** the main action of a window or dialog (Roll, Next, Finish, Build the scene, Buy, Create, Save) stands out in the accent colour; ordinary buttons as before; minor ones (Cancel, Later) are plain text; a button you can't use now is dimmed and lightly hatched with a solid edge (no more dashed edges, which used to mean several things). Disabled fields are solid-edged too.

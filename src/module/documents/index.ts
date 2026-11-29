@@ -1242,6 +1242,8 @@ export interface TestSnapshot {
     | 'learn' | 'ward' | 'bindName' | 'centering' | 'assense'
     | 'jackOut' | 'mperceive' | 'maneuver' | 'mutility' | 'focusLoss';
   baseTargetNumber: number;
+  /** v0.99.5: the card's area colour for a plain test that belongs to one (rules/look.ts AREAS; cardArea reads it first). */
+  area?: string;
   targetNumber: number;
   targetNumberClamped: boolean;
   modifiers: TargetNumberModifier[];
@@ -10397,7 +10399,7 @@ export class SR2Actor extends Actor {
     // Like damage resistance, the knockdown test takes no wound modifiers.
     const rolls: any[] = [];
     const result = await successTest({ dice: this.sys.attributes.body.total as number, targetNumber: tn, roll: foundryRoller(rolls) });
-    await this.#post(this.#snapshot(tx('SR2E.Card.Actor.knockdownTest'), result, { kind: 'plain' }), result, rolls);
+    await this.#post(this.#snapshot(tx('SR2E.Card.Actor.knockdownTest'), result, { kind: 'plain', area: 'combat' }), result, rolls);
     // v0.80.0 (URR_V80.cbtKnockdown 'urr', URR): 2 / 3 / 4 successes needed for L / M / S (Deadly: down); short of it, a stagger.
     const kd80 = U80C.cbtKnockdownResult(result.successes, level80);
     if (!kd80.down && kd80.staggerMetres > 0) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), content: `<p><strong>${tx('SR2E.Card.Actor.staggersBackM', { name: escText(this.name), kd80StaggerMetres: kd80.staggerMetres })}</strong></p>` });
@@ -12975,7 +12977,7 @@ export class SR2Actor extends Actor {
       const resistDice = banishResistDice(force, spirit.system.spiritKind, spirit.system.spiritEnergy ?? 0);
       resist = await successTest({ dice: resistDice, targetNumber: magic, roll: foundryRoller(spiritRolls) });
       const energy = resistDice > force ? tx('SR2E.Card.Actor.spiritEnergy', { value: resistDice - force }) : '';
-      await spirit.#post(spirit.#snapshot(tx('SR2E.Card.Actor.resistForceVsSMagic', { part: control ? tx('SR2E.Card.Actor.beingTakenOver') : tx('SR2E.Card.Actor.banishing'), force, energy, name: this.name, magic }), resist, { kind: 'plain' }), resist, spiritRolls);
+      await spirit.#post(spirit.#snapshot(tx('SR2E.Card.Actor.resistForceVsSMagic', { part: control ? tx('SR2E.Card.Actor.beingTakenOver') : tx('SR2E.Card.Actor.banishing'), force, energy, name: this.name, magic }), resist, { kind: 'plain', area: 'magic' }), resist, spiritRolls);
     }
     // v0.56.0: a bound spirit's summoner helps it resist: their conjuring successes vs the banisher's Magic add to its own.
     // v0.92.3 (RULES.SPIRITS_V923.banishSummoner 'charisma', Core p. 143): no such help; a banisher who summoned the

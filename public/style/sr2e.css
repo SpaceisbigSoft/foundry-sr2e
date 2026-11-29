@@ -2334,7 +2334,9 @@ li.chat-message.sr2e-card [data-sr2e-area="health"],
 body.sr2e-theme-contrast .application.sr2e-look :is(.sr2e-tabs .item.active, .sr2e-gm-tabs a.active)[data-tab] { border-bottom: 3px solid var(--sr2e-area, var(--sr2e-ink)); }
 /* A window of an area (a test window, an item sheet, a spirit, host, vehicle or site sheet): a strip in its colour under the
    title bar, as a chat card has under its header. */
-.application.sr2e-look:is([data-sr2e-area], .sheet:is(.spirit, .barrier, .host, .ic, .vehicle, .site, .safehouse)) > .window-content { border-top: 3px solid var(--sr2e-area); }
+/* v0.99.5 (Corp: the street colour is 2.70:1 on the light title bar): a 2 px gap in the window colour between the title
+   bar and the strip, so the strip sits on the window colour only (3:1 or more in every theme). */
+.application.sr2e-look:is([data-sr2e-area], .sheet:is(.spirit, .barrier, .host, .ic, .vehicle, .site, .safehouse)) > .window-content { border-top: 2px solid var(--sr2e-window); box-shadow: inset 0 3px 0 var(--sr2e-area); }
 /* The Tools window: a tool of an area shows its icon in that colour (the accent for the others). */
 .application.sr2e-look .sr2e-tools .sr2e-tools-tool > i { color: var(--sr2e-area-text, var(--sr2e-accent)); }
 /* ==== end v0.99.5 B ==== */
