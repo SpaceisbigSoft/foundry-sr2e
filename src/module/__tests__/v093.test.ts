@@ -164,6 +164,7 @@ describe('v0.93.0: the look only on SR2e\'s own cards, and the banner on top', (
   test('v0.99.4: a long speaker name wraps inside the card', () => {
     const css = read('public', 'style', 'sr2e.css');
     assert.ok(css.includes('li.chat-message.sr2e-card .message-header .message-sender { white-space: normal; overflow-wrap: anywhere; min-width: 0; }'));
+    assert.ok(css.includes('li.chat-message.sr2e-card .message-content button { height: auto; line-height: 1.25; padding-block: 0.3rem; white-space: normal; overflow-wrap: anywhere; }'));
   });
 
   test('the two dialog layout rules reach only SR2e\'s dialogs', () => {

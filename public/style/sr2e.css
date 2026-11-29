@@ -1098,7 +1098,7 @@ li.chat-message.sr2e-card .sr2e-roll > h3 {
 }
 li.chat-message.sr2e-card .sr2e-roll > h3[data-kind]::before { content: attr(data-kind); display: block; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sr2e-area-ink); }
 li.chat-message.sr2e-card .sr2e-count { display: flex; align-items: center; gap: 0.7rem; margin: 0.2rem 0 0.35rem; }
-li.chat-message.sr2e-card .sr2e-count > b { font-family: var(--sr2e-font-num); font-size: 3.2rem; font-weight: 700; line-height: 1; color: var(--sr2e-ink); }
+li.chat-message.sr2e-card .sr2e-count > b { font-family: var(--sr2e-font-num); font-size: 3.2rem; font-weight: 700; line-height: 1.15; color: var(--sr2e-ink); }
 li.chat-message.sr2e-card .sr2e-count > span { display: flex; flex-direction: column; gap: 0.1rem; font-family: var(--sr2e-font-head); font-size: 1.05rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
 li.chat-message.sr2e-card .sr2e-count > span > em { font-family: var(--sr2e-font-num); font-style: normal; font-weight: 400; font-size: 0.75rem; letter-spacing: 0; text-transform: none; color: var(--sr2e-muted); }
 li.chat-message.sr2e-card .sr2e-count-botch > b, li.chat-message.sr2e-card .sr2e-count-botch > span { color: var(--sr2e-danger); }
@@ -1127,6 +1127,9 @@ li.chat-message.sr2e-card .message-content button {
   background: var(--button-background-color); color: var(--button-text-color); border: 1px solid var(--button-border-color); border-radius: 2px;
   font-family: var(--sr2e-font-head); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.78rem; min-height: 1.9rem; text-shadow: none; box-shadow: none;
 }
+/* v0.99.4 (the owner, 29 Nov 2026): a button whose text wraps (a long name: "✓ Noor “Soot” Underwood (The Broken Zealots,
+   leader) defended") grows with it instead of spilling over its border (Foundry gives buttons one line's height). */
+li.chat-message.sr2e-card .message-content button { height: auto; line-height: 1.25; padding-block: 0.3rem; white-space: normal; overflow-wrap: anywhere; }
 li.chat-message.sr2e-card .message-content button:hover:not(:disabled) { background: var(--button-hover-background-color); color: var(--button-hover-text-color); border-color: var(--button-hover-border-color); }
 li.chat-message.sr2e-card .message-content button.sr2e-ghost { --button-background-color: var(--sr2e-chip); --button-border-color: var(--sr2e-rule-strong); --button-text-color: var(--sr2e-ink); --button-hover-background-color: var(--sr2e-accent-tint); --button-hover-border-color: var(--sr2e-accent); --button-hover-text-color: var(--sr2e-accent-ink); }
 li.chat-message.sr2e-card .message-content button:disabled { background: var(--sr2e-window); color: var(--sr2e-muted); border: 1px dashed var(--sr2e-rule-strong); }

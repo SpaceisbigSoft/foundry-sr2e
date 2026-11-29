@@ -3,7 +3,7 @@
 This is the history of the unofficial Shadowrun 2nd Edition system for Foundry VTT (system id `shadowrun2e_unified`; `sr2e` until v0.93.0), newest version first. Every rules change since v0.70.0 has a house-rule switch that puts the old behaviour back. The system was built with AI (Anthropic's Claude) under human direction, and it has not yet been play-tested at a real table.
 
 ## v0.99.4 — Long names on chat cards (29 Nov 2026)
-- **Fixed:** a long speaker name on a chat card (such as "Noor “Soot” Underwood (The Broken Zealots, leader)") wraps inside the card instead of running past its right edge.
+- **Fixed:** a long speaker name on a chat card (such as "Noor “Soot” Underwood (The Broken Zealots, leader)") wraps inside the card instead of running past its right edge; a card button whose text wraps ("✓ … defended" with a long name) grows to fit instead of spilling over its border.
 - **Releases publish themselves:** a new version pushed to the repository makes its GitHub release on its own, after the tests and build pass, so an update reaches Foundry's **Update** button without a manual step. Small fixes are gathered into fewer releases.
 - **The update link survives a local install:** the install addresses are in the repository's `system.json` too, so a copy installed from the source (not from a release) still gets Foundry's **Update** button.
 - API changes: none.
