@@ -125,7 +125,7 @@
   </section>
   {{/if}}
 
-  <section>
+  <section data-sr2e-area="combat">
     <h2 data-heading="Fires">{{sr2eT "SR2E.UI.fires"}} <a data-action="startFire" title="{{sr2eT "SR2E.UI.startAFireWhereTheSelected"}}"><i class="fa-solid fa-fire"></i></a>{{#if fires.length}} <a data-action="spreadFire" title="{{sr2eT "SR2E.UI.spreadEveryFireOneCombatTurn"}}"><i class="fa-solid fa-forward-step"></i></a>{{/if}}</h2>
     <ul class="sr2e-list">
       {{#each fires}}
@@ -145,7 +145,7 @@
   </section>
 
   {{#if walls.length}}
-  <section>
+  <section data-sr2e-area="combat">
     <h2 data-heading="Damaged walls">{{sr2eT "SR2E.UI.damagedWalls"}}</h2>
     <ul class="sr2e-list">
       {{#each walls}}
@@ -159,7 +159,7 @@
   {{/if}}
 
   {{#if tab.combat}}
-  <section>
+  <section data-sr2e-area="combat">
     {{#if combatInfo}}
     <h2 data-heading="Combat">{{sr2eT "SR2E.UI.combat"}}{{#if combatInfo.started}}{{#if combatInfo.phase}}{{sr2eT "SR2E.UI.combatTurnPhase" round=combatInfo.round phase=combatInfo.phase}}{{else if combatInfo.noPass}}{{sr2eT "SR2E.UI.combatTurnOnly" round=combatInfo.round}}{{else}}{{sr2eT "SR2E.UI.combatTurnPass" round=combatInfo.round pass=combatInfo.pass}}{{/if}}{{else}} {{sr2eT "SR2E.UI.notStarted"}}{{/if}} <a data-action="toggleMookCards" class="sr2e-mook-toggle" title="{{#if mookCards}}{{sr2eT "SR2E.UI.showNpcsAsPlainRows"}}{{else}}{{sr2eT "SR2E.UI.showNpcsAsCompactStatCards"}}{{/if}}"><i class="fa-solid {{#if mookCards}}fa-list{{else}}fa-id-card{{/if}}"></i></a></h2>
     <p class="hint">{{#if combatInfo.current}}{{sr2eT "SR2E.UI.acting"}} <strong>{{combatInfo.current}}</strong> · {{/if}}{{sr2eT "SR2E.UI.inTheTurnOrder" count=combatInfo.count}}{{#if combatInfo.scene}} · {{combatInfo.scene}}{{/if}}</p>
@@ -236,7 +236,7 @@
     </div>
   </section>
 
-  <section>
+  <section data-sr2e-area="street">
     <h2 data-heading="Money and Karma">{{sr2eT "SR2E.UI.moneyAndKarma"}}</h2>
     {{#if money.length}}
     <table class="sr2e-group sr2e-gm-money">
@@ -305,7 +305,7 @@
   {{/if}}
 
   {{#if tab.world}}
-  <section>
+  <section data-sr2e-area="magic">
     <h2 data-heading="Magical groups">{{sr2eT "SR2E.UI.magicalGroups"}} <a data-action="newGroup" title="{{sr2eT "SR2E.UI.newGroup"}}"><i class="fa-solid fa-plus"></i></a></h2>
     <ul class="sr2e-list">
       {{#each groups}}
@@ -320,7 +320,7 @@
     </ul>
   </section>
 
-  <section>
+  <section data-sr2e-area="matrix">
     <h2 data-help="gm-world" data-heading="Matrix">{{sr2eT "SR2E.UI.matrix"}}</h2>
     <ul class="sr2e-list">
       {{#each hosts}}
@@ -333,7 +333,7 @@
     </ul>
   </section>
 
-  <section>
+  <section data-sr2e-area="street">
     <h2 data-heading="Building security">{{sr2eT "SR2E.UI.buildingSecurity"}}</h2>
     <ul class="sr2e-list">
       {{#each sites}}
@@ -344,7 +344,7 @@
     </ul>
   </section>
 
-  <section>
+  <section data-sr2e-area="street">
     <h2 data-heading="Safehouses">{{sr2eT "SR2E.UI.safehouses"}}</h2>
     <ul class="sr2e-list">
       {{#each safehouses}}

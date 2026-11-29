@@ -190,7 +190,8 @@ describe('chat cards: the area colour', () => {
     assert.equal(cardArea({ kind: 'soak', soak: { noun: 'damage' } }), 'health');
     assert.equal(cardArea({ kind: 'soak', soak: { noun: 'drain' } }), 'magic');
     assert.equal(cardArea({ kind: 'soak', soak: { track: 'vehicle' } }), 'rigging');
-    assert.equal(cardArea({ kind: 'plain' }), 'neutral');
+    // v0.99.5 B: a plain test is an everyday test (Street and social).
+    assert.equal(cardArea({ kind: 'plain' }), 'street');
     assert.equal(cardArea(null), 'neutral');
     assert.equal(cardArea({ kind: 'mystery' }), 'neutral');
   });
@@ -201,7 +202,8 @@ describe('chat cards: the area colour', () => {
     const kinds = [...block.matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1]!);
     assert.ok(kinds.length > 30);
     const neutral = kinds.filter((k) => cardArea({ kind: k }) === 'neutral');
-    assert.deepEqual(neutral, ['plain']);
+    // v0.99.5 B: every kind has an area now (plain: Street and social).
+    assert.deepEqual(neutral, []);
   });
 
   test('the kind word over the card title', () => {

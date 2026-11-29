@@ -1,5 +1,5 @@
 {{#if matrix}}
-<section class="sr2e-matrix">
+<section class="sr2e-matrix" data-sr2e-area="matrix">
   <h2 data-heading="Matrix">{{sr2eT "SR2E.UI.matrix"}}{{#if matrix.jackedIn}} <span class="sr2e-status">{{sr2eT "SR2E.UI.jackedIn"}}{{#if matrix.host}} · {{matrix.host.name}}{{#if matrix.host.known}} ({{matrix.host.code}}-{{matrix.host.value}}){{/if}}{{else}} {{sr2eT "SR2E.UI.grid"}}{{/if}}</span>{{/if}}</h2>
   {{#if matrix.m}}
   <div class="sr2e-row">

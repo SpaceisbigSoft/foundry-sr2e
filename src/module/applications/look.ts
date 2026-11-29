@@ -16,11 +16,12 @@
 import { SYSTEM } from '../config/system.ts';
 import {
   THEME_CHOICE_LABELS, DEFAULT_THEME_CHOICE, PRESET_LABELS, OPACITY_RANGE, TEXT_SCALE_RANGE, LOOK_DEFAULTS, normalizeLook, lookBody, palette, paletteCss,
-  cardArea, cardKindLabel, portraitFor, portraitReplaceable, cleanFolder, normalizeThemeChoice, foundrySchemeFrom, resolveTheme, windowTheme,
+  cardArea, cardKindLabel, dialogArea, isArea, ITEM_AREA, TAB_AREA, ACTOR_AREA, portraitFor, portraitReplaceable, cleanFolder, normalizeThemeChoice, foundrySchemeFrom, resolveTheme, windowTheme,
   WINDOW_THEME_PREFIX, THEMES,
 } from '../rules/index.ts';
 import type { LookSettings, ThemeChoice, ThemeId } from '../rules/index.ts';
 import { isLeadGm } from './leader.ts';
+import { own } from '../rules/util.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
 import { onEveryDocument, everyDocument } from '../helpers/docs.ts';
 
@@ -288,7 +289,8 @@ export function decorateLookCard(message: any, html: HTMLElement): void {
   const snap = message?.flags?.[ID]?.test ?? null;
   // v0.81.1 (RC2-5): the area comes from a card's flags (a forged kind of 'constructor' gave a class name with
   // spaces and brackets, and classList.add threw): only a plain word becomes a class.
-  const raw = String(cardArea(snap) ?? '');
+  // v0.99.5 B: a card that is not a test takes its area from the flag that marks it.
+  const raw = String(cardArea(snap, message?.flags?.[ID] ?? null) ?? '');
   const area = /^[a-z][a-z-]{0,30}$/.test(raw) ? raw : 'neutral';
   html.classList.add('sr2e-card', `sr2e-area-${area}`);
   const content = html.querySelector<HTMLElement>('.message-content') ?? html;
@@ -322,6 +324,52 @@ export function decorateLookCard(message: any, html: HTMLElement): void {
   const out = cardOutcome(content);
   if (out) html.classList.add(`sr2e-outcome-${out}`);
   if (!content.querySelector('.sr2e-roll, .sr2e-banner, .sr2e-item-card, .sr2e-count')) html.classList.add('sr2e-card-note');
+}
+
+// ---------------------------------------------------------------- v0.99.5 B: the area of a window
+
+/** The area a clicked button sits in: its own or an ancestor's `data-sr2e-area`, an area tab, an area card or sheet. */
+export function areaAround(el: Element | null | undefined): string | null {
+  if (!el?.closest) return null;
+  const tagged = el.closest<HTMLElement>('[data-sr2e-area]')?.dataset?.['sr2eArea'];
+  if (isArea(tagged)) return tagged;
+  const tab = el.closest<HTMLElement>('.sr2e-tab[data-tab]')?.dataset?.['tab'];
+  if (tab && Object.prototype.hasOwnProperty.call(TAB_AREA, tab)) return TAB_AREA[tab]!;
+  const card = el.closest('li.chat-message.sr2e-card');
+  const fromCard = card ? Array.from(card.classList).map((c) => c.replace(/^sr2e-area-/, '')).find((c) => isArea(c)) : undefined;
+  if (fromCard) return fromCard;
+  const win = el.closest('.application');
+  const fromType = win ? Array.from(win.classList).find((c) => Object.prototype.hasOwnProperty.call(ACTOR_AREA, c)) : undefined;
+  return fromType ? ACTOR_AREA[fromType]! : null;
+}
+
+/** The last button clicked in our windows and cards: a test window opened just after takes its area. */
+let lastClick: { action: string; origin: string | null; at: number } | null = null;
+const CLICK_FRESH_MS = 4000;
+
+function noteClick(ev: Event): void {
+  const el = (ev.target as Element | null)?.closest?.('[data-action], [data-sr2e-action]') as HTMLElement | null;
+  if (!el) return;
+  lastClick = { action: String(el.dataset['action'] ?? el.dataset['sr2eAction'] ?? ''), origin: areaAround(el), at: Date.now() };
+}
+
+/** Tags one of our test windows with its area (`data-sr2e-area` on the window), unless it has one already. */
+export function tagDialogArea(root: HTMLElement | null): void {
+  if (!root?.classList?.contains('sr2e-dialog') || root.dataset['sr2eArea']) return;
+  const fields = Array.from(root.querySelectorAll<HTMLInputElement>('[name]')).map((f) => String(f.name ?? ''));
+  const click = lastClick && Date.now() - lastClick.at <= CLICK_FRESH_MS ? lastClick : null;
+  const inner = root.querySelector<HTMLElement>('.window-content [data-sr2e-area]')?.dataset?.['sr2eArea'];
+  const area = dialogArea({ action: click?.action ?? null, fields, origin: isArea(inner) ? inner : click?.origin ?? null });
+  if (area) root.dataset['sr2eArea'] = area;
+}
+
+/** Tags an item sheet with its type's area (actor sheets of an area are keyed on their type class in the CSS). */
+export function tagSheetArea(app: any, root: HTMLElement | null): void {
+  if (!root?.dataset) return;
+  const doc = app?.document;
+  if (doc?.documentName !== 'Item') return;
+  const a = own(ITEM_AREA, doc.type);
+  if (a) root.dataset['sr2eArea'] = a; else delete root.dataset['sr2eArea'];
 }
 
 // ---------------------------------------------------------------- Portraits by name
@@ -438,7 +486,15 @@ export function registerLook(): void {
   markSystemDialogs();
   Hooks.on('renderApplicationV2', (app: any, el: HTMLElement) => {
     const root: HTMLElement | null = el instanceof HTMLElement ? el : app?.element ?? null;
-    if (root && isOurWindow(app, root)) themeApp(app, root);
+    if (root && isOurWindow(app, root)) {
+      themeApp(app, root);
+      try { tagSheetArea(app, root); } catch (err) { console.warn('sr2e | sheet area', err); }
+    }
+  });
+  // v0.99.5 B: a test window takes the area of the button that opened it.
+  if (typeof document !== 'undefined') document.addEventListener('click', noteClick, true);
+  Hooks.on('renderDialogV2', (app: any, html: HTMLElement) => {
+    try { tagDialogArea((html as any)?.classList ? html : app?.element ?? null); } catch (err) { console.warn('sr2e | dialog area', err); }
   });
   hookFoundryScheme();
   Hooks.on('renderChatMessageHTML', (message: any, html: HTMLElement) => {

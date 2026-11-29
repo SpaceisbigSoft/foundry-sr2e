@@ -259,6 +259,11 @@ export function contrastPairs(p: Palette): ContrastPair[] {
     pairs.push({ fg: c.ink, bg: c.tint, min: textMin, what: `${a} card header strip` });
     pairs.push({ fg: c.base, bg: p.window, min: 3, what: `${a} filled boxes and borders` });
     pairs.push({ fg: c.base, bg: p.sunk, min: 3, what: `${a} filled box against an empty one` });
+    // v0.99.5 B: one colour per area: the active tab's underline and a test window's top strip (base on the window),
+    // a tab's or a tool's icon and a hovered tab (text on a chip), a tab's count badge and area chips (ink on tint).
+    pairs.push({ fg: c.base, bg: p.window, min: 3, what: `${a} active tab underline and window strip` });
+    pairs.push({ fg: c.text, bg: p.chip, min: textMin, what: `${a} tab and tool icons on a chip` });
+    pairs.push({ fg: c.ink, bg: c.tint, min: textMin, what: `${a} chips and tab badges` });
   }
   return pairs;
 }
@@ -484,19 +489,137 @@ const KIND_AREA: Record<string, AreaId> = {
   centering: 'magic', assense: 'magic', focusLoss: 'magic',
   system: 'matrix', code: 'matrix', psyche: 'matrix', jackOut: 'matrix', mperceive: 'matrix', maneuver: 'matrix', mutility: 'matrix', repair: 'matrix',
   drive: 'rigging', sensor: 'rigging', install: 'rigging',
-  bypass: 'street', notice: 'street',
+  // v0.99.5 B: a plain test (a skill or attribute test with no follow-up of its own) is an everyday test: Street and social.
+  bypass: 'street', notice: 'street', plain: 'street',
   heal: 'health', medic: 'health', surgery: 'health', cyberRepair: 'health', addiction: 'health', disease: 'health', rejection: 'health',
 };
 
-/** The area a test card belongs to (its header strip colour), or 'neutral' for the accent colour. */
-export function cardArea(snap: { kind?: string; soak?: { noun?: string; track?: string } | null; spell?: unknown } | null | undefined): AreaId | 'neutral' {
-  if (!snap?.kind) return 'neutral';
-  if (snap.kind === 'soak') {
-    if (snap.soak?.noun === 'drain') return 'magic';
-    if (snap.soak?.track === 'vehicle') return 'rigging';
-    return 'health';
+/**
+ * v0.99.5 B: a plain test's own context, where it says more than "a skill test": a self-recovery test is healing, a
+ * monowhip check is combat, teaching a spell is magic. (Perception, language, listening, gear repair, training: Street.)
+ */
+const PLAIN_CONTEXT_AREA: Record<string, AreaId> = { selfRecovery: 'health', whipCheck: 'combat', teach: 'magic' };
+
+/**
+ * v0.99.5 B: the cards that are not tests (no `test` flag): their area from the system's flag that marks them, the
+ * first one found in this order. A card with none of these stays neutral (the accent colour).
+ */
+export const FLAG_AREA: Record<string, AreaId> = {
+  // Combat: damage to apply, blasts, stray shots, suppression, cover, morale, holds, charges, fire.
+  damage: 'combat', damages: 'combat', pendingBlast: 'combat', stray95: 'combat', strayAsk95: 'combat', suppress95: 'combat',
+  takeCover: 'combat', morale: 'combat', hold: 'combat', intercept95: 'combat', charge: 'combat', disaster: 'combat',
+  startFire: 'combat', putOutFire: 'combat', timedStatus: 'combat',
+  // Magic.
+  breakBinding: 'magic', cleanse: 'magic', conjuringDrain923: 'magic', grimoire: 'magic', magicLossFor: 'magic', pendingSpirit: 'magic',
+  possession: 'magic', powerEffect: 'magic', ritualNotice: 'magic', ritualPrep: 'magic', signature: 'magic', spellWall: 'magic',
+  wardPlace: 'magic', deed: 'magic', repeat: 'magic',
+  // Matrix.
+  biofeedback: 'matrix', dumpShockFor: 'matrix', deckDamage: 'matrix', overload: 'matrix', psychotropic: 'matrix', cook97Job: 'matrix',
+  mxic97Choice: 'matrix', mxic97Improvise: 'matrix', mxic97Release: 'matrix', mxl97Recover: 'matrix',
+  // Rigging.
+  riggerShock: 'rigging', crash: 'rigging', vdrive98Light: 'rigging', vehicleJob: 'rigging',
+  turretFacing: 'rigging', sensorLocks: 'rigging',
+  // Street and social: contests (perceive, social, sneak, haggle, fence, legwork, find), money, contacts, security, safehouses.
+  contest: 'street', transfer: 'street', c95Contact: 'street', c95Debt: 'street', c95Fee: 'street', c95Upkeep: 'street',
+  vsec98Lost: 'street', vsec98Req: 'street', vsec98Res: 'street', regionDetect: 'street', evict: 'street',
+  // Health.
+  diseaseTick: 'health', docwagon: 'health', drugCrash: 'health', adrenalCrash: 'health', h96Antidote: 'health', h96Attrition: 'health',
+  h96Fee: 'health', healApply: 'health', rejection: 'health', surgeryApply: 'health', toxins: 'health', patchApply: 'health',
+};
+
+export function isArea(v: unknown): v is AreaId { return (AREAS as readonly string[]).includes(String(v)); }
+
+/**
+ * The area a card belongs to (its header strip colour), or 'neutral' for the accent colour: a test card by its kind
+ * (and a plain test by its context), any other card of ours by the flag that marks it (v0.99.5 B).
+ */
+export function cardArea(snap: { kind?: string; soak?: { noun?: string; track?: string } | null; spell?: unknown } | null | undefined,
+  flags?: Record<string, unknown> | null): AreaId | 'neutral' {
+  if (snap?.kind) {
+    if (snap.kind === 'soak') {
+      if (snap.soak?.noun === 'drain') return 'magic';
+      if (snap.soak?.track === 'vehicle') return 'rigging';
+      return 'health';
+    }
+    if (snap.kind === 'plain') {
+      for (const [k, a] of Object.entries(PLAIN_CONTEXT_AREA)) if ((snap as Record<string, unknown>)[k] != null) return a;
+    }
+    return own(KIND_AREA, snap.kind) ?? 'neutral';
   }
-  return own(KIND_AREA, snap.kind) ?? 'neutral';
+  if (flags && typeof flags === 'object') {
+    for (const [k, a] of Object.entries(FLAG_AREA)) if (Object.prototype.hasOwnProperty.call(flags, k) && flags[k] != null) return a;
+  }
+  return 'neutral';
+}
+
+// ---------------------------------------------------------------- v0.99.5 B: one colour per area, everywhere
+
+/** The sheet tabs that belong to an area (`data-tab`); the others (Main, Current, Gear, Creation, Bio) have none. */
+export const TAB_AREA: Record<string, AreaId> = { combat: 'combat', magic: 'magic', matrix: 'matrix', rigging: 'rigging', upkeep: 'street', effects: 'health' };
+/** The GM panel's tabs that belong to an area. */
+export const GM_TAB_AREA: Record<string, AreaId> = { combat: 'combat' };
+/** The actor types whose whole sheet is one area (the CSS keys them on the window's type class). */
+export const ACTOR_AREA: Record<string, AreaId> = {
+  spirit: 'magic', barrier: 'magic', host: 'matrix', ic: 'matrix', vehicle: 'rigging', site: 'street', safehouse: 'street',
+};
+/** The item types whose sheet is one area (the window carries `data-sr2e-area`); skills have none. */
+export const ITEM_AREA: Record<string, AreaId> = {
+  weapon: 'combat', armor: 'combat', spell: 'magic', power: 'magic', focus: 'magic', adeptpower: 'magic',
+  cyberdeck: 'matrix', program: 'matrix', cyberware: 'health', gear: 'street',
+};
+/** The tools (rules/tools.ts ids) that belong to an area: their icon in the Tools window takes its colour. */
+export const TOOL_AREA: Record<string, AreaId> = {
+  defend: 'combat', initiative: 'combat', endTurn: 'combat', resist: 'health', clinic99: 'health',
+  spirits96: 'magic', rigging98: 'rigging', chase98: 'rigging', vsec98: 'street', kit99: 'street', shop: 'street', loot: 'street',
+};
+
+/**
+ * The buttons (`data-action` / `data-sr2e-action`) that open a test window of an area: the window takes that area.
+ * attack/defend = combat, cast/summon = magic, Matrix actions, drive/rigging, first aid/rest = health,
+ * social/negotiate/perceive/sneak/security = Street and social.
+ */
+export const ACTION_AREA: Record<string, AreaId> = {
+  attackWeapon: 'combat', defend: 'combat', fullDefense: 'combat', groupAttack: 'combat', partyAttack: 'combat', reloadWeapon: 'combat',
+  setUpWeapon: 'combat', takeAim: 'combat', takeCover: 'combat', throwBack: 'combat', knockdown: 'combat', whipCheck: 'combat',
+  suppressFire: 'combat', unjam: 'combat', blastScatter: 'combat', combineBlast: 'combat', intercept95: 'combat', stray95: 'combat',
+  suppress95: 'combat', moraleTest: 'combat', surprise: 'combat', fireMounted: 'combat', fireSlaved: 'combat', setCharge: 'combat',
+  detonateCharge: 'combat', disarmCharge: 'combat', combatRollNpc: 'combat',
+  castSpell: 'magic', castAtObject: 'magic', summonSpirit: 'magic', banishSpirit: 'magic', dispel: 'magic', assense: 'magic',
+  astralAttack: 'magic', bindTrueName: 'magic', centeringTest: 'magic', cleanse: 'magic', designSpell: 'magic', divine: 'magic',
+  enchant: 'magic', invoke: 'magic', focusAddictionTest: 'magic', learnFormula: 'magic', learnFromTeacher: 'magic', manifest: 'magic',
+  noticeRitual: 'magic', placeWard: 'magic', raiseWard: 'magic', possess: 'magic', repeatPower: 'magic', usePower: 'magic',
+  useService: 'magic', sustainElemental: 'magic', trackTrail: 'magic', startQuest: 'magic', shapeshift: 'magic', breachBarrier: 'magic',
+  resistSpell: 'magic', coverSpellDefense: 'magic', sendRitual: 'magic', bondFocus: 'magic', conjuringDrain923: 'magic',
+  jackIn: 'matrix', jackOut: 'matrix', systemTest: 'matrix', matrixAttack: 'matrix', matrixManeuver: 'matrix', matrixPerceive: 'matrix',
+  useUtility: 'matrix', writeProgram: 'matrix', buildDeck: 'matrix', repairDeck: 'matrix', dumpShock: 'matrix', biofeedback: 'matrix',
+  icAttack: 'matrix', icLocate: 'matrix', frameAttack: 'matrix', agentSearch: 'matrix', psychotropic: 'matrix', overload: 'matrix',
+  learnComplexForm: 'matrix', mxl97Recover: 'matrix',
+  driveVehicle: 'rigging', groupDrive: 'rigging', crashTest: 'rigging', vehicleCrashTest: 'rigging', ramVehicle: 'rigging',
+  sensorTest: 'rigging', pushSpeed: 'rigging', jamLink: 'rigging', installMod: 'rigging', designVehicle: 'rigging', repairVehicle: 'rigging',
+  chaseTurn: 'rigging', riggerShock: 'rigging', interceptComms: 'rigging', vdrive98Light: 'rigging', vrig98Regen: 'rigging',
+  bypass: 'street', securityAction: 'street', legwork: 'street', haggle: 'street', fenceItem: 'street', findItem: 'street',
+  searchTest: 'street', listenIn: 'street', recognition: 'street', plantBug: 'street', sweepBugs: 'street', scanDevice: 'street',
+  forceDevice: 'street', vsec98Roll: 'street', vsec98Resist: 'street', disarmTest: 'street', c95Meet: 'street', favour: 'street',
+  firstAid: 'health', naturalHeal: 'health', healSeveral: 'health', recoveryCare: 'health', surgery: 'health', repairCyber: 'health',
+  runMedic: 'health', resist: 'health', resistDamage: 'health', resistToxin: 'health', toxinHit: 'health', smokeInhale: 'health',
+  rejectionTest: 'health', kickHabit: 'health', diseaseTick: 'health', h96Attrition: 'health', h96Professional: 'health',
+  allergenContact: 'health', reexposeToxin923: 'health',
+};
+
+/** The pool fields that tell a test window's area on their own (a Drain Pool is magic, a Hacking Pool the Matrix…). */
+export const FIELD_AREA: Record<string, AreaId> = {
+  drainPool: 'magic', spellPool: 'magic', astralPool: 'magic', hackingPool: 'matrix', controlPool: 'rigging',
+};
+
+/**
+ * v0.99.5 B: the area of a test window: the button that opened it (when it was clicked a moment ago), then its pool
+ * fields, then where that button sat (a tab, a section or a card of an area). Null: no area (the accent colour).
+ */
+export function dialogArea(o: { action?: string | null; fields?: readonly string[]; origin?: string | null }): AreaId | null {
+  const a = o.action ? own(ACTION_AREA, o.action) : undefined;
+  if (a) return a;
+  for (const f of o.fields ?? []) { const x = own(FIELD_AREA, f); if (x) return x; }
+  return isArea(o.origin) ? o.origin : null;
 }
 
 /** The card header's title word for a kind of test. */
