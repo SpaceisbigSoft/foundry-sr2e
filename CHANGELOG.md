@@ -2,6 +2,10 @@
 
 This is the history of the unofficial Shadowrun 2nd Edition system for Foundry VTT (system id `shadowrun2e_unified`; `sr2e` until v0.93.0), newest version first. Every rules change since v0.70.0 has a house-rule switch that puts the old behaviour back. The system was built with AI (Anthropic's Claude) under human direction, and it has not yet been play-tested at a real table.
 
+## v0.99.4 — Long names on chat cards (29 Nov 2026)
+- **Fixed:** a long speaker name on a chat card (such as "Noor “Soot” Underwood (The Broken Zealots, leader)") wraps inside the card instead of running past its right edge.
+- API changes: none.
+
 ## v0.99.3 — Every chat card in one look (29 Nov 2026)
 - **Changed (the owner's decision):** every chat message now has SR2e's card look, not only SR2e's own cards: Foundry's own cards (such as a new world's welcome cards), typed chat, Foundry's dice rolls and other modules' cards get the same panel, so the chat log no longer mixes light and dark cards. They get the plain shell only; the outcome colours and the other decorations stay on SR2e's own cards.
 - **A new cover picture** (the README, the release and the background of new worlds on Foundry's setup screen): the same runner team in a neon alley, painted by the owner on his own PC with Qwen-Image 2.1, an open-weight image model, from Claude's brief; Claude added the title. The credits in `LICENSE.md`, the README and the in-game guide say so.
