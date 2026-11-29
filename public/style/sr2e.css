@@ -182,7 +182,9 @@ h4.sr2e-settings-head { margin: 0.9rem 0 0.25rem; padding-bottom: 0.15rem; borde
 /* ==========================================================================
    v0.68.0: the combat tracker (Foundry's window): the pass banner, the acting row, the delaying group and the
    full-defense badge. Foundry's own variables (with fallbacks), never the --sr2e-* palette; it sits before
-   the look section, which is scoped to our windows only.
+   the look section, which is scoped to our windows only. v0.99.5: the "v0.99.5 C" block at the end restyles
+   the whole tracker in SR2e's look under body.sr2e-look-tracker and overrides these colours (kept as the
+   look when that class is off).
    ========================================================================== */
 .sr2e-pass-banner { margin: 0.25rem 0.25rem 0.35rem; padding: 0.35rem 0.6rem; border: 1px solid var(--color-border, #444); border-left: 4px solid var(--color-warm-2, #c9593f); border-radius: 4px; background: var(--color-cool-4, rgba(0, 0, 0, 0.25)); color: var(--color-text-primary, #ddd); }
 .sr2e-pass-banner .sr2e-pass-title { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.03em; line-height: 1.3; color: var(--color-text-emphatic, var(--color-text-primary, #fff)); }
@@ -2184,6 +2186,114 @@ li.chat-message.sr2e-card .sr2e-banner ~ .sr2e-roll details.sr2e-fold .sr2e-sum-
 /* (spacer between blocks: keep) */
 
 /* ==== v0.99.5 C: the combat tracker in SR2e's look ==== */
+/*
+   The owner's exception to "one theme per window" (29 Nov 2026): the WHOLE combat tracker, its sidebar tab
+   (#combat) and its pop-out (#combat-popout; both carry .combat-sidebar), takes SR2e's look. Switched on by the
+   body class sr2e-look-tracker (applications/look.ts applyLook; always on for now); the palette on the tracker
+   comes from applications/look.ts trackerPaletteCss (the player's theme and preset). Palette variables only.
+   Every selector starts with body.sr2e-look-tracker (the v067 scope test and v0995-tracker test check it).
+*/
+/* --- The surface: the window colour, ink, the body face; Foundry's own variables follow the palette. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) {
+  --background: var(--sr2e-window);
+  --color-text-primary: var(--sr2e-ink); --color-text-secondary: var(--sr2e-muted); --color-text-emphatic: var(--sr2e-ink);
+  --color-text-subtle: var(--sr2e-muted); --color-text-hyperlink: var(--sr2e-accent); --color-text-accent: var(--sr2e-accent);
+  --color-border: var(--sr2e-rule); --color-border-highlight: var(--sr2e-accent); --color-border-light-tertiary: var(--sr2e-rule); --color-border-dark-tertiary: var(--sr2e-rule);
+  --color-select-option-bg: var(--sr2e-window); --color-scrollbar: var(--sr2e-rule-strong); --color-scrollbar-track: transparent;
+  --sidebar-background: var(--sr2e-window); --sidebar-entry-hover-bg: var(--sr2e-chip);
+  --button-background-color: var(--sr2e-chip); --button-border-color: var(--sr2e-rule-strong); --button-text-color: var(--sr2e-ink);
+  --button-hover-background-color: var(--sr2e-accent-tint); --button-hover-border-color: var(--sr2e-accent); --button-hover-text-color: var(--sr2e-accent-ink);
+  --button-focus-outline-color: var(--sr2e-accent);
+  background: var(--sr2e-window); color: var(--sr2e-ink); font-family: var(--sr2e-font-body);
+}
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar):is(.application) { border: 1px solid var(--sr2e-edge); border-radius: 0; box-shadow: inset 0 0 0 1px var(--sr2e-edge-soft); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar):is(.application) > .window-header { background: var(--sr2e-header); color: var(--sr2e-header-text); border-bottom: 1px solid var(--sr2e-header-accent); font-family: var(--sr2e-font-head); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar):is(.application) > .window-header .window-title { font-family: var(--sr2e-font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sr2e-header-text); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar):is(.application) > .window-header :is(.window-icon, button.header-control) { color: var(--sr2e-header-text); background: transparent; border-color: transparent; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar):is(.application) > .window-header button.header-control:hover { color: var(--sr2e-header-accent); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) > .window-content { background: transparent; color: var(--sr2e-ink); }
+
+/* --- The header (round, encounters, controls) and the footer (begin / next / end): raised strips with a rule. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(.combat-tracker-header, header.combat-tracker-header) { background: var(--sr2e-raised); color: var(--sr2e-ink); border-bottom: 1px solid var(--sr2e-rule-strong); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(.combat-controls, nav.combat-controls) { background: var(--sr2e-raised); color: var(--sr2e-ink); border-top: 1px solid var(--sr2e-rule-strong); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .combat-tracker-header :is(h1, h2, h3, h4, .encounter-title, .encounter-round, .round) { font-family: var(--sr2e-font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sr2e-ink); text-shadow: none; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .combat-tracker-header :is(.encounters, nav) { border-color: var(--sr2e-rule); }
+
+/* --- Buttons. Text buttons: the secondary kind (chip fill, rule-strong edge; hover accent tint). */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(button, a.button):not(.inline-control, .combatant-control, .header-control, .icon, :disabled) {
+  background: var(--sr2e-chip); color: var(--sr2e-ink); border: 1px solid var(--sr2e-rule-strong); border-radius: 2px;
+  font-family: var(--sr2e-font-head); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; text-shadow: none; box-shadow: none;
+}
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(button, a.button):not(.inline-control, .combatant-control, .header-control, .icon, :disabled):hover { background: var(--sr2e-accent-tint); color: var(--sr2e-accent-ink); border-color: var(--sr2e-accent); }
+/* Icon-only controls (Foundry's inline controls, the combatant toggles, the roll die): quiet, the accent on hover and when on. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(button, a):is(.inline-control, .combatant-control, .icon):not(.header-control, :disabled) { background: transparent; color: var(--sr2e-muted); border: 1px solid transparent; border-radius: 2px; text-shadow: none; box-shadow: none; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(button, a):is(.inline-control, .combatant-control, .icon):not(.header-control, :disabled):hover { background: var(--sr2e-accent-tint); color: var(--sr2e-accent-ink); border-color: var(--sr2e-accent); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(button, a):is(.inline-control, .combatant-control, .icon).active:not(:disabled) { color: var(--sr2e-accent); }
+/* Unavailable: dimmed text on the window colour, a SOLID edge. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(button, a.button):disabled { background: var(--sr2e-window); color: var(--sr2e-muted); border: 1px solid var(--sr2e-rule); box-shadow: none; text-shadow: none; cursor: not-allowed; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(button, a, select, input):focus-visible { outline: 2px solid var(--sr2e-accent); outline-offset: 1px; box-shadow: none; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) a.sr2e-ic-act { color: var(--sr2e-accent); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) a.sr2e-ic-act:hover { background: var(--sr2e-accent-tint); color: var(--sr2e-accent-ink); }
+
+/* --- The rows. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(ol.combat-tracker, .combat-tracker) { background: transparent; color: var(--sr2e-ink); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant { background: transparent; color: var(--sr2e-ink); border: 0 solid var(--sr2e-rule); border-bottom-width: 1px; border-left: 4px solid transparent; opacity: 1; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant:hover { background: var(--sr2e-chip); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant :is(.token-name, .name, strong.name, h4) { color: var(--sr2e-ink); font-family: var(--sr2e-font-body); text-shadow: none; opacity: 1; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant .token-image { border: 1px solid var(--sr2e-rule-strong); border-radius: 2px; background: var(--sr2e-sunk); }
+/* The initiative score in the number face. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant :is(.token-initiative, .initiative) { font-family: var(--sr2e-font-num); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--sr2e-ink); opacity: 1; }
+/* The acting row (Foundry's active turn, SR2e's acting combatant): the combat area colour. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant:is(.active, .sr2e-acting) { background: var(--sr2e-combat-tint); border-left: 4px solid var(--sr2e-combat); border-color: var(--sr2e-combat); color: var(--sr2e-combat-ink); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant:is(.active, .sr2e-acting) :is(.token-name, .name, strong.name, h4, .token-initiative, .initiative, .sr2e-tracker-pools, .sr2e-group-badge, :is(button, a):is(.inline-control, .combatant-control, .icon):not(:hover, :disabled)) { color: var(--sr2e-combat-ink); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant:is(.active, .sr2e-acting) :is(.token-name, .name, strong.name) { font-weight: 700; }
+/* The delaying group: a street-coloured edge (solid), its head in the heading face. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant.sr2e-delayed:not(.active, .sr2e-acting) { border-left: 4px solid var(--sr2e-street); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.sr2e-tracker-group { font-family: var(--sr2e-font-head); color: var(--sr2e-street-text); border-bottom: 1px solid var(--sr2e-street); background: transparent; }
+/* Defeated and hidden rows: muted colours, never an opacity fade or grey filter. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant:is(.defeated, .hide, .hidden), body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant:is(.defeated, .hide, .hidden) :is(.token-image, .token-name, .name, .token-initiative, .initiative) { opacity: 1; filter: none; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant:is(.defeated, .hide, .hidden):not(.active, .sr2e-acting) :is(.token-name, .name, strong.name, .token-initiative, .initiative, .sr2e-tracker-pools) { color: var(--sr2e-muted); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant.defeated :is(.token-name, .name, strong.name) { text-decoration: line-through; text-decoration-color: var(--sr2e-danger); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant.defeated .token-image { border-color: var(--sr2e-danger); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) li.combatant:is(.hide, .hidden) .token-image { border-style: dotted; }
+
+/* --- SR2e's parts: pools, the full-defense badge, grunt groups. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-tracker-pools { color: var(--sr2e-muted); opacity: 1; font-family: var(--sr2e-font-num); font-variant-numeric: tabular-nums; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-badge-fd { background: var(--sr2e-chip); color: var(--sr2e-ink); border: 1px solid var(--sr2e-rule-strong); border-radius: 2px; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-group-tools { background: var(--sr2e-raised); border-bottom: 1px solid var(--sr2e-rule); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-group-badge { color: var(--sr2e-muted); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-group-badge.broken strong { color: var(--sr2e-danger); }
+/* The wound chips: Light street, Moderate rigging, Serious combat (each area's tint and ink, its colour as the edge),
+   Deadly a solid danger fill with window-coloured text (all at least 4.5:1, 7:1 in High contrast: v0995-tracker test). */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-tracker-wound { font-family: var(--sr2e-font-head); letter-spacing: 0.03em; border-radius: 2px; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-tracker-wound.sr2e-wound-L { background: var(--sr2e-street-tint); color: var(--sr2e-street-ink); border: 1px solid var(--sr2e-street); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-tracker-wound.sr2e-wound-M { background: var(--sr2e-rigging-tint); color: var(--sr2e-rigging-ink); border: 1px solid var(--sr2e-rigging); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-tracker-wound.sr2e-wound-S { background: var(--sr2e-combat-tint); color: var(--sr2e-combat-ink); border: 1px solid var(--sr2e-combat); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-tracker-wound.sr2e-wound-D { background: var(--sr2e-danger); color: var(--sr2e-window); border: 1px solid var(--sr2e-danger); }
+
+/* --- The pass banner and the initiative-mode strip. */
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-pass-banner { background: var(--sr2e-raised); color: var(--sr2e-ink); border: 1px solid var(--sr2e-rule); border-left: 4px solid var(--sr2e-combat); border-radius: 0; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-pass-banner .sr2e-pass-title { font-family: var(--sr2e-font-head); text-transform: uppercase; letter-spacing: 0.06em; color: var(--sr2e-ink); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-pass-banner :is(.sr2e-pass-sub, .sr2e-pass-note) { color: var(--sr2e-muted); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-pass-banner .sr2e-pass-acting { color: var(--sr2e-ink); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-init-mode { background: var(--sr2e-sunk); color: var(--sr2e-ink); border: 1px solid var(--sr2e-rule); border-left: 4px solid var(--sr2e-rule-strong); border-radius: 0; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-init-mode.sr2e-init-sr3 { border-left-color: var(--sr2e-accent); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-init-mode .sr2e-init-label { font-family: var(--sr2e-font-head); text-transform: uppercase; letter-spacing: 0.06em; color: var(--sr2e-muted); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-init-mode .sr2e-init-name { color: var(--sr2e-ink); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) .sr2e-init-mode .sr2e-init-pass { background: var(--sr2e-chip); color: var(--sr2e-ink); border: 1px solid var(--sr2e-rule-strong); border-radius: 2px; font-family: var(--sr2e-font-num); }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(select, .sr2e-init-mode .sr2e-init-select) { background: var(--sr2e-sunk); color: var(--sr2e-ink); border: 1px solid var(--sr2e-rule-strong); border-radius: 2px; }
+body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) select option { background: var(--sr2e-window); color: var(--sr2e-ink); }
+
+/* --- High contrast: 2 px edges (the palette already holds its text to 7:1). */
+body.sr2e-look-tracker.sr2e-theme-contrast :is(#combat, #combat-popout, .combat-sidebar):is(.application) { border-width: 2px; box-shadow: none; }
+body.sr2e-look-tracker.sr2e-theme-contrast :is(#combat, #combat-popout, .combat-sidebar) :is(.combat-tracker-header, .combat-controls, .sr2e-group-tools) { border-width: 2px; border-color: var(--sr2e-rule-strong); }
+body.sr2e-look-tracker.sr2e-theme-contrast :is(#combat, #combat-popout, .combat-sidebar) li.combatant { border-bottom-width: 2px; }
+body.sr2e-look-tracker.sr2e-theme-contrast :is(#combat, #combat-popout, .combat-sidebar) :is(button, a.button, select, .sr2e-pass-banner, .sr2e-init-mode, .sr2e-tracker-wound, .sr2e-badge-fd, .sr2e-init-pass, .token-image) { border-width: 2px; }
+body.sr2e-look-tracker.sr2e-theme-contrast :is(#combat, #combat-popout, .combat-sidebar) :is(.sr2e-pass-banner, .sr2e-init-mode) { border-left-width: 4px; }
+body.sr2e-look-tracker.sr2e-theme-contrast :is(#combat, #combat-popout, .combat-sidebar) :is(button, a, select, input):focus-visible { outline-width: 3px; }
+
+/* --- Reduced motion. */
+body.sr2e-look-tracker.sr2e-reduced-motion :is(#combat, #combat-popout, .combat-sidebar), body.sr2e-look-tracker.sr2e-reduced-motion :is(#combat, #combat-popout, .combat-sidebar) * { transition: none !important; animation: none !important; }
 /* ==== end v0.99.5 C ==== */
 
 /* (spacer between blocks: keep) */

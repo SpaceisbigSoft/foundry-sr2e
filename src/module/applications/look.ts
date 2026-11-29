@@ -6,8 +6,9 @@
  *
  * Only SR2e's own windows take the look: our sheets and windows (class `sr2e`), the dialogs our code
  * opens (class `sr2e-dialog`, added when the call comes from the system), our settings windows
- * (ids `sr2e-…`) and our chat cards (class `sr2e-card`). Foundry's sidebar, chat log and tracker keep
- * Foundry's look.
+ * (ids `sr2e-…`) and our chat cards (class `sr2e-card`). Foundry's sidebar and chat log keep Foundry's look.
+ * v0.99.5: the combat tracker is the one exception (the owner, 29 Nov 2026): the whole tracker, its sidebar tab
+ * and its pop-out, takes SR2e's look under the body class `sr2e-look-tracker` (TRACKER_LOOK_CLASS).
  *
  * Portraits found by name: a world setting names a folder; a character named "Rook" takes
  * `<folder>/Rook.webp` (or .png, .jpg…) for its picture and prototype token while those are Foundry's
@@ -17,7 +18,7 @@ import { SYSTEM } from '../config/system.ts';
 import {
   THEME_CHOICE_LABELS, DEFAULT_THEME_CHOICE, PRESET_LABELS, OPACITY_RANGE, TEXT_SCALE_RANGE, LOOK_DEFAULTS, normalizeLook, lookBody, palette, paletteCss,
   cardArea, cardKindLabel, portraitFor, portraitReplaceable, cleanFolder, normalizeThemeChoice, foundrySchemeFrom, resolveTheme, windowTheme,
-  WINDOW_THEME_PREFIX, THEMES,
+  WINDOW_THEME_PREFIX, THEMES, PRESETS, paletteVars,
 } from '../rules/index.ts';
 import type { LookSettings, ThemeChoice, ThemeId } from '../rules/index.ts';
 import { isLeadGm } from './leader.ts';
@@ -28,6 +29,28 @@ const ID = SYSTEM.id;
 const STYLE_ID = 'sr2e-palette';
 const BODY_PREFIXES = ['sr2e-theme-', 'sr2e-preset-'];
 const BODY_FLAGS = ['sr2e-reduced-motion', 'sr2e-see-through'];
+
+/**
+ * v0.99.5: the combat tracker in SR2e's look (the owner's exception to "one theme per window", 29 Nov 2026: the
+ * WHOLE tracker, never only part of it). The body class switches it on (always on for now; kept as a class so it
+ * can become a setting later); the tracker's root is the sidebar tab (`#combat`) or its pop-out
+ * (`#combat-popout`, both carry `combat-sidebar`).
+ */
+export const TRACKER_LOOK_CLASS = 'sr2e-look-tracker';
+export const TRACKER_SCOPE = ':is(#combat, #combat-popout, .combat-sidebar)';
+
+/**
+ * v0.99.5: the palette on the tracker: the player's theme and preset (the `:root` palette is always Street or
+ * Foundry's own scheme). Same layer as paletteCss, keyed on the body's look classes plus the tracker switch.
+ */
+export function trackerPaletteCss(): string {
+  const parts: string[] = [];
+  for (const t of THEMES) for (const pr of PRESETS) {
+    const vars = paletteVars(palette(t, pr));
+    parts.push(`body.${TRACKER_LOOK_CLASS}.sr2e-theme-${t}.sr2e-preset-${pr} ${TRACKER_SCOPE} {\n${Object.entries(vars).map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`);
+  }
+  return `@layer system {\n${parts.join('\n')}\n}`;
+}
 
 function setting<T>(key: string, fallback: T): T {
   try { const v = game.settings.get(ID, key); return (v ?? fallback) as T; } catch { return fallback; }
@@ -101,7 +124,7 @@ function ensurePaletteStyle(doc: Document | null = typeof document === 'undefine
   if (!doc?.head || doc.getElementById(STYLE_ID)) return;
   const style = doc.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = paletteCss();
+  style.textContent = `${paletteCss()}\n${trackerPaletteCss()}`;
   doc.head.appendChild(style);
 }
 
@@ -115,6 +138,7 @@ function syncPoppedLook(doc: Document): void {
   const body = doc.body, main = document.body;
   for (const c of Array.from(body.classList)) if (BODY_PREFIXES.some((p) => c.startsWith(p)) || BODY_FLAGS.includes(c)) body.classList.remove(c);
   for (const c of Array.from(main.classList)) if (BODY_PREFIXES.some((p) => c.startsWith(p)) || BODY_FLAGS.includes(c)) body.classList.add(c);
+  body.classList.toggle(TRACKER_LOOK_CLASS, main.classList.contains(TRACKER_LOOK_CLASS));
   for (let i = 0; i < main.style.length; i++) { const k = main.style.item(i); if (k.startsWith('--sr2e')) body.style.setProperty(k, main.style.getPropertyValue(k)); }
 }
 let poppedHooked = false;
@@ -159,6 +183,8 @@ export function applyLook(): void {
   const body = document.body;
   for (const c of Array.from(body.classList)) if (BODY_PREFIXES.some((p) => c.startsWith(p)) || BODY_FLAGS.includes(c)) body.classList.remove(c);
   body.classList.add(...classes);
+  // v0.99.5: the combat tracker takes the look too (always on; the class keeps it switchable).
+  body.classList.add(TRACKER_LOOK_CLASS);
   for (const [k, val] of Object.entries(style)) body.style.setProperty(k, val);
   const instances: any = (foundry as any).applications?.instances;
   const apps: any[] = instances?.values ? [...instances.values()] : Object.values(instances ?? {});
