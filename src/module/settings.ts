@@ -69,6 +69,24 @@ export interface HouseRuleDef {
 export const houseRuleKey = (path: string): string => `SR2E.HouseRules.Rule.${path.replace(/\./g, "__")}`;
 /** A house rule's label, in the reader's language. */
 export const houseRuleLabel = (d: { path: string }): string => tKey(houseRuleKey(d.path));
+/**
+ * v0.99.4 (UI review): a house rule's choice as words, not its stored value ("combat" → "Combat", "rcdOrRadio" →
+ * "RCD or radio"): `SR2E.HouseRules.Choice.<value>` when the language has it, else the value split into words.
+ */
+export function houseRuleChoiceLabel(choice: string): string {
+  const key = `SR2E.HouseRules.Choice.${choice || "none"}`;
+  const label = tKey(key);
+  if (label !== key) return label;
+  if (!/^[a-z]/.test(choice)) return choice;
+  const words = choice.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Za-z])(\d)/g, "$1 $2").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+/** v0.99.4 (UI review): a house rule's value as the window shows it: On/Off, a choice's label or the number. */
+export function houseRuleValueLabel(d: Pick<HouseRuleDef, "type">, value: unknown): string {
+  if (d.type === "boolean") return value ? tx('SR2E.App.Settings.valueOn') : tx('SR2E.App.Settings.valueOff');
+  if (d.type === "select") return houseRuleChoiceLabel(String(value ?? ""));
+  return String(value ?? "");
+}
 /** A house-rules section's title, in the reader's language. */
 export const houseRuleSection = (id: string): string => tKey(`SR2E.HouseRules.Section.${id}`);
 
@@ -1394,7 +1412,7 @@ export class RollPrivacyConfig extends foundry.applications.api.ApplicationV2 {
     id: "sr2e-roll-privacy",
     tag: "form",
     window: { title: 'SR2E.Window.Settings.sr2eRollPrivacy', icon: "fa-solid fa-eye-slash", resizable: true },
-    position: { width: 460, height: "auto" as const },
+    position: { width: 580, height: "auto" as const },
     form: { handler: RollPrivacyConfig.#onSubmit, closeOnSubmit: true },
   };
 
@@ -1413,12 +1431,14 @@ export class RollPrivacyConfig extends foundry.applications.api.ApplicationV2 {
       const table = gm
         ? `<select name="world.${esc(g.id)}" aria-label="${esc(tx('SR2E.App.Settings.privacyTable', { group: tKey(g.label) }))}">${["", "gm", "blind"].map((id) => `<option value="${esc(id)}"${floor === id ? " selected" : ""}>${esc(id ? tKey(PRIVACY_MODES.find((m) => m.id === id)?.label ?? id) : tx('SR2E.App.Settings.privacyNoFloor'))}</option>`).join("")}</select>`
         : floor ? `<span class="hint">${esc(tx('SR2E.App.Settings.privacyAtLeast', { mode: tKey(PRIVACY_MODES.find((m) => m.id === floor)?.label ?? floor) }))}</span>` : "";
-      return `<div class="form-group"><label>${esc(tKey(g.label))}</label><div class="form-fields">${mine}${table}</div></div>`;
+      return `<div class="form-group sr2e-privacy-row"><label>${esc(tKey(g.label))}</label><div class="form-fields">${mine}${table}</div></div>`;
     }).join("");
+    // v0.99.4 (UI review): the two lists get column headings, and each list is as wide as its longest choice (sr2e.css).
+    const head = `<div class="sr2e-privacy-head" aria-hidden="true"><span></span><span>${tx('SR2E.App.Settings.privacyColMine')}</span><span>${tx('SR2E.App.Settings.privacyColTable')}</span></div>`;
     return `<div class="standard-form">
       <p class="hint">${tx('SR2E.App.Settings.whoSeesEachKindOfTest')}</p>
       <p class="hint">${gm ? tx('SR2E.App.Settings.privacyGmHint') : tx('SR2E.App.Settings.privacyPlayerHint')}</p>
-      ${rows}
+      <div class="sr2e-privacy">${head}${rows}</div>
       <footer class="form-footer"><button type="submit"><i class="fa-solid fa-floppy-disk"></i> ${tx('SR2E.App.Settings.save')}</button></footer>
     </div>`;
   }
@@ -1476,10 +1496,10 @@ export class HouseRulesConfig extends foundry.applications.api.ApplicationV2 {
       const input = d.type === "boolean"
         ? `<input type="checkbox" name="${name}" ${cur ? "checked" : ""}>`
         : d.type === "select"
-        ? `<select name="${name}">${(d.choices ?? []).map((c) => `<option value="${esc(c)}" ${c === cur ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`
+        ? `<select name="${name}">${(d.choices ?? []).map((c) => `<option value="${esc(c)}" ${c === cur ? "selected" : ""}>${esc(houseRuleChoiceLabel(c))}</option>`).join("")}</select>`
         : `<input type="number" name="${name}" value="${esc(cur)}" ${d.step ? `step="${d.step}"` : ""}>`;
-      const srcNote = urr ? ` · <span class="sr2e-hr-urr">${tx('SR2E.App.Settings.book', { rulesSourcesUrr: esc(tKey(RULES_SOURCES.urr)), book: esc(book) })}</span>` : "";
-      return `<div class="form-group${changed ? " sr2e-changed" : ""}${urr ? " sr2e-urr" : ""}" data-sr2e-find="${esc(`${houseRuleLabel(d)} ${d.path} ${houseRuleSection(d.section)}${urr ? " revamp urr" : ""}`)}"><label>${esc(houseRuleLabel(d))}</label><div class="form-fields">${input}</div><p class="hint">${tx('SR2E.App.Settings.default', { def: esc(def), srcNote, part: changed ? tx('SR2E.App.Settings.changed') : "" })}</p></div>`;
+      const srcNote = urr ? ` · <span class="sr2e-hr-urr">${tx('SR2E.App.Settings.book', { rulesSourcesUrr: esc(tKey(RULES_SOURCES.urr)), book: esc(houseRuleValueLabel(d, book)) })}</span>` : "";
+      return `<div class="form-group${changed ? " sr2e-changed" : ""}${urr ? " sr2e-urr" : ""}" data-sr2e-find="${esc(`${houseRuleLabel(d)} ${d.path} ${houseRuleSection(d.section)}${urr ? " revamp urr" : ""}`)}"><label>${esc(houseRuleLabel(d))}</label><div class="form-fields">${input}</div><p class="hint">${tx('SR2E.App.Settings.default', { def: esc(houseRuleValueLabel(d, def)), srcNote, part: changed ? tx('SR2E.App.Settings.changed') : "" })}</p></div>`;
     };
     // v0.68.0: each section can fold (click its title); the bar on top finds a rule and jumps to a section.
     const body = sections.map((sec, n) => `<fieldset id="sr2e-hr-sec-${n}"><legend title="${tx('SR2E.App.Settings.clickToFold')}">${esc(houseRuleSection(sec))}</legend>${HOUSE_RULES.map((d, i) => (d.section === sec ? field(d, i) : "")).join("")}</fieldset>`).join("");
@@ -1488,7 +1508,7 @@ export class HouseRulesConfig extends foundry.applications.api.ApplicationV2 {
       <p class="sr2e-hr-none hint" hidden>${tx('SR2E.App.Settings.noRuleMatches')}</p></div>`;
     const advanced = JSON.stringify(stored.advanced ?? {}, null, 2);
     return `<div class="sr2e-house-rules standard-form scrollable">
-      <p class="hint">${tx('SR2E.App.Settings.changesApplyForEveryoneStraightAway')} <code>RULES</code> ${tx('SR2E.App.Settings.in')} <code>src/module/rules/config.ts</code>. ${((n) => tCount(n, 'SR2E.App.Settings.ofTheRulesBelowDifferFrom'))(changedRules().length)}</p>
+      <p class="hint">${tx('SR2E.App.Settings.changesApplyForEveryoneStraightAway')} ${((n) => tCount(n, 'SR2E.App.Settings.ofTheRulesBelowDifferFrom'))(changedRules().length)}</p>
       <p class="hint sr2e-hr-source">${source === "urr" ? tx('SR2E.App.Settings.rulesSourceRevamp', { source: `<strong>${esc(tKey(RULES_SOURCES[source]))}</strong>`, value: Object.keys(sourcePatch(source)).length - 1, bySourceSize: bySource.size }) : tx('SR2E.App.Settings.rulesSourceConfigure', { source: `<strong>${esc(tKey(RULES_SOURCES[source]))}</strong>` })}</p>
       ${presetsRowHtml()}
       ${tools}

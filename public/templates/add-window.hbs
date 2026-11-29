@@ -30,7 +30,8 @@
         <td class="sr2e-add-what">{{summary}}</td>
         <td><input type="number" class="sr2e-add-amount" value="{{amount}}" min="1" max="{{max}}" aria-label="{{@root.amountLabel}}"{{#if locked}} disabled title="{{sr2eT "SR2E.UI.boughtAtItsListedRatingChange"}}"{{/if}}></td>
         <td{{#if priceTitle}} title="{{priceTitle}}"{{/if}}>{{price}}</td>
-        <td>{{avail}}{{#if retry}} <span class="hint sr2e-warn sr2e-add-retry">{{retry}}</span>{{/if}}</td>
+        {{!-- v0.99.4 (UI review): an entry with no Availability shows "—", not a blank cell. --}}
+        <td>{{#if avail}}{{avail}}{{else}}<span class="sr2e-none" title="{{sr2eT "SR2E.UI.noAvailability"}}">—</span>{{/if}}{{#if retry}} <span class="hint sr2e-warn sr2e-add-retry">{{retry}}</span>{{/if}}</td>
         {{#if @root.shopTab}}{{#if @root.hasLegal}}<td class="sr2e-add-legal{{#if forbidden}} sr2e-warn{{/if}}"{{#if legalTitle}} title="{{legalTitle}}"{{/if}}>{{legal}}</td>{{/if}}{{/if}}
         <td class="sr2e-add-from" title="{{source}}">{{source}}</td>
         {{#if @root.isGM}}{{#if @root.shopTab}}<td>{{#if markable}}<a data-action="shopMark" data-key="{{key}}" role="button" aria-pressed="{{#if marked}}true{{else}}false{{/if}}" title="{{sr2eT "SR2E.UI.shopMarkHint"}}" aria-label="{{sr2eT "SR2E.UI.shopMarkFor" name=name}}"><i class="fa-{{#if marked}}solid{{else}}regular{{/if}} fa-square{{#if marked}}-check{{/if}}"></i></a>{{/if}}</td>{{/if}}{{/if}}

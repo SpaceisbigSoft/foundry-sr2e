@@ -2,7 +2,7 @@
   <header class="sr2e-header">
     <img src="{{actor.img}}" alt="" width="56" height="56" data-edit="img">
     <div class="sr2e-header-main">
-      <input type="text" name="name" value="{{actor.name}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
+      <input type="text" name="name" value="{{actor.name}}" title="{{actor.name}}" style="--sr2e-name-len: {{actor.name.length}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
       <div class="sr2e-header-meta">
       <label class="sr2e-inline">{{sr2eT "SR2E.UI.force4"}} <input type="number" name="system.force" value="{{system.force}}" min="0"></label>
       <button type="button" data-action="dismissSpirit" title="{{sr2eT "SR2E.UI.dismissThisSpiritDeletesTheActor"}}"><i class="fa-solid fa-person-walking-arrow-right"></i> {{sr2eT "SR2E.UI.dismiss"}}</button>

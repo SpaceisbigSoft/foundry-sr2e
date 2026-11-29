@@ -127,7 +127,7 @@ export function statusStrip(s: StripInput) {
     wound: s.wound > 0 ? `+${s.wound}` : '',
     status: s.status && s.status !== 'ok' ? statusWord(s.status, Boolean(s.stabilised)) : '',
     danger: ['unconscious', 'dying', 'dead'].includes(s.status),
-    init: s.initiative != null ? String(s.initiative) : `${s.reaction} + ${s.initiativeDice}d6`,
+    init: s.initiative != null ? String(s.initiative) : `${s.reaction} + ${s.initiativeDice}D6`,
     initNow: s.initiative != null,
     pools: s.pools.filter((p) => p.total > 0).map((p) => ({ ...p, short: POOL_SHORT[p.key] ?? p.label.slice(0, 2), empty: p.left <= 0 })),
     karma: s.karmaPool && s.karmaPool.total > 0 ? { ...s.karmaPool, empty: s.karmaPool.left <= 0 } : null,

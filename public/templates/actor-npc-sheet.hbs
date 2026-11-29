@@ -2,7 +2,7 @@
   <header class="sr2e-header">
     <img src="{{actor.img}}" alt="" width="56" height="56" data-edit="img">
     <div class="sr2e-header-main">
-      <input type="text" name="name" value="{{actor.name}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
+      <input type="text" name="name" value="{{actor.name}}" title="{{actor.name}}" style="--sr2e-name-len: {{actor.name.length}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
       <div class="sr2e-header-meta">
       <label class="sr2e-inline">{{sr2eT "SR2E.UI.pr"}} <input type="number" name="system.professionalRating" value="{{system.professionalRating}}" min="0"></label>
       <label class="sr2e-inline" title="{{sr2eT "SR2E.UI.aGruntGroupThisManyIdentical"}}">{{sr2eT "SR2E.UI.grunts"}} <input type="number" name="system.grunts.size" value="{{system.grunts.size}}" min="1" max="20"></label>
@@ -34,7 +34,7 @@
   {{#if system.derived.attributeWarnings.length}}<ul class="sr2e-warnings">{{#each system.derived.attributeWarnings}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
 
   <div class="sr2e-row sr2e-npc-derived">
-    <span>{{sr2eT "SR2E.UI.init"}} <strong>{{system.derived.reaction}} + {{system.derived.initiativeDice}}d6</strong></span>
+    <span>{{sr2eT "SR2E.UI.init"}} <strong>{{system.derived.reaction}} + {{system.derived.initiativeDice}}D6</strong></span>
     <span>{{sr2eT "SR2E.UI.refreshKarmaPool"}} <a data-action="refreshKarma" title="{{sr2eT "SR2E.UI.refreshKarmaPool"}}"><i class="fa-solid fa-rotate"></i></a></span>
   </div>
   {{#if system.derived.magic}}
@@ -42,7 +42,7 @@
     <label class="sr2e-inline">{{sr2eT "SR2E.UI.astral"}}
       <select name="system.astral">{{selectOptions astralModes selected=system.astral valueAttr="key" labelAttr="label"}}</select>
     </label>
-    {{#if (eq system.derived.astralMode "projecting")}}<span>{{sr2eT "SR2E.UI.astralBQInit" body=system.derived.astral.body quickness=system.derived.astral.quickness}} <strong>{{system.derived.astral.initiativeBase}} + {{system.derived.astral.initiativeDice}}d6</strong></span>{{/if}}
+    {{#if (eq system.derived.astralMode "projecting")}}<span>{{sr2eT "SR2E.UI.astralBQInit" body=system.derived.astral.body quickness=system.derived.astral.quickness}} <strong>{{system.derived.astral.initiativeBase}} + {{system.derived.astral.initiativeDice}}D6</strong></span>{{/if}}
     {{#if isAstral}}<button type="button" data-action="astralAttack">{{sr2eT "SR2E.UI.astralAttack"}}</button>{{/if}}
   </div>
   {{/if}}

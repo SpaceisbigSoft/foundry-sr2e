@@ -2,7 +2,7 @@
   <header class="sr2e-header">
     <img src="{{actor.img}}" alt="" width="56" height="56" data-edit="img">
     <div class="sr2e-header-main">
-      <input type="text" name="name" value="{{actor.name}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
+      <input type="text" name="name" value="{{actor.name}}" title="{{actor.name}}" style="--sr2e-name-len: {{actor.name.length}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
     </div>
   </header>
   {{!-- v0.93.5 (plan item 51): the vehicle's status strip, as the character sheets have (rules/vstrip935.ts): the damage track
@@ -126,7 +126,7 @@
   <div class="sr2e-row"><button type="button" data-action="ramVehicle"><i class="fa-solid fa-car-side"></i> {{sr2eT "SR2E.UI.ram" ramLabel=ramLabel}}</button></div>
 
   <h3 data-heading="Sensors">{{sr2eT "SR2E.UI.sensors"}}</h3>
-  <div class="sr2e-row">
+  <div class="sr2e-row sr2e-vsensors">
     <label title="{{sr2eT "SR2E.UI.passiveTnButEcdCanT" passiveTn=passiveTn}}">{{sr2eT "SR2E.UI.mode"}} <select name="system.sensorMode">{{selectOptions sensorModes selected=system.sensorMode valueAttr="key" labelAttr="label"}}</select></label>
     <label title="{{sr2eT "SR2E.UI.whatTheSensorsSeeWithA"}}"><input type="checkbox" name="system.sensorVision.lowLight" {{checked system.sensorVision.lowLight}}> {{sr2eT "SR2E.UI.lowLight"}}</label>
     <label title="{{sr2eT "SR2E.UI.whatTheSensorsSeeWithA"}}"><input type="checkbox" name="system.sensorVision.thermographic" {{checked system.sensorVision.thermographic}}> {{sr2eT "SR2E.UI.thermographic"}}</label>

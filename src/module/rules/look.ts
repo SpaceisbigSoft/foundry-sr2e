@@ -58,21 +58,22 @@ type Base = Omit<Palette, 'areas' | 'accent' | 'accentTint' | 'accentInk' | 'hit
 type Accent = Pick<Palette, 'accent' | 'accentTint' | 'accentInk' | 'hitBg' | 'hitInk'>;
 
 // Street (dark): option A of the mock-up, gunmetal panels. Each preset tints the panels a little.
+// v0.99.4 (UI review): the secondary text (hints, labels) one step brighter in every dark preset; Corp's one step darker.
 const STREET_BASE: Record<PresetId, Base> = {
   cyan: { page: '#0f1215', window: '#1b1f25', header: '#232931', headerText: '#e6e9ed', raised: '#232931', chip: '#252a31', sunk: '#15181c',
-    line: '#343b45', lineStrong: '#3a424d', boxLine: '#6a7480', text: '#e6e9ed', muted: '#a3adb9', oneInk: '#f0a49a', oneLine: '#8a4a42',
+    line: '#343b45', lineStrong: '#3a424d', boxLine: '#6a7480', text: '#e6e9ed', muted: '#b2bbc6', oneInk: '#f0a49a', oneLine: '#8a4a42',
     danger: '#ef6b5f', dangerTint: '#3a1d19', dangerInk: '#ffd2cb', 
     controlEdge: '#8e99a6', controlMark: '#1b1f25', textMin: 4.5, scheme: 'dark' },
   green: { page: '#0d110f', window: '#1a201d', header: '#212925', headerText: '#e4ece7', raised: '#212925', chip: '#232b27', sunk: '#121815',
-    line: '#33403a', lineStrong: '#3a4842', boxLine: '#6a7a72', text: '#e4ece7', muted: '#a4b3ab', oneInk: '#f0a49a', oneLine: '#8a4a42',
+    line: '#33403a', lineStrong: '#3a4842', boxLine: '#6a7a72', text: '#e4ece7', muted: '#b3c1b9', oneInk: '#f0a49a', oneLine: '#8a4a42',
     danger: '#ef6b5f', dangerTint: '#3a1d19', dangerInk: '#ffd2cb', 
     controlEdge: '#8c9c94', controlMark: '#1a201d', textMin: 4.5, scheme: 'dark' },
   magenta: { page: '#0f0f14', window: '#1c1c24', header: '#24242e', headerText: '#e9e8f0', raised: '#24242e', chip: '#25262f', sunk: '#14141a',
-    line: '#363847', lineStrong: '#3d3f50', boxLine: '#6c6e84', text: '#e9e8f0', muted: '#a7a9bd', oneInk: '#f0a49a', oneLine: '#8a4a42',
+    line: '#363847', lineStrong: '#3d3f50', boxLine: '#6c6e84', text: '#e9e8f0', muted: '#b6b8ca', oneInk: '#f0a49a', oneLine: '#8a4a42',
     danger: '#ef6b5f', dangerTint: '#3a1d19', dangerInk: '#ffd2cb', 
     controlEdge: '#9294aa', controlMark: '#1c1c24', textMin: 4.5, scheme: 'dark' },
   amber: { page: '#12100e', window: '#1c1916', header: '#26221d', headerText: '#eee6da', raised: '#26221d', chip: '#29251f', sunk: '#141210',
-    line: '#3b352d', lineStrong: '#433c33', boxLine: '#7a7062', text: '#eee6da', muted: '#b8ad9c', oneInk: '#f0a49a', oneLine: '#8a4a42',
+    line: '#3b352d', lineStrong: '#433c33', boxLine: '#7a7062', text: '#eee6da', muted: '#c6bcac', oneInk: '#f0a49a', oneLine: '#8a4a42',
     danger: '#ef6b5f', dangerTint: '#3a1d19', dangerInk: '#ffd2cb', 
     controlEdge: '#a09584', controlMark: '#1c1916', textMin: 4.5, scheme: 'dark' },
 };
@@ -98,7 +99,7 @@ const STREET_MATRIX_CYAN: AreaColours = { base: '#50d6de', text: '#6bedf5', tint
 // secondary text a step darker, and an unticked box gets a dark edge.
 const CORP_BASE: Base = {
   page: '#a9b1ba', window: '#d6dbe1', header: '#c3cad2', headerText: '#151b22', raised: '#c9d0d7', chip: '#cad1d8', sunk: '#dde2e7',
-  line: '#a9b2bc', lineStrong: '#97a1ac', boxLine: '#6b7682', text: '#151b22', muted: '#353f4a', oneInk: '#86281a', oneLine: '#a86a60',
+  line: '#a9b2bc', lineStrong: '#97a1ac', boxLine: '#6b7682', text: '#151b22', muted: '#2b343e', oneInk: '#86281a', oneLine: '#a86a60',
   danger: '#9e2418', dangerTint: '#e0c9c4', dangerInk: '#5e1d13', controlEdge: '#4f5a66', controlMark: '#ffffff', textMin: 4.5, scheme: 'light',
 };
 const CORP_ACCENT: Record<PresetId, Accent> = {

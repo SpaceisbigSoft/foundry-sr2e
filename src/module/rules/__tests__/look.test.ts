@@ -45,7 +45,7 @@ describe('palettes and contrast (WCAG AA)', () => {
   test('the mock-up A colours are the Street / Gunmetal cyan palette', () => {
     const p = palette('street', 'cyan');
     assert.equal(p.page, '#0f1215'); assert.equal(p.window, '#1b1f25'); assert.equal(p.header, '#232931');
-    assert.equal(p.text, '#e6e9ed'); assert.equal(p.muted, '#a3adb9'); assert.equal(p.accent, '#4fd1d9');
+    assert.equal(p.text, '#e6e9ed'); assert.equal(p.muted, '#b2bbc6'); assert.equal(p.accent, '#4fd1d9');
     // v0.84.1: the area colours were tuned to be told apart with colour blindness (colourblind.ts).
     assert.equal(p.areas.combat.base, '#ce5642'); assert.equal(p.areas.magic.base, '#9576d1'); assert.equal(p.areas.matrix.base, '#39daad');
     assert.equal(p.areas.rigging.base, '#e0892c'); assert.equal(p.areas.street.base, '#ebca6e'); assert.equal(p.areas.health.base, '#21aa9c');

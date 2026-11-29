@@ -491,6 +491,25 @@ function closeOtherRollWindows(app: any, root: HTMLElement | null = null): void 
  * A system dialog with a TN preview becomes a roll dialog: choices on the left, the TN breakdown on the
  * right, and one big Roll button. Numbers get − / +; a remember marker brings the last choices back.
  */
+/** v0.99.4 (UI review): the longest choice (in characters) a dialog's list shows whole beside its label. */
+export const WIDE_SELECT_CHARS = 18;
+
+/**
+ * v0.99.4 (UI review): a list with a long choice ("Sight (light, smoke and weather count)", a long name) takes the
+ * row under its label (sr2e.css: .sr2e-wide-select), so its text isn't cut; the full choice is its tooltip too.
+ */
+export function markWideSelects(scope: HTMLElement, chars = WIDE_SELECT_CHARS): void {
+  for (const sel of Array.from(scope.querySelectorAll<HTMLSelectElement>('.form-group > select, .form-group > .form-fields > select'))) {
+    const texts = Array.from(sel.options ?? []).map((o) => String(o.textContent ?? '').trim());
+    const longest = texts.reduce((n, t) => Math.max(n, t.length), 0);
+    if (longest <= chars) continue;
+    sel.closest('.form-group')?.classList.add('sr2e-wide-select');
+    const tip = () => { sel.title = String(sel.selectedOptions?.[0]?.textContent ?? '').trim(); };
+    tip();
+    sel.addEventListener('change', tip);
+  }
+}
+
 export function enhanceRollDialog(app: any, root: HTMLElement | null): void {
   if (!root?.classList?.contains('sr2e-dialog')) return;
   const form = (root.tagName === 'FORM' ? root : root.querySelector('form')) as HTMLFormElement | null;
@@ -502,6 +521,7 @@ export function enhanceRollDialog(app: any, root: HTMLElement | null): void {
   bindLower(content, null, 'input[type="number"]');
   const marker = content.querySelector<HTMLElement>('[data-sr2e-remember]');
   if (marker && setting('rememberRolls', true) && !quickRollArmed(app)) rollMemory(form, marker, ok);
+  markWideSelects(content);
   const preview = content.querySelector<HTMLElement>('.sr2e-preview');
   if (!preview || content.querySelector('.sr2e-roll-grid')) return;
   root.classList.add('sr2e-roll-dialog');

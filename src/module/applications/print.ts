@@ -78,7 +78,7 @@ export async function printModel(actor: any, opts: { secrets?: boolean } = {}): 
     [tx('SR2E.App.Print.essence'), num(d.essence ?? sys.essence)],
     [tx('SR2E.App.Print.magic'), Number(d.magic ?? sys.magic ?? 0) > 0 ? num(d.magic ?? sys.magic) : ''],
     [tx('SR2E.App.Print.reaction'), num(d.reaction)],
-    [tx('SR2E.App.Print.initiative'), `${num(d.reaction)} + ${num(d.initiativeDice ?? 1)}d6`],
+    [tx('SR2E.App.Print.initiative'), `${num(d.reaction)} + ${num(d.initiativeDice ?? 1)}D6`],
     [tx('SR2E.App.Print.combatPool'), num(d.combatPool)],
     [tx('SR2E.App.Print.spellPool'), Number(d.spellPool ?? 0) > 0 ? num(d.spellPool) : ''],
     [tx('SR2E.App.Print.hackingPool'), Number(d.hackingPool ?? 0) > 0 ? num(d.hackingPool) : ''],

@@ -2,7 +2,7 @@
   <header class="sr2e-header">
     <img src="{{actor.img}}" alt="" width="56" height="56" data-edit="img">
     <div class="sr2e-header-main">
-      <input type="text" name="name" value="{{actor.name}}" placeholder="{{sr2eT "SR2E.UI.siteName"}}">
+      <input type="text" name="name" value="{{actor.name}}" title="{{actor.name}}" style="--sr2e-name-len: {{actor.name.length}}" placeholder="{{sr2eT "SR2E.UI.siteName"}}">
     </div>
   </header>
   <div class="sr2e-row">
@@ -15,7 +15,8 @@
   </div>
   <div class="sr2e-row">
     <span>{{sr2eT "SR2E.UI.response"}} <strong>{{responseLabel}}</strong></span>
-    <label>{{sr2eT "SR2E.UI.whoResponds"}} <input type="text" name="system.response.force" value="{{system.response.force}}" placeholder="{{sr2eT "SR2E.UI.eG6CorporateSecurityGuards"}}"></label>
+    {{!-- v0.99.4 (UI review): the whole row, so "Two corporate security guards in a patrol car" isn't cut. --}}
+    <label class="sr2e-wide">{{sr2eT "SR2E.UI.whoResponds"}} <input type="text" name="system.response.force" value="{{system.response.force}}" placeholder="{{sr2eT "SR2E.UI.eG6CorporateSecurityGuards"}}"></label>
     <label title="{{sr2eT "SR2E.UI.howManyCombatTurnsAfterAn"}}">{{sr2eT "SR2E.UI.responseCombatTurns"}} <input type="number" name="system.response.turns" value="{{system.response.turns}}" min="0" step="1" placeholder="0"></label>
     <label title="{{sr2eT "SR2E.UI.howManyMinutesAfterAnActive"}}">{{sr2eT "SR2E.UI.responseMinutes"}} <input type="number" name="system.response.minutes" value="{{system.response.minutes}}" min="0" step="1" placeholder="0"></label>
   </div>

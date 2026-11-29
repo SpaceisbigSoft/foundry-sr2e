@@ -13522,7 +13522,7 @@ export class SR2Actor extends Actor {
     if (outcome.lost > 0) await this.update({ 'system.magic': Math.max(0, natural - outcome.lost) });
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),
-      content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.magicLossTest')}</h3><p>${RULES.MAGIC_LOSS.dice}d6 = <strong>${total}</strong> ${tx('SR2E.Card.Actor.vs3', { outcomeThreshold: outcome.threshold })}</p>
+      content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.magicLossTest')}</h3><p>${RULES.MAGIC_LOSS.dice}D6 = <strong>${total}</strong> ${tx('SR2E.Card.Actor.vs3', { outcomeThreshold: outcome.threshold })}</p>
         <p>${outcome.lost > 0 ? `<strong>${tx('SR2E.Card.Actor.losesMagic', { name: escText(this.name), outcomeLost: outcome.lost })}</strong> ${tx('SR2E.Card.Actor.now4', { value: Math.max(0, natural - outcome.lost) })}` : tx('SR2E.Card.Actor.noMagicIsLost')}</p></div>`,
       rolls: [roll],
     });
@@ -15167,7 +15167,9 @@ export class SR2Actor extends Actor {
     const outcome = M923.systemTestOutcome(s, Number(sy.hostSuccesses ?? 0));
     const versus = RULES.MATRIX_V923.systemTests === 'opposed' && Number(sy.hostSuccesses ?? 0) > 0 ? ` ${tx('SR2E.Card.Actor.versusHost923', { host: Number(sy.hostSuccesses ?? 0) })}` : '';
     if (!outcome.ok) {
-      let extra = escText(versus);
+      // v0.99.4 (UI review): one sentence ("Analyze host fails: no more successes than the host's 5."), not "fails. vs the host's 5".
+      const failLine = versus ? tx('SR2E.Card.Actor.failsVersusHost', { name: escText(name), host: Number(sy.hostSuccesses ?? 0) }) : tx('SR2E.Card.Actor.fails', { name: escText(name) });
+      let extra = '';
       // v0.97.0 (RULES.MXIC_V97.scramble 'book', VR2 p. 42): poison scramble destroys it only on a successful Poison Test;
       // exploding scramble (with a data bomb) does nothing on a failure.
       if (sy.effect === 'decryptFile' && file?.scramble && !sy.failApplied && !sy.applied && host && MX97.on('scramble')) {
@@ -15184,7 +15186,7 @@ export class SR2Actor extends Actor {
         if (blast) {
           next.failApplied = true;
           fu.hostChange = { host, change: blast.change, label: tx('SR2E.Card.Actor.aDataBombGoesOffOn', { by: this.name }) };
-          const failed = `<p><strong>${tx('SR2E.Card.Actor.fails', { name: escText(name) })}</strong>${extra}</p>`;
+          const failed = `<p><strong>${failLine}</strong>${extra}</p>`;
           return { html: failed + blast.html, flags: blast.flags, snap: { ...snap, system: next } };
         }
       }
@@ -15194,7 +15196,7 @@ export class SR2Actor extends Actor {
         next.failApplied = true;
         extra = ` <strong>${tx('SR2E.Card.Actor.scrambleIcDestroys', { fileName: escText(file.name) })}</strong>`;
       }
-      return { html: `<p><strong>${tx('SR2E.Card.Actor.fails', { name: escText(name) })}</strong>${extra}</p>`, flags: {}, snap: { ...snap, system: next } };
+      return { html: `<p><strong>${failLine}</strong>${extra}</p>`, flags: {}, snap: { ...snap, system: next } };
     }
     const head = `<p><strong>${tx('SR2E.Card.Actor.succeeds', { name: escText(name) })}</strong> (${escText(sy.subsystem)}, ${escText(plural(s, 'success'))}${escText(versus)}).</p>`;
     // Who did it, for the GM's notes: the frame that ran it, or the decker.
