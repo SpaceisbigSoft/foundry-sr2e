@@ -200,7 +200,7 @@
     <span class="hint">{{#if problems.length}}{{problems.[0]}}{{else}}{{sr2eT "SR2E.SceneBuilder.readyHint"}}{{/if}}</span>
     <span class="sr2e-sb-foot-right">
       {{#unless last}}<button type="button" data-action="sbNext">{{sr2eT "SR2E.SceneBuilder.next"}} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>{{/unless}}
-      <button type="button" class="sr2e-primary" data-action="sbBuild" {{#unless ready}}disabled{{/unless}}><i class="fa-solid fa-hammer" aria-hidden="true"></i> {{#if editing}}{{sr2eT "SR2E.SceneBuilder.apply"}}{{else}}{{sr2eT "SR2E.SceneBuilder.build"}}{{/if}}</button>
+      <button type="button" class="sr2e-primary sr2e-btn-primary" data-action="sbBuild" {{#unless ready}}disabled{{/unless}}><i class="fa-solid fa-hammer" aria-hidden="true"></i> {{#if editing}}{{sr2eT "SR2E.SceneBuilder.apply"}}{{else}}{{sr2eT "SR2E.SceneBuilder.build"}}{{/if}}</button>
     </span>
   </footer>
 </div>

@@ -42,12 +42,12 @@
     <label><input type="checkbox" name="saveToCatalogue"{{#if saveToCatalogue}} checked{{/if}}> {{sr2eT "SR2E.UI.newEntrySaveCatalogue"}}</label>
     <label title="{{sr2eT "SR2E.UI.shopMarkHint"}}"><input type="checkbox" name="inShop"{{#if inShop}} checked{{/if}}> {{sr2eT "SR2E.UI.newEntryInShop"}}</label>
     {{#if giveTo}}<label><input type="checkbox" name="give"{{#if give}} checked{{/if}}> {{sr2eT "SR2E.UI.newEntryGive" name=giveTo}}</label>{{/if}}
-    <button type="button" data-action="saveEntry"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> {{#if review}}{{sr2eT "SR2E.UI.newEntrySaveApprove"}}{{else}}{{sr2eT "SR2E.UI.newEntrySave"}}{{/if}}</button>
+    <button type="button" class="sr2e-btn-primary" data-action="saveEntry"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> {{#if review}}{{sr2eT "SR2E.UI.newEntrySaveApprove"}}{{else}}{{sr2eT "SR2E.UI.newEntrySave"}}{{/if}}</button>
     {{else}}
     {{#if noTarget}}<p class="hint sr2e-warn">{{sr2eT "SR2E.UI.newEntryNoCharacter"}}</p>{{else}}
     <p class="hint">{{shopNote}} {{sr2eT "SR2E.UI.newEntryFiledOn" name=target}}</p>
-    <button type="button" data-action="sendEntry"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {{sr2eT "SR2E.UI.newEntrySend"}}</button>{{/if}}
+    <button type="button" class="sr2e-btn-primary" data-action="sendEntry"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {{sr2eT "SR2E.UI.newEntrySend"}}</button>{{/if}}
     {{/if}}
-    <button type="button" data-action="cancelEntry">{{sr2eT "SR2E.UI.newEntryCancel"}}</button>
+    <button type="button" class="sr2e-btn-quiet" data-action="cancelEntry">{{sr2eT "SR2E.UI.newEntryCancel"}}</button>
   </footer>
 </form>

@@ -540,7 +540,7 @@ export function enhanceRollDialog(app: any, root: HTMLElement | null): void {
   grid.append(main, side);
   content.appendChild(grid);
   if (ok) {
-    ok.classList.add('sr2e-roll-go');
+    ok.classList.add('sr2e-roll-go', 'sr2e-btn-primary');
     // The dice icon in place of Foundry's own (a check mark) on the Roll button.
     const icon = ok.querySelector('i');
     if (icon) icon.className = 'fa-solid fa-dice';

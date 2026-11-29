@@ -206,7 +206,7 @@ export function crewPanelHtml(vehicle: any, sheetId = ''): string {
       mayClaim ? btn('crewClaim', 'fa-chair', tx('SR2E.Crew.claim'), attr('data-station', s.id)) : '',
       (isGM || vehicle.isOwner) ? btn('crewAssign', 'fa-user-plus', tx('SR2E.Crew.assign'), attr('data-station', s.id)) : '',
       mayLeave ? btn('crewLeave', 'fa-person-walking-arrow-right', tx('SR2E.Crew.leave'), attr('data-station', s.id)) : '',
-      mayReady ? `<a class="sr2e-crew-readybox${ready ? ' on' : ''}" data-action="crewReady" data-station="${escHtml(s.id)}" data-on="${ready ? '' : '1'}" role="button" aria-pressed="${ready}"><i class="fa-regular ${ready ? 'fa-square-check' : 'fa-square'}" aria-hidden="true"></i> ${tx('SR2E.Crew.readyMark')}</a>` : (who ? `<span class="hint">${ready ? tx('SR2E.Crew.ready') : tx('SR2E.Crew.notReady')}</span>` : ''),
+      mayReady ? `<a class="sr2e-crew-readybox${ready ? ' on' : ''}" data-action="crewReady" data-station="${escHtml(s.id)}" data-on="${ready ? '' : '1'}" role="button" aria-pressed="${ready}"><span class="sr2e-fauxcheck" aria-hidden="true"></span> <span>${tx('SR2E.Crew.readyMark')}</span></a>` : (who ? `<span class="hint">${ready ? tx('SR2E.Crew.ready') : tx('SR2E.Crew.notReady')}</span>` : ''),
     ].filter(Boolean).join(' ');
     // v0.94.2 review (7): the name only for those who may view the actor (or own the vehicle).
     const occupied = `<em>${tx('SR2E.Crew.occupied')}</em>`;

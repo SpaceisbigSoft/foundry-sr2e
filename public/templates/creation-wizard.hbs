@@ -125,7 +125,7 @@
       </table>
       {{#if cash}}<p>{{sr2eT "SR2E.UI.cashAtTheStart"}} <strong>¥{{cash}}</strong>{{#if leftover}} ({{leftover}}){{/if}}.</p>{{/if}}
       <p>{{#if failed}}<strong class="sr2e-warn">{{sr2eT "SR2E.UI.check3" failed=failed}}{{#unless (eq failed 1)}}s{{/unless}} {{sr2eT "SR2E.UI.notMet2"}}</strong> {{sr2eT "SR2E.UI.youCanStillFinishTheRecord"}}{{else}}{{sr2eT "SR2E.UI.everyCheckIsMet"}}{{/if}}</p>
-      <p><button type="button" class="sr2e-wiz-finish" data-action="wizFinish"><i class="fa-solid fa-flag-checkered"></i> {{sr2eT "SR2E.UI.finishCreation"}}</button></p>
+      <p><button type="button" class="sr2e-wiz-finish sr2e-btn-primary" data-action="wizFinish"><i class="fa-solid fa-flag-checkered"></i> {{sr2eT "SR2E.UI.finishCreation"}}</button></p>
       <p class="hint">{{sr2eT "SR2E.UI.finishingFreezesTheCreationTabS"}} <a data-action="wizQuickBuild">{{sr2eT "SR2E.UI.quickBuildFromTypedLists"}}</a> {{sr2eT "SR2E.UI.theOldBuildWindowIsStill"}}</p>
       {{/if}}
     </div>
@@ -142,7 +142,7 @@
   <footer class="sr2e-wiz-foot">
     <button type="button" data-action="wizBack" {{#if first}}disabled{{/if}}><i class="fa-solid fa-arrow-left"></i> {{sr2eT "SR2E.UI.back"}}</button>
     <span class="hint">{{sr2eT "SR2E.UI.stepOf" n=n total=total}}</span>
-    {{#if last}}<button type="button" data-action="wizFinish"><i class="fa-solid fa-flag-checkered"></i> {{sr2eT "SR2E.UI.finishCreation"}}</button>{{else}}<button type="button" data-action="wizNext">{{sr2eT "SR2E.UI.next"}} <i class="fa-solid fa-arrow-right"></i></button>{{/if}}
+    {{#if last}}<button type="button" class="sr2e-btn-primary" data-action="wizFinish"><i class="fa-solid fa-flag-checkered"></i> {{sr2eT "SR2E.UI.finishCreation"}}</button>{{else}}<button type="button" class="sr2e-btn-primary" data-action="wizNext">{{sr2eT "SR2E.UI.next"}} <i class="fa-solid fa-arrow-right"></i></button>{{/if}}
   </footer>
   {{/if}}
 </div>

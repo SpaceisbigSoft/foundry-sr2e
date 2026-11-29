@@ -53,8 +53,8 @@
       {{/if}}
       {{#if page.description}}<div class="sr2e-codex-desc">{{{page.description}}}</div>{{else}}<p class="hint">{{sr2eT "SR2E.UI.codexNoDescription"}}</p>{{/if}}
       <footer class="sr2e-codex-actions">
-        {{#if page.buyable}}<button type="button" data-action="codexBuy"><i class="fa-solid fa-store" aria-hidden="true"></i> {{sr2eT "SR2E.UI.codexBuy"}}</button>{{/if}}
-        {{#if page.learnable}}<button type="button" data-action="codexBuy" data-learn="true"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{sr2eT "SR2E.UI.codexLearn"}}</button>{{/if}}
+        {{#if page.buyable}}<button type="button" class="sr2e-btn-primary" data-action="codexBuy"><i class="fa-solid fa-store" aria-hidden="true"></i> {{sr2eT "SR2E.UI.codexBuy"}}</button>{{/if}}
+        {{#if page.learnable}}<button type="button" class="sr2e-btn-primary" data-action="codexBuy" data-learn="true"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{sr2eT "SR2E.UI.codexLearn"}}</button>{{/if}}
         {{#if page.uuid}}<button type="button" data-action="codexOpenItem"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> {{sr2eT "SR2E.UI.codexOpenItem"}}</button>{{/if}}
         {{#if page.markable}}<button type="button" data-action="codexMark" aria-pressed="{{#if page.marked}}true{{else}}false{{/if}}" title="{{sr2eT "SR2E.UI.shopMarkHint"}}"><i class="fa-{{#if page.marked}}solid{{else}}regular{{/if}} fa-square{{#if page.marked}}-check{{/if}}" aria-hidden="true"></i> {{sr2eT "SR2E.UI.codexInShop"}}</button>{{/if}}
       </footer>

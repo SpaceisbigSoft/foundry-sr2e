@@ -407,7 +407,7 @@ a.sr2e-drag-item { cursor: grab; }
 .sr2e.sheet h3:not(.sr2e-rich h3) { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin: 0.7rem 0 0.25rem; font-size: 0.88rem; font-weight: 600; border: 0; }
 .sr2e.sheet h2 button, .sr2e.sheet h3 button { text-transform: none; letter-spacing: 0; font-weight: normal; }
 .sr2e.sheet h2 .sr2e-status, .sr2e.sheet h3 .sr2e-status { margin-left: 0.2rem; }
-.sr2e.sheet h3.sr2e-subhead { margin: 0.8rem 0 0.3rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--sr2e-muted); border-bottom: 1px dashed var(--sr2e-line); padding-bottom: 0.15rem; }
+.sr2e.sheet h3.sr2e-subhead { margin: 0.8rem 0 0.3rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--sr2e-muted); border-bottom: 0; padding-bottom: 0.15rem; }
 .sr2e.sheet .sr2e-sheet > section > h2:first-child, .sr2e.sheet .sr2e-tab > section:first-child > h2:first-child { margin-top: 0.4rem; }
 
 /* Field rows: labels above compact inputs that keep their size. */
@@ -956,7 +956,7 @@ body.sr2e-see-through .application.sr2e-look > .window-content { backdrop-filter
 }
 .application.sr2e-look :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { background: var(--sr2e-sunk); color: var(--sr2e-ink); border: 1px solid var(--sr2e-rule-strong); border-radius: 2px; box-shadow: none; }
 .application.sr2e-look :is(input, select, textarea):focus-visible { outline: 2px solid var(--sr2e-accent); outline-offset: 0; box-shadow: none; }
-.application.sr2e-look :is(input, select, textarea):disabled, .application.sr2e-look input[readonly] { background: var(--sr2e-window); color: var(--sr2e-muted); border-style: dashed; }
+.application.sr2e-look :is(input, select, textarea):disabled, .application.sr2e-look input[readonly] { background: var(--sr2e-window); color: var(--sr2e-muted); border-style: solid; }
 .application.sr2e-look select option { background: var(--sr2e-window); color: var(--sr2e-ink); }
 .application.sr2e-look input[type="checkbox"], .application.sr2e-look input[type="radio"] { --checkbox-checked-color: var(--sr2e-accent); --checkbox-background-color: var(--sr2e-sunk); --checkbox-disabled-color: var(--sr2e-rule); accent-color: var(--sr2e-accent); }
 .application.sr2e-look input[type="range"] { --range-track-color: var(--sr2e-sunk); --range-track-border-color: var(--sr2e-rule-strong); --range-thumb-border-color: var(--sr2e-accent); --range-thumb-background-color: var(--sr2e-window); accent-color: var(--sr2e-accent); }
@@ -972,7 +972,7 @@ body.sr2e-see-through .application.sr2e-look > .window-content { backdrop-filter
 }
 .application.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button, :disabled):hover { background: var(--button-hover-background-color); color: var(--button-hover-text-color); border-color: var(--button-hover-border-color); }
 .application.sr2e-look :is(button, a.button):not(.header-control):focus-visible { outline: 2px solid var(--sr2e-accent); outline-offset: 1px; }
-.application.sr2e-look :is(button, a.button):not(.header-control):disabled { background: var(--sr2e-window); color: var(--sr2e-muted); border: 1px dashed var(--sr2e-rule-strong); border-radius: 2px; font-family: var(--sr2e-font-head); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; text-shadow: none; box-shadow: none; cursor: not-allowed; }
+.application.sr2e-look :is(button, a.button):not(.header-control):disabled { background: var(--sr2e-window); color: var(--sr2e-muted); border: 1px solid var(--sr2e-rule-strong); border-radius: 2px; font-family: var(--sr2e-font-head); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; text-shadow: none; box-shadow: none; cursor: not-allowed; }
 /* (The doubled class outranks the base button rule above.) */
 .application.sr2e-look.sr2e-look :is(.form-footer button, button[data-action="ok"], button.default, button[type="submit"]:not(.header-control), .sr2e-add-go) {
   --button-background-color: var(--sr2e-accent-tint); --button-border-color: var(--sr2e-accent); --button-text-color: var(--sr2e-accent-ink);
@@ -1158,7 +1158,7 @@ li.chat-message.sr2e-card .message-content button {
 li.chat-message.sr2e-card .message-content button { height: auto; line-height: 1.25; padding-block: 0.3rem; white-space: normal; overflow-wrap: anywhere; }
 li.chat-message.sr2e-card .message-content button:hover:not(:disabled) { background: var(--button-hover-background-color); color: var(--button-hover-text-color); border-color: var(--button-hover-border-color); }
 li.chat-message.sr2e-card .message-content button.sr2e-ghost { --button-background-color: var(--sr2e-chip); --button-border-color: var(--sr2e-rule-strong); --button-text-color: var(--sr2e-ink); --button-hover-background-color: var(--sr2e-accent-tint); --button-hover-border-color: var(--sr2e-accent); --button-hover-text-color: var(--sr2e-accent-ink); }
-li.chat-message.sr2e-card .message-content button:disabled { background: var(--sr2e-window); color: var(--sr2e-muted); border: 1px dashed var(--sr2e-rule-strong); }
+li.chat-message.sr2e-card .message-content button:disabled { background: var(--sr2e-window); color: var(--sr2e-muted); border: 1px solid var(--sr2e-rule-strong); }
 li.chat-message.sr2e-card :is(.sr2e-gm-tools) { border-top-color: var(--sr2e-rule-strong); }
 li.chat-message.sr2e-card :is(table) { background: transparent; color: var(--sr2e-ink); }
 li.chat-message.sr2e-card :is(th) { color: var(--sr2e-muted); background: transparent; }
@@ -1284,11 +1284,11 @@ body.sr2e-theme-contrast li.chat-message.sr2e-card { border-width: 2px; border-l
 .application.sr2e-look .sr2e-act-pip { display: inline-block; width: 0.5rem; height: 0.5rem; border: 1px solid var(--sr2e-accent-ink); transform: rotate(45deg); }
 .application.sr2e-look .sr2e-act-pip.on { background: var(--sr2e-accent-ink); }
 
-/* --- Your turn: a button whose action no longer fits the phase is greyed (dashed, muted). */
+/* --- Your turn: a button whose action no longer fits the phase is greyed (window fill, muted text, a solid edge; v0.99.5). */
 .application.sr2e-look.sr2e-look.sr2e-look :is(button, a).sr2e-cant {
   --button-background-color: var(--sr2e-window); --button-border-color: var(--sr2e-rule-strong); --button-text-color: var(--sr2e-muted);
   --button-hover-background-color: var(--sr2e-window); --button-hover-border-color: var(--sr2e-rule-strong); --button-hover-text-color: var(--sr2e-muted);
-  color: var(--sr2e-muted); border-style: dashed; cursor: help;
+  color: var(--sr2e-muted); border-style: solid; cursor: help;
 }
 .application.sr2e-look a.sr2e-cant > i, .application.sr2e-look a.sr2e-cant:hover > i { color: var(--sr2e-muted); }
 
@@ -1695,8 +1695,8 @@ li.chat-message.sr2e-card.sr2e-card-note .message-content { font-size: 0.92em; }
   content: ""; display: block; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; border: 0; border-radius: 50%;
   background: var(--sr2e-control-mark, var(--sr2e-window)); transform: translate(-50%, -50%);
 }
-/* Disabled: a dashed edge and a dimmed fill, the state still readable. */
-:is(.sr2e-look, .sr2e-card, .sr2e-hover-card):is(.sr2e-look, .sr2e-card, .sr2e-hover-card) input:is([type="checkbox"], [type="radio"]):disabled { border-style: dashed; cursor: not-allowed; }
+/* Disabled: a solid edge and a dimmed fill, the state still readable (v0.99.5: solid, as every unavailable control). */
+:is(.sr2e-look, .sr2e-card, .sr2e-hover-card):is(.sr2e-look, .sr2e-card, .sr2e-hover-card) input:is([type="checkbox"], [type="radio"]):disabled { border-style: solid; cursor: not-allowed; }
 :is(.sr2e-look, .sr2e-card, .sr2e-hover-card):is(.sr2e-look, .sr2e-card, .sr2e-hover-card) input:is([type="checkbox"], [type="radio"]):disabled:is(:checked, :indeterminate) { background: color-mix(in srgb, var(--sr2e-accent) 55%, var(--sr2e-window)); }
 :is(.sr2e-look, .sr2e-card, .sr2e-hover-card):is(.sr2e-look, .sr2e-card, .sr2e-hover-card) input:is([type="checkbox"], [type="radio"]):focus-visible { outline: 2px solid var(--sr2e-accent); outline-offset: 2px; box-shadow: none; }
 
@@ -1940,7 +1940,6 @@ body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) .sr2e-cm-
 :where(li.chat-message.sr2e-card) button.sr2e-next { background: var(--sr2e-accent-tint); border: 2px solid var(--sr2e-accent); color: var(--sr2e-accent-ink); font-weight: 700; min-height: 24px; box-shadow: 0 0 0 0 var(--sr2e-accent); animation: sr2e-next-pulse 1.8s ease-out 3; }
 :where(li.chat-message.sr2e-card) button.sr2e-next::before { content: "➤ "; }
 :where(li.chat-message.sr2e-card) button.sr2e-next:hover { background: var(--sr2e-accent); color: var(--sr2e-page); }
-:where(li.chat-message.sr2e-card) button.sr2e-used { border-style: dashed; }
 @keyframes sr2e-next-pulse { 0% { box-shadow: 0 0 0 0 var(--sr2e-accent); } 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { :where(li.chat-message.sr2e-card) button.sr2e-next { animation: none; } }
 body.sr2e-dice-contrast :where(li.chat-message.sr2e-card) button.sr2e-next { background: black; color: white; border: 3px solid white; }
@@ -2088,7 +2087,7 @@ li.chat-message.sr2e-card .sr2e-banner ~ .sr2e-roll details.sr2e-fold .sr2e-sum-
 .application.sr2e-look .sr2e-spend .sr2e-spend-broke { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border: 1px solid var(--sr2e-accent); border-left-width: 4px; background: var(--sr2e-accent-tint); color: var(--sr2e-ink); font-weight: 600; }
 .application.sr2e-look .sr2e-spend.sr2e-spend-none .sr2e-spend-table td { color: var(--sr2e-muted); }
 .application.sr2e-look .sr2e-spend .sr2e-spend-off { display: inline-block; cursor: help; }
-.application.sr2e-look .sr2e-spend .sr2e-spend-off button[disabled] { pointer-events: none; min-height: 1.5rem; color: var(--sr2e-muted); border-style: dashed; }
+.application.sr2e-look .sr2e-spend .sr2e-spend-off button[disabled] { pointer-events: none; min-height: 1.5rem; color: var(--sr2e-muted); border-style: solid; }
 
 /* Progress bars on long jobs (the scene builder's build). */
 .application.sr2e-look .sr2e-progress { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
@@ -2174,6 +2173,114 @@ li.chat-message.sr2e-card .sr2e-banner ~ .sr2e-roll details.sr2e-fold .sr2e-sum-
    v0.99.5: the design pass (the owner, 29 Nov 2026, from the UI review part B). Four blocks, each kept together.
    ========================================================================== */
 /* ==== v0.99.5 A: controls (button kinds, one checkbox, three heading levels) ==== */
+/* The owner's choices (29 Nov 2026, UI review part B). Our windows (.application.sr2e-look) and chat cards only.
+   The prefix .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look is repeated on purpose: one fixed weight for every rule here, above the older
+   per-window rules, so the order inside this block decides. */
+
+/* ---------------------------------------------------------------- Buttons: four kinds
+   secondary  the ordinary button (the base rule in the v0.67.0 look: chip fill, rule edge, ink text).
+   primary    the one main action of a window, dialog or card (.sr2e-btn-primary; also the dialog's default/OK/submit,
+              the Add window's Add/Buy ticked, the wizard's Next and Finish, the scene builder's Build, a roll's Roll):
+              the accent tint and the accent edge.
+   quiet      a minor action as text (.sr2e-btn-quiet; Cancel and Later in a dialog footer): no fill, no edge.
+   unavailable :disabled, aria-disabled, .sr2e-cant, .sr2e-disabled: window fill, muted text, a SOLID edge. */
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):is(.sr2e-btn-primary, .sr2e-primary, .sr2e-roll-go, .sr2e-add-go, .sr2e-wiz-finish, [data-action="wizNext"], [data-action="wizFinish"], [data-action="sbBuild"]) {
+  --button-background-color: var(--sr2e-accent-tint); --button-border-color: var(--sr2e-accent); --button-text-color: var(--sr2e-accent-ink);
+  --button-hover-background-color: var(--sr2e-accent-tint); --button-hover-border-color: var(--sr2e-accent); --button-hover-text-color: var(--sr2e-accent-ink);
+}
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):is(.sr2e-btn-primary, .sr2e-primary, .sr2e-roll-go, .sr2e-add-go, .sr2e-wiz-finish, [data-action="wizNext"], [data-action="wizFinish"], [data-action="sbBuild"]):not(:disabled, [aria-disabled="true"], .sr2e-cant, .sr2e-disabled):hover { box-shadow: inset 0 0 0 1px var(--sr2e-accent); }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):is(.sr2e-btn-quiet, .form-footer [data-action="cancel"], .form-footer [data-action="later"]) {
+  --button-background-color: transparent; --button-border-color: transparent; --button-text-color: var(--sr2e-accent);
+  --button-hover-background-color: transparent; --button-hover-border-color: transparent; --button-hover-text-color: var(--sr2e-accent);
+  flex: 0 0 auto; width: auto; min-height: 1.5rem; padding: 0 0.35rem; background: transparent; border-color: transparent; color: var(--sr2e-accent);
+  font-family: var(--sr2e-font-body); font-weight: 600; letter-spacing: 0; text-transform: none; box-shadow: none;
+}
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):is(.sr2e-btn-quiet, .form-footer [data-action="cancel"], .form-footer [data-action="later"]):hover { text-decoration: underline; text-underline-offset: 2px; }
+/* Unavailable. A button whose action is greyed keeps its focus and tooltip (cursor: help); a disabled one can't be pressed. */
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):is(:disabled, [aria-disabled="true"], .sr2e-cant, .sr2e-disabled):not(.sr2e-btn-quiet) {
+  --button-background-color: var(--sr2e-window); --button-border-color: var(--sr2e-rule-strong); --button-text-color: var(--sr2e-muted);
+  --button-hover-background-color: var(--sr2e-window); --button-hover-border-color: var(--sr2e-rule-strong); --button-hover-text-color: var(--sr2e-muted);
+  background: var(--sr2e-window); color: var(--sr2e-muted); border: 1px solid var(--sr2e-rule-strong); box-shadow: none; text-shadow: none; text-decoration: none;
+}
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):is(:disabled, [aria-disabled="true"], .sr2e-cant, .sr2e-disabled).sr2e-btn-quiet, .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(.sr2e-btn-quiet, .form-footer [data-action="cancel"], .form-footer [data-action="later"]):is(:disabled, [aria-disabled="true"], .sr2e-cant, .sr2e-disabled) { --button-text-color: var(--sr2e-muted); --button-hover-text-color: var(--sr2e-muted); color: var(--sr2e-muted); text-decoration: none; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):is([aria-disabled="true"], .sr2e-cant, .sr2e-disabled) { cursor: help; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):disabled { cursor: not-allowed; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look a:not(.button):is([aria-disabled="true"], .sr2e-cant, .sr2e-disabled), .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look a:not(.button):is([aria-disabled="true"], .sr2e-cant, .sr2e-disabled) > i { color: var(--sr2e-muted); text-decoration: none; cursor: help; }
+/* Chat cards: buttons keep the card's area colour (secondary there is .sr2e-ghost); the same primary, quiet and unavailable. */
+li.chat-message.sr2e-card.sr2e-card .message-content button.sr2e-btn-primary {
+  --button-background-color: var(--sr2e-accent-tint); --button-border-color: var(--sr2e-accent); --button-text-color: var(--sr2e-accent-ink);
+  --button-hover-background-color: var(--sr2e-accent-tint); --button-hover-border-color: var(--sr2e-accent); --button-hover-text-color: var(--sr2e-accent-ink);
+}
+li.chat-message.sr2e-card.sr2e-card .message-content button.sr2e-btn-quiet {
+  --button-background-color: transparent; --button-border-color: transparent; --button-text-color: var(--sr2e-area-text, var(--sr2e-accent));
+  --button-hover-background-color: transparent; --button-hover-border-color: transparent; --button-hover-text-color: var(--sr2e-area-text, var(--sr2e-accent));
+  font-family: var(--sr2e-font-body); font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+li.chat-message.sr2e-card.sr2e-card .message-content button.sr2e-btn-quiet:hover { text-decoration: underline; }
+li.chat-message.sr2e-card.sr2e-card .message-content button:is(:disabled, [aria-disabled="true"], .sr2e-cant, .sr2e-disabled) {
+  --button-background-color: var(--sr2e-window); --button-border-color: var(--sr2e-rule-strong); --button-text-color: var(--sr2e-muted);
+  --button-hover-background-color: var(--sr2e-window); --button-hover-border-color: var(--sr2e-rule-strong); --button-hover-text-color: var(--sr2e-muted);
+  background: var(--sr2e-window); color: var(--sr2e-muted); border: 1px solid var(--sr2e-rule-strong); box-shadow: none; animation: none;
+}
+li.chat-message.sr2e-card.sr2e-card .message-content button:is([aria-disabled="true"], .sr2e-cant) { cursor: help; }
+li.chat-message.sr2e-card.sr2e-card .message-content button:disabled { cursor: not-allowed; }
+/* High contrast: an available button has a 2 px edge; an unavailable one keeps 1 px in the dimmer rule colour (muted text is
+   near-white there, so the edge is what tells them apart). */
+body.sr2e-theme-contrast .application.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):not(:disabled, [aria-disabled="true"], .sr2e-cant, .sr2e-disabled, .sr2e-btn-quiet, .sr2e-btn-quiet, .form-footer [data-action="cancel"], .form-footer [data-action="later"]), body.sr2e-theme-contrast li.chat-message.sr2e-card.sr2e-card .message-content button:not(:disabled, [aria-disabled="true"], .sr2e-cant, .sr2e-disabled, .sr2e-btn-quiet, .sr2e-next) { border-width: 2px; }
+body.sr2e-theme-contrast .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :is(button, a.button):not(.header-control, .sr2e-rich button, prose-mirror button):is(:disabled, [aria-disabled="true"], .sr2e-cant, .sr2e-disabled):not(.sr2e-btn-quiet), body.sr2e-theme-contrast li.chat-message.sr2e-card.sr2e-card .message-content button:is(:disabled, [aria-disabled="true"], .sr2e-cant, .sr2e-disabled) { border-color: var(--sr2e-rule); --button-border-color: var(--sr2e-rule); --button-hover-border-color: var(--sr2e-rule); }
+
+/* ---------------------------------------------------------------- One checkbox
+   The look is the v0.93.4 rule in the themes section. Here: a label wrapping a box lays out the same everywhere (the box on
+   the first line of a label that wraps, normal line height), the Add window's and Catalogue's category chips are plain
+   ticked labels, and the vehicle's crew Ready mark draws the same box (.sr2e-fauxcheck, crew942.ts). */
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look label:has(> input:is([type="checkbox"], [type="radio"])):not(:has(> :is(select, textarea, input:not([type="checkbox"], [type="radio"]))), .sr2e-wiz-pcell), li.chat-message.sr2e-card.sr2e-card label:has(> input:is([type="checkbox"], [type="radio"])):not(:has(> :is(select, textarea, input:not([type="checkbox"], [type="radio"]))), .sr2e-wiz-pcell) { align-items: flex-start; gap: 0.35rem; line-height: 1.3; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look label:has(> input:is([type="checkbox"], [type="radio"])):not(:has(> :is(select, textarea, input:not([type="checkbox"], [type="radio"]))), .sr2e-wiz-pcell) > input:is([type="checkbox"], [type="radio"]), li.chat-message.sr2e-card.sr2e-card label:has(> input:is([type="checkbox"], [type="radio"])):not(:has(> :is(select, textarea, input:not([type="checkbox"], [type="radio"]))), .sr2e-wiz-pcell) > input:is([type="checkbox"], [type="radio"]) {
+  font-size: inherit; vertical-align: top; flex: 0 0 auto; margin: max(0px, calc((1.3em - 16px) / 2)) 0 0;
+}
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look .sr2e-add-groupchip, .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look .sr2e-add-groupchip:has(input:checked) { padding: 0.1rem 0.15rem; border: 0; border-radius: 0; background: none; font-size: 0.8rem; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look .sr2e-crew-readybox, .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look .sr2e-crew-readybox.on { display: inline-flex; align-items: flex-start; gap: 0.35rem; line-height: 1.3; color: var(--sr2e-ink); font-weight: 400; text-decoration: none; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look .sr2e-fauxcheck {
+  box-sizing: border-box; position: relative; flex: 0 0 auto; display: inline-block; width: 16px; height: 16px; margin-top: max(0px, calc((1.3em - 16px) / 2));
+  border: var(--sr2e-control-edge-width, 2px) solid var(--sr2e-control-edge, var(--sr2e-box-line)); border-radius: 2px; background: var(--sr2e-sunk); vertical-align: top;
+}
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :hover > .sr2e-fauxcheck { border-color: var(--sr2e-accent); }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look [aria-pressed="true"] > .sr2e-fauxcheck { background: var(--sr2e-accent); border-color: var(--sr2e-accent); }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look [aria-pressed="true"] > .sr2e-fauxcheck::after {
+  content: ""; display: block; position: absolute; left: 50%; top: 45%; width: 4px; height: 8px;
+  border: solid var(--sr2e-control-mark, var(--sr2e-window)); border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg);
+}
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :focus-visible > .sr2e-fauxcheck { outline: 2px solid var(--sr2e-accent); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- Three heading levels
+   1  the window title (the title bar); nothing inside a window is larger than level 2.
+   2  the section (.sr2e-h-section): h2 in tabs, panels, dialogs, the wizard, the guide and the GM panel; h3 on a sheet without
+      tabs (site, vehicle, safehouse, crew stations); a dialog's fieldset legend. Heading face, capitals, spaced, the area's
+      text colour, the area colour mixed into the rule under it, the section icon before it.
+   3  the subsection (.sr2e-h-sub): h3 under a section, h3.sr2e-subhead (the item sheets' heads), h4, the item sheets' and
+      the wizard's legends. Small muted spaced capitals, no rule.
+   Rich text (.sr2e-rich) keeps its own headings; chat cards keep their title strip. */
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3), .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(fieldset > legend:not(.hint, .sr2e-h-sub, .sr2e-wiz-body *, .sr2e.sheet.item *, .sr2e-rich *)), .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-sub, h3:not(.sr2e-rich *, .sr2e-col-head, .sr2e-h-section), h4:not(.sr2e-rich *, .sr2e-help-topics h4, .sr2e-h-section), summary.sr2e-sense-head):not(:where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3)), .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(legend.hint, .sr2e-wiz-body fieldset > legend, .sr2e.sheet.item fieldset > legend, legend.sr2e-h-sub) {
+  font-family: var(--sr2e-font-head); font-weight: 700; text-transform: uppercase; line-height: 1.3; text-shadow: none;
+}
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3) {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin: 0.9rem 0 0.35rem; padding: 0 0 0.2rem;
+  font-size: 0.9rem; letter-spacing: 0.07em; color: var(--sr2e-area-text, var(--sr2e-ink));
+  border: 0; border-bottom: 1px solid color-mix(in srgb, var(--sr2e-area, var(--sr2e-rule)) 55%, var(--sr2e-rule));
+}
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3):first-child { margin-top: 0.4rem; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(fieldset > legend:not(.hint, .sr2e-h-sub, .sr2e-wiz-body *, .sr2e.sheet.item *, .sr2e-rich *)) { padding: 0 0.3rem; font-size: 0.9rem; letter-spacing: 0.07em; color: var(--sr2e-area-text, var(--sr2e-ink)); border: 0; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look fieldset:has(> :where(fieldset > legend:not(.hint, .sr2e-h-sub, .sr2e-wiz-body *, .sr2e.sheet.item *, .sr2e-rich *))) { border-top-color: color-mix(in srgb, var(--sr2e-area, var(--sr2e-rule)) 55%, var(--sr2e-rule)); }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-sub, h3:not(.sr2e-rich *, .sr2e-col-head, .sr2e-h-section), h4:not(.sr2e-rich *, .sr2e-help-topics h4, .sr2e-h-section), summary.sr2e-sense-head):not(:where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3)), .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(legend.hint, .sr2e-wiz-body fieldset > legend, .sr2e.sheet.item fieldset > legend, legend.sr2e-h-sub) { font-size: 0.75rem; letter-spacing: 0.08em; color: var(--sr2e-muted); border: 0; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-sub, h3:not(.sr2e-rich *, .sr2e-col-head, .sr2e-h-section), h4:not(.sr2e-rich *, .sr2e-help-topics h4, .sr2e-h-section), summary.sr2e-sense-head):not(:where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3)):not(summary) { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin: 0.75rem 0 0.25rem; padding: 0; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-sub, h3:not(.sr2e-rich *, .sr2e-col-head, .sr2e-h-section), h4:not(.sr2e-rich *, .sr2e-help-topics h4, .sr2e-h-section), summary.sr2e-sense-head):not(:where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3)):not(summary):first-child { margin-top: 0.3rem; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(legend.hint, .sr2e-wiz-body fieldset > legend, .sr2e.sheet.item fieldset > legend, legend.sr2e-h-sub) { padding: 0 0.2rem; }
+/* What sits in a heading (status chips, hints, counts, warnings) keeps its own case; icons and + links keep their size. */
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3, .sr2e-h-sub, h3:not(.sr2e-rich *, .sr2e-col-head, .sr2e-h-section), h4:not(.sr2e-rich *, .sr2e-help-topics h4, .sr2e-h-section), summary.sr2e-sense-head, fieldset > legend:not(.hint, .sr2e-h-sub, .sr2e-wiz-body *, .sr2e.sheet.item *, .sr2e-rich *), legend.hint, .sr2e-wiz-body fieldset > legend, .sr2e.sheet.item fieldset > legend, legend.sr2e-h-sub) :is(.sr2e-status, .hint, .sr2e-warn, .sr2e-sense-count, small, .sr2e-chip, a:not(.sr2e-sec-icon)) { text-transform: none; letter-spacing: 0; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-sub, h3:not(.sr2e-rich *, .sr2e-col-head, .sr2e-h-section), h4:not(.sr2e-rich *, .sr2e-help-topics h4, .sr2e-h-section), summary.sr2e-sense-head):not(:where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3)) > a { font-size: 0.85rem; }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3) .sr2e-sec-icon { margin-right: 0.1rem; color: var(--sr2e-area-text, var(--sr2e-muted)); }
+.application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-sub, h3:not(.sr2e-rich *, .sr2e-col-head, .sr2e-h-section), h4:not(.sr2e-rich *, .sr2e-help-topics h4, .sr2e-h-section), summary.sr2e-sense-head):not(:where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3)) .sr2e-sec-icon { margin-right: 0.1rem; color: var(--sr2e-muted); }
+body.sr2e-theme-contrast .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3) { border-bottom-width: 2px; }
+body.sr2e-theme-contrast .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(.sr2e-h-sub, h3:not(.sr2e-rich *, .sr2e-col-head, .sr2e-h-section), h4:not(.sr2e-rich *, .sr2e-help-topics h4, .sr2e-h-section), summary.sr2e-sense-head):not(:where(.sr2e-h-section, h2:not(.sr2e-rich *, .sr2e-codex-head *, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > h3:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-sheet:not(:has(.sr2e-tab)) > section > h3:first-child:not(.sr2e-subhead, .sr2e-h-sub), .sr2e-interp-list > h3)), body.sr2e-theme-contrast .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr2e-look :where(legend.hint, .sr2e-wiz-body fieldset > legend, .sr2e.sheet.item fieldset > legend, legend.sr2e-h-sub) { color: var(--sr2e-ink); }
 /* ==== end v0.99.5 A ==== */
 
 /* (spacer between blocks: keep) */

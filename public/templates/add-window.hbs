@@ -52,7 +52,7 @@
     {{#if formulaNote}}<span class="sr2e-add-note">{{formulaNote}}</span>{{/if}}
     {{#if approvalNote}}<span class="sr2e-add-note sr2e-approval-note"><i class="fa-solid fa-user-check"></i> {{approvalNote}}</span>{{/if}}
     {{#if creationNote}}<span class="sr2e-add-note"><i class="fa-solid fa-wand-magic-sparkles"></i> {{creationNote}}</span>{{/if}}
-    <button type="button" class="sr2e-add-go" data-action="addSelected"><i class="fa-solid {{#if finding}}fa-magnifying-glass{{else}}fa-plus{{/if}}"></i> {{#if finding}}{{sr2eT "SR2E.UI.findTicked"}}{{else}}{{sr2eT "SR2E.UI.addTicked"}}{{/if}}</button>
+    <button type="button" class="sr2e-add-go sr2e-btn-primary" data-action="addSelected"><i class="fa-solid {{#if finding}}fa-magnifying-glass{{else}}fa-plus{{/if}}"></i> {{#if finding}}{{sr2eT "SR2E.UI.findTicked"}}{{else}}{{sr2eT "SR2E.UI.addTicked"}}{{/if}}</button>
     {{/unless}}
     {{#if money}}<span class="sr2e-add-money" data-money>{{sr2eT "SR2E.UI.goodKarma2" nuyen=money.nuyen karma=money.karma}}</span>{{/if}}
   </footer>
