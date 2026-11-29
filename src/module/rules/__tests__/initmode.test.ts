@@ -1,7 +1,7 @@
 /** v0.99.4: the initiative mode (rules/initmode.ts): SR2 Combat Phases and SR3 Initiative Passes from the same totals. */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { initiativeOrder, passFloor, passEndScores, inPass, asInitiativeMode, setInitiativeMode, initiativeModeNow, phaseNow, sr3Compare, tieRoll } from '../initmode.ts';
+import { initiativeOrder, passFloor, passEndScores, inPass, asInitiativeMode, setInitiativeMode, initiativeModeNow, phaseNow, sr3Compare, tieRoll, sr1Actions, sr1Compare } from '../initmode.ts';
 
 const order = (r: ReturnType<typeof initiativeOrder>) => r.map((a) => `${a.id}${a.score}`);
 
@@ -108,11 +108,46 @@ describe('v0.99.4 the pass helpers the combat uses', () => {
 
   test('the mode: anything but sr3 is sr2; the module value follows the setting', () => {
     assert.equal(asInitiativeMode('sr3'), 'sr3');
+    assert.equal(asInitiativeMode('sr1'), 'sr1');
     for (const v of ['sr2', '', null, undefined, 'SR3', 3, { mode: 'sr3' }]) assert.equal(asInitiativeMode(v), 'sr2');
     try {
       assert.equal(setInitiativeMode('sr3'), 'sr3'); assert.equal(initiativeModeNow(), 'sr3');
       assert.equal(setInitiativeMode('nonsense'), 'sr2'); assert.equal(initiativeModeNow(), 'sr2');
     } finally { setInitiativeMode('sr2'); }
     assert.equal(phaseNow(17), 17); assert.equal(phaseNow(null), null);
+  });
+});
+
+describe('v0.99.4 SR1 (SR1 Core pp. 62–63): an action every 7 points, at most 4', () => {
+  test('23 and 12 count down together: 23, 16, 12, 9, 5, 2', () => {
+    const r = initiativeOrder([{ id: 'a', initiative: 23 }, { id: 'b', initiative: 12 }], 'sr1');
+    assert.deepEqual(order(r), ['a23', 'a16', 'b12', 'a9', 'b5', 'a2']);
+  });
+
+  test('the actions a score gives: 1–10 one, 11–16 two, 17–22 three, 23 and more four (the cap)', () => {
+    assert.deepEqual([0, 1, 10, 11, 16, 17, 22, 23, 40].map(sr1Actions), [0, 1, 1, 2, 2, 3, 3, 4, 4]);
+    const solo = (n: number) => order(initiativeOrder([{ id: 'a', initiative: n }], 'sr1'));
+    assert.deepEqual(solo(10), ['a10']);                                    // 3 would be left, but one action only
+    assert.deepEqual(solo(11), ['a11', 'a4']);
+    assert.deepEqual(solo(17), ['a17', 'a10', 'a3']);
+    assert.deepEqual(solo(40), ['a40', 'a33', 'a26', 'a19']);              // four, though 12 and 5 are left
+  });
+
+  test('ties: an earlier action beats anyone\'s later one on the same number; then Reaction; then the die roll', () => {
+    // a's third action (23 → 9) and b's first (9) meet at 9; c's second (16 → 9) too.
+    const r = initiativeOrder([{ id: 'a', initiative: 23, reaction: 9 }, { id: 'b', initiative: 9, reaction: 1 }, { id: 'c', initiative: 16, reaction: 9 }], 'sr1');
+    assert.deepEqual(order(r).filter((x) => x.endsWith('9') && !x.endsWith('19')), ['b9', 'c9', 'a9']);
+    // Same action, same number: the higher Reaction, then the higher roll.
+    assert.ok(sr1Compare({ id: 'x', initiative: 8, reaction: 6, roll: 1 }, { id: 'y', initiative: 8, reaction: 5, roll: 6 }) < 0);
+    assert.ok(sr1Compare({ id: 'x', initiative: 8, reaction: 5, roll: 2 }, { id: 'y', initiative: 8, reaction: 5, roll: 6 }) > 0);
+    // The action is counted from the rolled score (firstPass): 16 rolled, now 9 = its second action.
+    assert.ok(sr1Compare({ id: 'p', initiative: 9, firstPass: 9 }, { id: 'q', initiative: 9, firstPass: 16, reaction: 9 }) < 0);
+  });
+
+  test('the band ends: only its members drop 7, and after the last action to 0 or below', () => {
+    assert.deepEqual(passEndScores([{ id: 'a', initiative: 23 }, { id: 'b', initiative: 12 }], 'sr1'), { a: 16, b: 12 });
+    assert.deepEqual(passEndScores([{ id: 'a', initiative: 10 }], 'sr1'), { a: 0 });
+    assert.deepEqual(passEndScores([{ id: 'a', initiative: 4, firstPass: 11 }], 'sr1'), { a: -3 });
+    assert.equal(passFloor([{ id: 'a', initiative: 23 }], 'sr1'), 16);
   });
 });

@@ -9,7 +9,13 @@
  *    still above 0 acts once in each pass in order of their totals, then 10 comes off every total. 27 and 12 act at
  *    27, 12 | 17, 2 | 7.
  *
- * Both run on the system's pass machinery (SR2Combat): a "pass" is the stretch of turns between two drops of 10.
+ *  - 'sr1' (a non-book choice for this system: Shadowrun First Edition, SR1 Core pp. 62–63): a countdown as SR2's, but
+ *    actions come every 7 points and at most 4: a score of 1–10 gives 1 action, 11–16 two, 17–22 three, 23 and more
+ *    four. 23 and 12 act at 23, 16, 12, 9, 5, 2. Ties: an earlier action before anyone's later one on the same
+ *    number, then the higher Reaction, then a die roll. Run as bands of 7 phases; after the last action the score
+ *    goes to 0 or below.
+ *
+ * All run on the system's pass machinery (SR2Combat): a "pass" is the stretch of turns between two drops of 10.
  * Under 'sr3' it is the book's Initiative Pass (everyone above 0 is in it; at its end everyone drops 10). Under 'sr2'
  * it is a band of up to 10 Combat Phases from the highest score still in play: those above (top − 10) act in it, in
  * order of their phase, and at its end only they drop 10. Nobody has two actions in one band (actions are 10 apart),
@@ -21,12 +27,36 @@
 
 import { compareInitiative } from './core.ts';
 
-export type InitiativeMode = 'sr2' | 'sr3';
-export const INITIATIVE_MODES: readonly InitiativeMode[] = ['sr2', 'sr3'];
+export type InitiativeMode = 'sr1' | 'sr2' | 'sr3';
+export const INITIATIVE_MODES: readonly InitiativeMode[] = ['sr1', 'sr2', 'sr3'];
 
-/** A stored value as a mode: anything but 'sr3' is the default 'sr2'. */
+/** A stored value as a mode: anything but 'sr1' or 'sr3' is the default 'sr2'. */
 export function asInitiativeMode(v: unknown): InitiativeMode {
-  return v === 'sr3' ? 'sr3' : 'sr2';
+  return v === 'sr3' ? 'sr3' : v === 'sr1' ? 'sr1' : 'sr2';
+}
+
+/** SR1's points between actions (SR1 Core pp. 62–63). */
+export const SR1_STEP = 7;
+/** SR1's most actions in a Combat Turn. */
+export const SR1_MAX_ACTIONS = 4;
+
+/** The points between one action and the next in this mode: SR1's 7, else the system's (RULES.INITIATIVE_PASS_DECREMENT). */
+export function modeStep(mode: InitiativeMode, step = 10): number {
+  return mode === 'sr1' ? SR1_STEP : Math.max(1, Math.floor(Number(step)) || 10);
+}
+
+/** SR1 (SR1 Core pp. 62–63): the actions a rolled score gives: 1–10 one, 11–16 two, 17–22 three, 23+ four; 0 at 0 or less. */
+export function sr1Actions(rolled: number | null | undefined): number {
+  const s = Math.floor(Number(rolled));
+  if (!Number.isFinite(s) || s <= 0) return 0;
+  return s <= 10 ? 1 : s <= 16 ? 2 : s <= 22 ? 3 : SR1_MAX_ACTIONS;
+}
+
+/** SR1: which of the combatant's actions the score now is (0 = the first), from the rolled score. */
+export function sr1ActionIndex(e: Pick<InitEntry, 'initiative' | 'firstPass'>): number {
+  const s = score(e as InitEntry), f = e.firstPass ?? s;
+  if (s === null || f === null || f === undefined) return 0;
+  return Math.max(0, Math.floor((Number(f) - s) / SR1_STEP));
 }
 
 let modeNow: InitiativeMode = 'sr2';
@@ -74,10 +104,21 @@ const score = (e: InitEntry): number | null => (e.initiative === null || e.initi
  * the highest eligible score above 0, less `step` (never below 0); with nobody eligible above 0, 0.
  */
 export function passFloor(entries: readonly InitEntry[], mode: InitiativeMode, step = 10): number {
-  if (mode !== 'sr2') return 0;
+  if (mode === 'sr3') return 0;
   const tops = entries.filter((e) => e.eligible !== false).map(score).filter((s): s is number => s !== null && s > 0);
   if (!tops.length) return 0;
-  return Math.max(0, Math.max(...tops) - Math.max(1, step));
+  // 'sr1': a band of 7 phases (actions are 7 apart).
+  return Math.max(0, Math.max(...tops) - modeStep(mode, step));
+}
+
+/**
+ * SR1's order (SR1 Core pp. 62–63): the higher score; on the same number an earlier action (a first before anyone's
+ * second, a second before a third) goes first, then the higher Reaction, then the higher die roll.
+ */
+export function sr1Compare(a: InitEntry, b: InitEntry): number {
+  const sa = score(a) ?? -Infinity, sb = score(b) ?? -Infinity;
+  if (sa !== sb) return sb - sa;
+  return (sr1ActionIndex(a) - sr1ActionIndex(b)) || (n0(b.reaction) - n0(a.reaction)) || (n0(b.roll) - n0(a.roll));
 }
 
 /** Whether a score is in the pass above `floor` (not rolled yet counts as in, as Foundry lists it). */
@@ -87,14 +128,24 @@ export function inPass(initiative: number | null | undefined, floor: number): bo
 
 /**
  * The scores after the pass ends: 'sr3' everyone − step; 'sr2' those in the band (above the floor) − step, the rest
- * as they are. Not rolled stays not rolled.
+ * as they are; 'sr1' those in the band − 7, and after their last action (sr1Actions of the rolled score, `firstPass`)
+ * 0 or below. Not rolled stays not rolled.
  */
 export function passEndScores(entries: readonly InitEntry[], mode: InitiativeMode, step = 10): Record<string, number | null> {
   const floor = passFloor(entries, mode, step);
+  const d = modeStep(mode, step);
   const out: Record<string, number | null> = {};
   for (const e of entries) {
     const s = score(e);
-    out[e.id] = s === null ? null : (mode === 'sr3' || s > floor ? s - step : s);
+    if (s === null) { out[e.id] = null; continue; }
+    if (mode === 'sr3') { out[e.id] = s - d; continue; }
+    if (s <= floor) { out[e.id] = s; continue; }
+    if (mode === 'sr1') {
+      const more = sr1ActionIndex(e) + 1 < sr1Actions(e.firstPass ?? s);
+      out[e.id] = more ? s - d : Math.min(0, s - d);
+      continue;
+    }
+    out[e.id] = s - d;
   }
   return out;
 }
@@ -108,7 +159,7 @@ export interface OrderedAction { id: string; score: number; pass: number }
  */
 export function initiativeOrder(entries: readonly InitEntry[], mode: InitiativeMode, opts: { step?: number; compare?: (a: InitEntry, b: InitEntry) => number } = {}): OrderedAction[] {
   const step = Math.max(1, Math.floor(Number(opts.step ?? 10)) || 10);
-  const cmp = opts.compare ?? (mode === 'sr3' ? sr3Compare : (a: InitEntry, b: InitEntry) => compareInitiative({ initiative: score(a), ties: a.ties ?? [] }, { initiative: score(b), ties: b.ties ?? [] }));
+  const cmp = opts.compare ?? (mode === 'sr3' ? sr3Compare : mode === 'sr1' ? sr1Compare : (a: InitEntry, b: InitEntry) => compareInitiative({ initiative: score(a), ties: a.ties ?? [] }, { initiative: score(b), ties: b.ties ?? [] }));
   // The first pass's score is the rolled total unless the caller says otherwise.
   let now: InitEntry[] = entries.filter((e) => score(e) !== null).map((e) => ({ ...e, firstPass: e.firstPass ?? score(e) }));
   const out: OrderedAction[] = [];
@@ -124,7 +175,7 @@ export function initiativeOrder(entries: readonly InitEntry[], mode: InitiativeM
   return out;
 }
 
-/** The Combat Phase now under 'sr2' (the acting combatant's score), for the tracker; null if none. */
+/** The Combat Phase now under 'sr2' or 'sr1' (the acting combatant's score), for the tracker; null if none. */
 export function phaseNow(actingScore: number | null | undefined): number | null {
   const s = Number(actingScore);
   return actingScore === null || actingScore === undefined || !Number.isFinite(s) ? null : s;

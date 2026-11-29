@@ -1,6 +1,6 @@
 /**
  * v0.99.4 (the owner's request, 29 Nov 2026): the initiative mode in the combat tracker's header. The GM gets a select
- * (SR2: Combat Phases / SR3: Initiative Passes) that writes the world setting `initiativeMode`; everyone sees which one
+ * (SR2: Combat Phases / SR3: Initiative Passes / SR1: every 7 points, up to 4 actions) that writes the world setting `initiativeMode`; everyone sees which one
  * is in use, and under SR3 the current Initiative Pass. Switching mid-combat re-orders every combat from the current
  * totals (nothing is re-rolled) and posts a short note to everyone. The order itself is rules/initmode.ts.
  *
@@ -14,7 +14,7 @@ import { asInitiativeMode, initiativeModeNow, setInitiativeMode, type Initiative
 
 /** The mode's name in the header and the select. */
 export function initiativeModeLabel(mode: InitiativeMode): string {
-  return mode === 'sr3' ? tx('SR2E.App.InitMode.sr3') : tx('SR2E.App.InitMode.sr2');
+  return mode === 'sr3' ? tx('SR2E.App.InitMode.sr3') : mode === 'sr1' ? tx('SR2E.App.InitMode.sr1') : tx('SR2E.App.InitMode.sr2');
 }
 
 /** The header strip's text for everyone: the mode, and under SR3 in a started combat the pass (1-based). */
@@ -52,7 +52,7 @@ export async function switchInitiativeMode(next: unknown): Promise<boolean> {
     const turn = turns.length ? Math.max(0, i) : 0;
     if (turn !== c.turn) await c.update({ turn });
   }
-  await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.InitMode.speaker') }, content: `<p>${tx('SR2E.Card.InitMode.switched', { mode: escHtml(mode === 'sr3' ? tx('SR2E.Card.InitMode.sr3') : tx('SR2E.Card.InitMode.sr2')) })}</p>` });
+  await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.InitMode.speaker') }, content: `<p>${tx('SR2E.Card.InitMode.switched', { mode: escHtml(mode === 'sr3' ? tx('SR2E.Card.InitMode.sr3') : mode === 'sr1' ? tx('SR2E.Card.InitMode.sr1') : tx('SR2E.Card.InitMode.sr2')) })}</p>` });
   (ui as any).combat?.render?.();
   return true;
 }
@@ -77,7 +77,7 @@ export function decorateInitiativeMode(htmlIn: any): void {
     sel.className = 'sr2e-init-select';
     sel.title = tx('SR2E.App.InitMode.selectTitle');
     sel.setAttribute('aria-label', tx('SR2E.App.InitMode.label'));
-    for (const m of ['sr2', 'sr3'] as InitiativeMode[]) {
+    for (const m of ['sr2', 'sr3', 'sr1'] as InitiativeMode[]) {
       const o = document.createElement('option');
       o.value = m;
       o.textContent = initiativeModeLabel(m);

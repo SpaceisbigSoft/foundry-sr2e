@@ -54,7 +54,7 @@ import { initiativeModeNow, phaseNow } from '../rules/initmode.ts';
 import { fitWindowSize } from '../rules/fit0934.ts';
 import { gmViewFor, gmFocusFor } from '../rules/gm935.ts';
 
-/** v0.99.4: the Combat Phase now under SR2 (the acting combatant's score), null when nobody acts. */
+/** v0.99.4: the Combat Phase now under SR2 or SR1 (the acting combatant's score), null when nobody acts. */
 function actingPhase(combat: any): number | null {
   return combat?.started && combat.combatant ? phaseNow(combat.combatant.initiative) : null;
 }
@@ -275,8 +275,8 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       } : null,
       ...SR2GmPanel.#extraContext(scene, combat, wt),
       regions: SR2GmPanel.#envRegions(scene),
-      // v0.99.4: under SR2 Combat Phases the phase (the acting score), never the system's pass; under SR3 the pass.
-      time: { label: formatWorldTime(wt), combat: combat?.started ? (initiativeModeNow() === 'sr2'
+      // v0.99.4: under SR2 Combat Phases (and SR1) the phase (the acting score), never the system's pass; under SR3 the pass.
+      time: { label: formatWorldTime(wt), combat: combat?.started ? (initiativeModeNow() !== 'sr3'
         ? (actingPhase(combat) !== null ? tx('SR2E.App.Ui.combatTurnPhase', { round: combat.round, phase: actingPhase(combat) }) : tx('SR2E.App.Ui.combatTurn', { round: combat.round }))
         : combat.flags?.[SYSTEM_ID]?.pass ? tx('SR2E.App.Ui.combatTurnPass', { round: combat.round, pass: combat.flags[SYSTEM_ID].pass + 1 }) : tx('SR2E.App.Ui.combatTurn', { round: combat.round })) : '' },
       hosts: actors.filter((a: any) => a.type === 'host').map((h: any) => ({
@@ -468,8 +468,8 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       notes,
       combatInfo: combat ? {
         started: Boolean(combat.started), round: combat.round ?? 0, pass: Number(combat.pass ?? combat.flags?.[SYSTEM_ID]?.pass ?? 0) + 1,
-        // v0.99.4: under SR2 Combat Phases the heading names the phase instead of the pass.
-        phase: initiativeModeNow() === 'sr2' && combat.started ? actingPhase(combat) : null,
+        // v0.99.4: under SR2 Combat Phases (and SR1) the heading names the phase instead of the pass.
+        phase: initiativeModeNow() !== 'sr3' && combat.started ? actingPhase(combat) : null,
         current: combat.combatant?.name ?? '', count: turns.length, scene: combat.scene?.name ?? '',
       } : null,
       combatRows,

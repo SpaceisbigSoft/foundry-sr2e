@@ -116,6 +116,22 @@ describe('v0.99.4 the tracker order follows the initiative mode', () => {
     assert.deepEqual(await run(c, 5), ['a27', 'b12', 'a17', 'b2', 'a7']);
   });
 
+  test('SR1: 23 and 12 act at 23, 16, 12, 9, 5, 2; a 10 acts once', async () => {
+    setInitiativeMode('sr1');
+    const c = combatOf([cbt('a', 23), cbt('b', 12)]);
+    assert.deepEqual(await run(c, 6), ['a23', 'a16', 'b12', 'a9', 'b5', 'a2']);
+    const d = combatOf([cbt('a', 10), cbt('b', 4)]);
+    assert.deepEqual(await run(d, 2), ['a10', 'b4']);
+    assert.deepEqual(d.turns.map((t: any) => t.id), ['a', 'b']);            // one band of 7 phases (10–4)
+  });
+
+  test('the GM switches to SR1; players see its name', async () => {
+    combatOf([cbt('a', 23), cbt('b', 12)]);
+    assert.equal(await IM.switchInitiativeMode('sr1'), true);
+    assert.match(chat.at(-1).content, /The GM switched initiative to SR1 actions every 7 points\./);
+    assert.deepEqual(IM.initiativeModeView({ mode: 'sr1', started: true, pass: 2 }), { mode: 'SR1: every 7 points, up to 4 actions', pass: '' });
+  });
+
   test('ties go to Reaction in both modes', async () => {
     for (const m of ['sr2', 'sr3']) {
       setInitiativeMode(m);
@@ -244,7 +260,7 @@ describe('v0.99.4 the tracker header strip', () => {
     const strip = head.querySelector('.sr2e-init-mode')!;
     assert.ok(strip);
     const sel = strip.querySelector('select')!;
-    assert.deepEqual(sel.children.map((o) => [o.value, o.textContent, o.selected]), [['sr2', 'SR2: Combat Phases', true], ['sr3', 'SR3: Initiative Passes', false]]);
+    assert.deepEqual(sel.children.map((o) => [o.value, o.textContent, o.selected]), [['sr2', 'SR2: Combat Phases', true], ['sr3', 'SR3: Initiative Passes', false], ['sr1', 'SR1: every 7 points, up to 4 actions', false]]);
     assert.equal(strip.querySelector('.sr2e-init-pass'), null);             // SR2: no pass shown
     // Built once per render (a second render replaces it).
     IM.decorateInitiativeMode(root);

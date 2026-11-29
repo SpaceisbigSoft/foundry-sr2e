@@ -1654,7 +1654,7 @@ export function registerSettings(): void {
   game.settings.register(SYSTEM.id, "initiativeMode", {
     name: "SR2E.Settings.initiativeMode.Name", hint: "SR2E.Settings.initiativeMode.Hint",
     scope: "world", config: false, type: String, default: "sr2",
-    choices: { sr2: "SR2E.App.InitMode.sr2", sr3: "SR2E.App.InitMode.sr3" },
+    choices: { sr1: "SR2E.App.InitMode.sr1", sr2: "SR2E.App.InitMode.sr2", sr3: "SR2E.App.InitMode.sr3" },
     onChange: (v: string) => { setInitiativeMode(v); initiativeModeChanged(); },
   });
   setInitiativeMode(game.settings.get(SYSTEM.id, "initiativeMode"));
