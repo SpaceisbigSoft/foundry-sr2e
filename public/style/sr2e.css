@@ -2473,8 +2473,9 @@ body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(button,
 .application.sr2e-look .sr2e-actionbar .sr2e-qa-area[data-area="health"] { --sr2e-qa-edge: var(--sr2e-health); --sr2e-qa-head: var(--sr2e-health-text); }
 .application.sr2e-look .sr2e-actionbar button[aria-disabled="true"] { cursor: help; }
 /* v0.99.5 live check: the main row fits one row at the default sheet width (tighter gaps and padding in the row only). */
-.application.sr2e-look .sr2e-actionbar :is(.sr2e-qa-main, .sr2e-qa-urgent) { gap: 0.25rem 0.35rem; }
-.application.sr2e-look .sr2e-actionbar :is(.sr2e-qa-main, .sr2e-qa-urgent) > .sr2e-qa-area > button { padding-inline: 0.35rem; }
+.application.sr2e-look .sr2e-actionbar :is(.sr2e-qa-main, .sr2e-qa-urgent) { gap: 0.25rem 0.25rem; }
+.application.sr2e-look .sr2e-actionbar :is(.sr2e-qa-main, .sr2e-qa-urgent) > .sr2e-qa-area > button { padding-inline: 0.25rem; }
+.application.sr2e-look .sr2e-actionbar { column-gap: 0.35rem; }
 
 /* More…: always there (hidden only when nothing is behind it), its panel opens below it. */
 .application.sr2e-look .sr2e-actionbar .sr2e-qa-more-wrap { display: inline-flex; position: relative; flex: 0 0 auto; }
