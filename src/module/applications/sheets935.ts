@@ -63,11 +63,13 @@ function actionBarMenu(body: HTMLElement): void {
   const items = () => Array.from(panel.querySelectorAll<HTMLElement>('button'));
   bar.classList.toggle('sr2e-qa-nomore', !items().length);
   const isOpen = () => wrap.classList.contains('sr2e-qa-open');
+  // The sheet's own page (a popped-out sheet has its own document).
+  const doc = body.ownerDocument ?? document;
   // A click outside it, in this window or anywhere else (the canvas, another window): listened to only while it is open.
   const outside = (ev: Event) => { if (!wrap.isConnected || !wrap.contains(ev.target as Node)) set(false); };
   const set = (open: boolean, focus: 'first' | 'button' | null = null) => {
     wrap.classList.toggle('sr2e-qa-open', open);
-    if (open) document.addEventListener('pointerdown', outside, true); else document.removeEventListener('pointerdown', outside, true);
+    if (open) doc.addEventListener('pointerdown', outside, true); else doc.removeEventListener('pointerdown', outside, true);
     btn.setAttribute('aria-expanded', String(open));
     if (open && focus === 'first') items()[0]?.focus();
     if (!open && focus === 'button') btn.focus();
@@ -79,7 +81,7 @@ function actionBarMenu(body: HTMLElement): void {
     if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'Home' || ev.key === 'End') {
       const list = items();
       if (!list.length) return;
-      const at = list.indexOf(document.activeElement as HTMLElement);
+      const at = list.indexOf(doc.activeElement as HTMLElement);
       const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? list.length - 1 : (at + ((ev.key === 'ArrowDown' || ev.key === 'ArrowRight') ? 1 : -1) + list.length) % list.length;
       ev.preventDefault();
       list[next]?.focus();

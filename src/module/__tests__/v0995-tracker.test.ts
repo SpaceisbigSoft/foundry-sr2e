@@ -110,3 +110,11 @@ describe('v0.99.5 C: the switch and the palette on the tracker', () => {
     }
   });
 });
+
+describe('v0.99.5 review fixes', () => {
+  test('rich text in the codex keeps its own headings (block A skips .sr2e-codex-desc)', () => {
+    const css = readFileSync(join(process.cwd(), 'public', 'style', 'sr2e.css'), 'utf8');
+    const a = css.slice(css.indexOf('/* ==== v0.99.5 A:'), css.indexOf('/* ==== end v0.99.5 A ===='));
+    for (const m of a.matchAll(/\.sr2e-rich \*/g)) assert.equal(a.slice(m.index!, m.index! + 32), '.sr2e-rich *, .sr2e-codex-desc *');
+  });
+});

@@ -108,8 +108,8 @@ describe('v0.99.5 D: the order is fixed, the urgent ones last', () => {
     const bar = actionBar(f);
     const firstUrgent = bar.findIndex((a) => a.group === 'urgent');
     assert.ok(bar.slice(firstUrgent).every((a) => a.group === 'urgent'));
-    assert.deepEqual(bar.slice(firstUrgent).map((a) => a.action), ['clearJam', 'putOutFire', 'breakFree', 'standUp']);
-    assert.deepEqual(bar.slice(firstUrgent).map((a) => a.area), ['combat', 'health', 'combat', 'combat']);
+    assert.deepEqual(bar.slice(firstUrgent).map((a) => a.action), ['clearJam', 'breakFree', 'standUp', 'putOutFire']);
+    assert.deepEqual(bar.slice(firstUrgent).map((a) => a.area), ['combat', 'combat', 'combat', 'health']);
     assert.deepEqual(bar.slice(0, firstUrgent), actionBar(KINDS['mage']!));
   });
   test('the Combat column keeps its order (enabledActions, as before v0.99.5)', () => {
@@ -147,7 +147,8 @@ describe('v0.99.5 D: the template, the context, the menu and the look', () => {
   test('More…: Escape gives the focus back, a click anywhere else closes it (only listened to while open)', () => {
     const g = read('src', 'module', 'applications', 'sheets935.ts');
     assert.ok(g.includes("ev.key === 'Escape'") && g.includes("set(false, 'button')"));
-    assert.ok(g.includes("document.addEventListener('pointerdown', outside, true)") && g.includes("document.removeEventListener('pointerdown', outside, true)"));
+    assert.ok(g.includes("doc.addEventListener('pointerdown', outside, true)") && g.includes("doc.removeEventListener('pointerdown', outside, true)"));
+    assert.ok(g.includes('const doc = body.ownerDocument ?? document;'), 'a popped-out sheet listens on its own page');
   });
   test('the CSS: one layout at every width, an area edge per group, headings in the area text colour, palette only', () => {
     const all = read('public', 'style', 'sr2e.css');

@@ -246,8 +246,8 @@ describe('templates and the stylesheet', () => {
     const selectors = [...bare.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map((m) => m[2]!.trim()).filter((s) => s && !s.startsWith('from') && !/^\d/.test(s));
     // v0.99.5: the owner's exception (29 Nov 2026): the whole combat tracker takes SR2e's look, under the body
     // class sr2e-look-tracker only. A selector part that starts with it may name the tracker; nothing else may.
-    const trackerPart = /^body\.sr2e-look-tracker[.:\s]/;
-    const ok = /\.sr2e-look|\.sr2e-card|\.sr2e-cm|\.sr2e-hover-card|sr2e-inline-test|^:root$|\.sr2e-gm-panel|^@font-face|\.sr2e-flash|\.sr2e-sheet\.sr2e-play|\.sr2e-init-mode|^body\.sr2e-look-tracker[.:\s]/;
+    const trackerPart = /^body\.sr2e-look-tracker[^,]*:is\(#combat, #combat-popout, \.combat-sidebar\)/;
+    const ok = /\.sr2e-look|\.sr2e-card|\.sr2e-cm|\.sr2e-hover-card|sr2e-inline-test|^:root$|\.sr2e-gm-panel|^@font-face|\.sr2e-flash|\.sr2e-sheet\.sr2e-play|\.sr2e-init-mode|^body\.sr2e-look-tracker[^,]*:is\(#combat, #combat-popout, \.combat-sidebar\)/;
     const topLevel = (sel: string) => { const out: string[] = []; let depth = 0; let cur = '';
       for (const ch of sel) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += ch; }
       out.push(cur); return out.map((x) => x.trim()).filter(Boolean); };

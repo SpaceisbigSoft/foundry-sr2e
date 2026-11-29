@@ -56,7 +56,7 @@ describe('v0.93.5 greyed actions (rules/actions935.ts)', () => {
     const bar = actionBar(f);
     const groups = bar.map((a) => a.group);
     assert.deepEqual(groups, [...groups].sort((a, b) => ['main', 'rest', 'urgent'].indexOf(a) - ['main', 'rest', 'urgent'].indexOf(b)));
-    assert.deepEqual(bar.filter((a) => a.group === 'urgent').map((a) => a.action), ['clearJam', 'putOutFire', 'breakFree', 'standUp']);
+    assert.deepEqual(bar.filter((a) => a.group === 'urgent').map((a) => a.action), ['clearJam', 'breakFree', 'standUp', 'putOutFire']);
     assert.equal(bar.find((a) => a.action === 'clearJam')!.itemId, 'w1');
     // The situational buttons don't move the others.
     assert.deepEqual(bar.filter((a) => a.group !== 'urgent').map((a) => a.action), actionBar(base).map((a) => a.action));
