@@ -49,7 +49,10 @@ function blockUnavailable(body: HTMLElement): void {
   }, true);
 }
 
-/** The More… panel of the action bar (it only shows in a narrow window; the wide bar shows every button). */
+/**
+ * The More… panel of the action bar. v0.99.5: at every width (the rare actions, by area, are always behind it).
+ * Escape closes it and gives the focus back to More…; Tab out of it or a click anywhere else closes it.
+ */
 function actionBarMenu(body: HTMLElement): void {
   const bar = body.querySelector<HTMLElement>('.sr2e-actionbar');
   const wrap = bar?.querySelector<HTMLElement>('.sr2e-qa-more-wrap');
@@ -60,8 +63,11 @@ function actionBarMenu(body: HTMLElement): void {
   const items = () => Array.from(panel.querySelectorAll<HTMLElement>('button'));
   bar.classList.toggle('sr2e-qa-nomore', !items().length);
   const isOpen = () => wrap.classList.contains('sr2e-qa-open');
+  // A click outside it, in this window or anywhere else (the canvas, another window): listened to only while it is open.
+  const outside = (ev: Event) => { if (!wrap.isConnected || !wrap.contains(ev.target as Node)) set(false); };
   const set = (open: boolean, focus: 'first' | 'button' | null = null) => {
     wrap.classList.toggle('sr2e-qa-open', open);
+    if (open) document.addEventListener('pointerdown', outside, true); else document.removeEventListener('pointerdown', outside, true);
     btn.setAttribute('aria-expanded', String(open));
     if (open && focus === 'first') items()[0]?.focus();
     if (!open && focus === 'button') btn.focus();
@@ -81,7 +87,6 @@ function actionBarMenu(body: HTMLElement): void {
   });
   // Leaving it (Tab, a click elsewhere) closes it; a button in it closes it once used.
   wrap.addEventListener('focusout', (ev) => { const to = ev.relatedTarget as Node | null; if (isOpen() && to && !wrap.contains(to)) set(false); });
-  body.addEventListener('pointerdown', (ev) => { if (isOpen() && !wrap.contains(ev.target as Node)) set(false); });
   panel.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button:not([data-sr2e-unavailable])')) setTimeout(() => set(false), 0); });
 }
 

@@ -15,15 +15,17 @@
   </div>
   {{/if}}
   {{!-- v0.93.5 (plan item 48, the visual review): one fixed order; what applies to this character but can't be used now is
-       greyed with the reason (aria-disabled, Foundry's tooltip). In a narrow window the rest go behind More…;
-       the buttons for something that has happened (a jam, fire, a hold, prone) come last and always show. --}}
+       greyed with the reason (aria-disabled, Foundry's tooltip); the buttons for something that has happened (a jam, fire,
+       a hold, prone) come last and always show.
+       v0.99.5 (the design pass): grouped by area (data-area: its colour), the main row in one row at 1024 px, the rest
+       behind More… at every width, under a heading per area. --}}
   <div class="sr2e-quickbar sr2e-actionbar" role="toolbar" aria-label="{{sr2eT "SR2E.UI.actions"}}">
-    <span class="sr2e-qa-group sr2e-qa-main">{{#each actionBar.main}}<button type="button" data-action="{{action}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}}{{#if enabled}} title="{{title}}"{{else}} class="sr2e-cant" aria-disabled="true" data-sr2e-unavailable data-tooltip="{{tip}}" data-tooltip-text="{{title}} · {{why}}" aria-description="{{why}}"{{/if}}><i class="{{icon}}" aria-hidden="true"></i> {{label}}</button>{{/each}}</span>
+    <span class="sr2e-qa-main">{{#each actionBar.main}}<span class="sr2e-qa-group sr2e-qa-area" data-area="{{area}}" role="group" aria-label="{{label}}">{{#each buttons}}<button type="button" data-action="{{action}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}}{{#if enabled}} title="{{title}}"{{else}} class="sr2e-cant" aria-disabled="true" data-sr2e-unavailable data-tooltip="{{tip}}" data-tooltip-text="{{title}} · {{why}}" aria-description="{{why}}"{{/if}}><i class="{{icon}}" aria-hidden="true"></i> {{label}}</button>{{/each}}</span>{{/each}}</span>
     <span class="sr2e-qa-more-wrap">
       <button type="button" class="sr2e-qa-more-btn" aria-expanded="false" aria-controls="{{actor.id}}-qa-rest" title="{{sr2eT "SR2E.UI.moreActions"}}"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i> {{sr2eT "SR2E.UI.more"}}</button>
-      <span class="sr2e-qa-group sr2e-qa-rest" id="{{actor.id}}-qa-rest">{{#each actionBar.rest}}<button type="button" data-action="{{action}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}}{{#if enabled}} title="{{title}}"{{else}} class="sr2e-cant" aria-disabled="true" data-sr2e-unavailable data-tooltip="{{tip}}" data-tooltip-text="{{title}} · {{why}}" aria-description="{{why}}"{{/if}}><i class="{{icon}}" aria-hidden="true"></i> {{label}}</button>{{/each}}</span>
+      <span class="sr2e-qa-rest" id="{{actor.id}}-qa-rest">{{#each actionBar.rest}}<span class="sr2e-qa-group sr2e-qa-area" data-area="{{area}}" role="group" aria-label="{{label}}"><span class="sr2e-qa-area-head" aria-hidden="true">{{label}}</span>{{#each buttons}}<button type="button" data-action="{{action}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}}{{#if enabled}} title="{{title}}"{{else}} class="sr2e-cant" aria-disabled="true" data-sr2e-unavailable data-tooltip="{{tip}}" data-tooltip-text="{{title}} · {{why}}" aria-description="{{why}}"{{/if}}><i class="{{icon}}" aria-hidden="true"></i> {{label}}</button>{{/each}}</span>{{/each}}</span>
     </span>
-    <span class="sr2e-qa-group sr2e-qa-urgent">{{#each actionBar.urgent}}<button type="button" data-action="{{action}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}}{{#if enabled}} title="{{title}}"{{else}} class="sr2e-cant" aria-disabled="true" data-sr2e-unavailable data-tooltip="{{tip}}" data-tooltip-text="{{title}} · {{why}}" aria-description="{{why}}"{{/if}}><i class="{{icon}}" aria-hidden="true"></i> {{label}}</button>{{/each}}</span>
+    <span class="sr2e-qa-urgent">{{#each actionBar.urgent}}<span class="sr2e-qa-group sr2e-qa-area" data-area="{{area}}" role="group" aria-label="{{label}}">{{#each buttons}}<button type="button" data-action="{{action}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}}{{#if enabled}} title="{{title}}"{{else}} class="sr2e-cant" aria-disabled="true" data-sr2e-unavailable data-tooltip="{{tip}}" data-tooltip-text="{{title}} · {{why}}" aria-description="{{why}}"{{/if}}><i class="{{icon}}" aria-hidden="true"></i> {{label}}</button>{{/each}}</span>{{/each}}</span>
   </div>
   {{#if tools.warnings.length}}
   <details class="sr2e-setup">
