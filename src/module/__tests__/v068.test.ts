@@ -114,9 +114,10 @@ describe('templates', () => {
   });
   test('the same section order: skills, weapons, magic, spells and powers, gear', () => {
     const npc = tpl('actor-npc-sheet.hbs');
-    const at = (x: string) => npc.indexOf(x);
-    assert.ok(at('<h2>Skills') < at('<h2>Weapons') && at('<h2>Weapons') < at('<section class="sr2e-magic">') && at('<section class="sr2e-magic">') < at('<section class="sr2e-conjuring">')
-      && at('<section class="sr2e-conjuring">') < at('<h2>Spells') && at('<h2>Spells') < at('<h2>Powers') && at('<h2>Powers') < at('<h2>Other gear'));
+    // v0.99.5: a heading or section may carry data-sr2e-area after its tag name or class.
+    const at = (x: string) => { const m = new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/^<h2>/, "<h2(?: data-sr2e-area=\"\\w+\")?>")).exec(npc); return m ? m.index : -1; };
+    assert.ok(at('<h2>Skills') < at('<h2>Weapons') && at('<h2>Weapons') < at('<section class="sr2e-magic"') && at('<section class="sr2e-magic"') < at('<section class="sr2e-conjuring"')
+      && at('<section class="sr2e-conjuring"') < at('<h2>Spells') && at('<h2>Spells') < at('<h2>Powers') && at('<h2>Powers') < at('<h2>Other gear'));
     const sp = tpl('actor-spirit-sheet.hbs');
     assert.ok(sp.indexOf('<h2>Skills') < sp.indexOf('Attacks <a') && sp.indexOf('Attacks <a') < sp.indexOf('<h2>Powers'));
   });

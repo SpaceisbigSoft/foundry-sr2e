@@ -172,7 +172,7 @@ function barIn(f: ActionFacts, order: readonly string[]): BarAction[] {
   for (const w of f.jammed) add('clearJam', 'urgent', true, true, '', 'clearJam', { itemId: w.id, name: w.name });
   add('breakFree', 'urgent', f.held, true);
   add('standUp', 'urgent', f.prone, true);
-  // v0.99.5: fire (health) after the combat ones, so the urgent buttons make one combat group and one health group.
+  // v0.99.5: fire last (all four urgent buttons are combat: one group).
   add('putOutFire', 'urgent', f.onFire, true);
   return out;
 }

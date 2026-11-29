@@ -2166,7 +2166,6 @@
       "unpinNamed": "Unpin {name}",
       "dropHereToPin": "Drop a skill, weapon, spell, power or effect here to pin it",
       "moreActions": "More actions",
-      "areaStreetSocial": "Street and social",
       "firingMode": "Firing mode",
       "vstripDamageTip": "Damage: {filled} of {boxes} boxes",
       "vstripDestroyed": "Destroyed",
@@ -16071,7 +16070,8 @@
         "whyNotJackedIn": "Jack in first",
         "whyNoControlRig": "Jumping in needs a vehicle control rig",
         "droneMissing": "(a drone that no longer exists)",
-        "droneUnknown": "A drone you cannot see"
+        "droneUnknown": "A drone you cannot see",
+        "areaStreetSocial": "Street and social"
       },
       "Shop": {
         "streetIndexTitle": "The price with its Street Index (×{si})",

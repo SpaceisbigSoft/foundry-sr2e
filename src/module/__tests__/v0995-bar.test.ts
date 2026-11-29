@@ -142,7 +142,7 @@ describe('v0.99.5 D: the template, the context, the menu and the look', () => {
     const keys = [...fn.matchAll(/tx\('(SR2E\.[^']+)'\)/g)].map((m) => m[1]!);
     assert.equal(keys.length, 6);
     for (const k of keys) assert.ok(flat[k], k);
-    assert.equal(flat['SR2E.UI.areaStreetSocial'], 'Street and social');
+    assert.equal(flat['SR2E.App.Sheets.areaStreetSocial'], 'Street and social');
   });
   test('More…: Escape gives the focus back, a click anywhere else closes it (only listened to while open)', () => {
     const g = read('src', 'module', 'applications', 'sheets935.ts');

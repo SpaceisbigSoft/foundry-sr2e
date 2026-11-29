@@ -6430,7 +6430,7 @@ function actionBarContext(actor: any, items: any[]): Record<"main" | "rest" | "u
       case "matrix": return tx('SR2E.App.Sheets.matrix');
       case "rigging": return tx('SR2E.App.Sheets.rigging');
       case "health": return tx('SR2E.App.Effects.health');
-      default: return tx('SR2E.UI.areaStreetSocial');
+      default: return tx('SR2E.App.Sheets.areaStreetSocial');
     }
   };
   // Runs of one area, in the bar's fixed order (an area's buttons are together in each part, so one run is one area).
