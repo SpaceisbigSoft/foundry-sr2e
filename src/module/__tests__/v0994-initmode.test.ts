@@ -73,6 +73,16 @@ before(async () => {
     async update(d: any) { for (const [k, v] of Object.entries(d)) { if (k.startsWith('flags.')) setPath(this.flags, k.split('.').slice(2).join('.'), v); else (this as any)[k] = v; } (this as any).setupTurns(); }
     async updateEmbeddedDocuments(_t: string, ups: any[]) { for (const u of ups) { const c = this.combatants.find((x) => x.id === u._id); if (c) c.initiative = u.initiative; } (this as any).setupTurns(); }
     async nextTurn() { this.turn = (this.turn ?? -1) + 1; return this; }
+    // As Foundry's: the rolled scores (from `rolls`), then the turn moves to keep the same combatant (updateTurn).
+    rolls: Record<string, number> = {};
+    async rollInitiative(ids: string[], { updateTurn = true }: any = {}) {
+      const current = this.turns[this.turn ?? -1]?.id;
+      for (const c of this.combatants) if (ids.includes(c.id) && c.id in this.rolls) c.initiative = this.rolls[c.id];
+      (this as any).setupTurns();
+      if (updateTurn && current) { const i = this.turns.findIndex((t: any) => t.id === current); if (i >= 0) this.turn = i; }
+      return this;
+    }
+    async previousRound() { this.round = Math.max(0, this.round - 1); return this; }
   };
   ({ SR2Combat } = await import('../documents/index.ts'));
   IM = await import('../applications/initmode.ts');
@@ -443,17 +453,102 @@ describe('v0.99.4 review fixes', () => {
 
   test('re-review 3. a band is recorded when initiative is rolled into a started combat (GM)', async () => {
     const c = combatOf([cbt('a', null), cbt('b', null)]);
-    c.started = true;
-    (Object.getPrototypeOf(Object.getPrototypeOf(c)) as any).rollInitiative = async function (ids: string[]) { for (const x of this.combatants) if (ids.includes(x.id)) x.initiative = x.id === 'a' ? 22 : 9; this.setupTurns(); return this; };
+    c.rolls = { a: 22, b: 9 };
     await c.rollInitiative(['a', 'b']);
     assert.deepEqual(c.flags.band.start, { a: 22 });
     assert.equal(c.flags.band.floor, 12);
+    assert.equal(c.flags.band.begun, false);
     // A later roll before anyone has acted records the band again.
-    c.combatants.push(cbt('p', null));
-    (Object.getPrototypeOf(Object.getPrototypeOf(c)) as any).rollInitiative = async function () { this.combatants[2].initiative = 30; this.setupTurns(); return this; };
+    c.combatants.push(cbt('p', null)); c.rolls.p = 30;
     await c.rollInitiative(['p']);
     assert.deepEqual(c.flags.band.start, { p: 30, a: 22 });
     assert.equal(c.flags.band.floor, 20);
+  });
+
+  test('third review 2. a late roll above the top before anyone acted: the turn goes to it (not counted as acted)', async () => {
+    const c = combatOf([cbt('a', null), cbt('b', null)]);
+    c.rolls = { a: 20, b: 9 };
+    await c.rollInitiative(['a', 'b']);
+    assert.equal(c.combatant.id, 'a');
+    c.combatants.push(cbt('p', null)); c.rolls.p = 30;
+    await c.rollInitiative(['p']);                                              // Foundry would move the turn to keep a
+    assert.equal(c.turn, 0);
+    assert.equal(c.combatant.id, 'p');
+    assert.deepEqual(c.flags.band.acted, []);
+    await c.nextTurn();                                                         // p acts first, then the band ends (20 is below 30 − 10)
+    assert.deepEqual(c.combatants.map((x: any) => [x.id, x.initiative]), [['a', 20], ['b', 9], ['p', 20]]);
+    assert.equal(c.flags.taken.n.p, 1);
+    assert.equal(c.flags.taken.n.a ?? 0, 0);
+  });
+
+  test('third review 1. the order comes from the band flag alone (a reload, the GM\'s own client)', async () => {
+    const c = combatOf([cbt('a', 27), cbt('b', 20), cbt('cc', 18)]);
+    await c.nextTurn();                                                         // a done; b's turn
+    assert.deepEqual([c.flags.band.acted, c.flags.band.current, c.flags.band.begun], [['a'], 'b', true]);
+    await c.updateEmbeddedDocuments('Combatant', [{ _id: 'b', initiative: 15 }]);  // b pays 5 on its own turn
+    assert.equal(c.combatant.id, 'b');
+    // A client that loads now: same combatants, flags and turn, no list of its own.
+    const fresh = new SR2Combat();
+    fresh.combatants = c.combatants; fresh.flags = c.flags; fresh.turn = c.turn; fresh.round = 1;
+    fresh.setupTurns();
+    assert.deepEqual(fresh.turns.map((t: any) => t.id), ['a', 'b', 'cc']);
+    assert.equal(fresh.combatant.id, 'b');
+    // A flag change rebuilds the list (Foundry doesn't when only flags change).
+    fresh.turns = [];
+    fresh._onUpdate({ flags: { shadowrun2e_unified: { band: c.flags.band } } }, {}, 'gm1');
+    assert.deepEqual(fresh.turns.map((t: any) => t.id), ['a', 'b', 'cc']);
+  });
+
+  test('third review 1b. a player\'s Next under SR2 goes to the GM (who writes the band with the turn)', async () => {
+    const c = combatOf([cbt('a', 27), cbt('b', 20)]);
+    g.game.user = { id: 'p1', isGM: false };
+    const socket = await import('../applications/socket.ts');
+    let asked = '';
+    const orig = (socket as any).requestGm;
+    // The relay is the system's (requestGm); here only that it is asked, and nothing moves on the player's client.
+    g.game.socket = { emit: (_n: string, m: any) => { asked = m?.op ?? ''; }, on: () => {} };
+    g.foundry.utils.randomID = () => 'r1';
+    g.game.users = Object.assign([{ id: 'gm1', isGM: true }, { id: 'p1', isGM: false }], { activeGM: { id: 'gm1', isSelf: false } });
+    const p = c.nextTurn();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(asked, 'nextTurn');
+    assert.equal(c.turn, 0);
+    await socket.handleSocket({ type: 'reply', id: 'r1', to: 'p1', ok: true } as any);
+    await p;
+    void orig;
+    g.game.users = Object.assign([{ id: 'gm1', isGM: true }], { activeGM: { id: 'gm1', isSelf: true } });
+    delete g.game.socket;
+  });
+
+  test('third review 3. band writes are serialized and merged', async () => {
+    const c = combatOf([cbt('a', 27), cbt('b', 20), cbt('cc', 18)]);
+    await Promise.all([c.nextTurn(), c.rebuildBand()]);
+    assert.deepEqual(c.flags.band.acted, ['a']);
+    assert.equal(c.flags.band.current, 'b');
+  });
+
+  test('third review 4. a real "no action left" full defense holds; a forged one with actions left does not', async () => {
+    setInitiativeMode('sr1');
+    const { SR2Actor } = await import('../documents/index.ts');
+    const c = combatOf([cbt('a', 13), cbt('one', 10)]);
+    c.flags.firstPass = { round: 1, init: { a: 27, one: 10 } };
+    c.flags.pass = 2; c.setupTurns(); c.turn = 0;                               // the third band: a at 13, then one at 10
+    const one = c.combatants[1];
+    const fake = { getFlag: (_s: string, k: string) => (k === 'fullDefense' ? { combatId: 'cmb1', round: 1, pass: 0, next: null } : undefined), myCombatant: () => one };
+    assert.equal(SR2Actor.prototype.fullDefenseUp.call(fake), false);           // 'one' still has its action at 10: forged, the pass rule ends it
+    c.turn = 1; c.setupTurns();
+    assert.equal(c.combatant.id, 'one');
+    assert.equal(SR2Actor.prototype.fullDefenseUp.call(fake), true);            // its only action is now: nothing after
+  });
+
+  test('third review 5. Previous Round brings back that Combat Turn\'s actions taken', async () => {
+    const c = combatOf([cbt('a', 7), cbt('b', 2)]);
+    c.round = 3;
+    c.flags.lastPass = { round: 2, pass: 2, init: { a: 4, b: -1 }, taken: { a: 3, b: 2 } };
+    await c.previousRound();
+    assert.equal(c.round, 2);
+    assert.equal(c.takenOf(c.combatants[0]), 3);
+    assert.equal(c.takenOf(c.combatants[1]), 2);
   });
 
   test('re-review 5. a surprised combatant who pays initiative before its first action is still surprised', async () => {

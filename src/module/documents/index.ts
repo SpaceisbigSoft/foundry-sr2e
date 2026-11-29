@@ -1917,10 +1917,14 @@ export class SR2Actor extends Actor {
     const mine = phaseNow(me?.initiative);
     const step = modeStep(initiativeModeNow(), RULES.INITIATIVE_PASS_DECREMENT);
     const nx = flag && 'next' in flag && typeof flag.next === 'number' && Number.isFinite(flag.next) ? flag.next : null;
-    if (initiativeModeNow() !== 'sr3' && nx !== null && mine !== null && (nx === mine || nx === mine - step)) {
+    // A null (no action left this Combat Turn) is believed when it is so: after the defender's action now there is none.
+    const im = initiativeModeNow();
+    const hadIt = Boolean(me) && (c.combatant?.id === me.id || (idx >= 0 && (c.turn ?? 0) > idx));
+    const noneLeft = flag && 'next' in flag && flag.next === null && me && nextActionPhase({ initiative: me.initiative ?? null, firstPass: c.firstPassScore?.(me) ?? null, ...(c.takenOf?.(me) === null || c.takenOf?.(me) === undefined ? {} : { taken: c.takenOf(me) }) }, im, hadIt, RULES.INITIATIVE_PASS_DECREMENT) === null;
+    if (im !== 'sr3' && ((nx !== null && mine !== null && (nx === mine || nx === mine - step)) || noneLeft)) {
       if (flag.combatId !== c.id || Number(flag.round) !== Number(c.round ?? 0)) return false;
       const phase = c.combatant ? phaseNow(c.combatant.initiative) : null;
-      return fullDefenseHolds({ next: nx, phase, reached: idx >= 0 && (c.turn ?? 0) >= idx && mine === nx });
+      return fullDefenseHolds({ next: noneLeft ? null : nx, phase, reached: idx >= 0 && (c.turn ?? 0) >= idx && mine === nx });
     }
     const reached = idx < 0 || (c.turn ?? 0) >= idx;
     return fullDefenseActive(flag, { combatId: c.id, round: Number(c.round ?? 0), pass: Number(c.pass ?? 0), reachedOwnTurn: reached });
@@ -22289,10 +22293,11 @@ export class SR2Combatant extends Combatant {
  * above 0 acts again in a new pass. When nobody is left, a new Combat Turn begins and
  * initiative is re-rolled. (Run live since v0.59.0.)
  */
+/** v0.99.4: an 'sr2'/'sr1' band as recorded (flag `band`). */
+interface BandRecord { round: number; pass: number; floor: number; start: Record<string, number>; acted: string[]; current: string | null; begun: boolean }
+
 export class SR2Combat extends Combat {
   setupTurns(): any[] {
-    // The list as it was (Foundry's setupTurns replaces it), for the band's order below.
-    const priorTurns: any[] = [...(this.turns ?? [])];
     const turns = super.setupTurns();
     const surprisedIds = this.surprisedNow();
     // v0.99.4 (the initiative mode, rules/initmode.ts): under 'sr2'/'sr1' only the band from the highest score acts in
@@ -22306,26 +22311,19 @@ export class SR2Combat extends Combat {
     // v0.99.4 (review): in a band, those who have had their turn in it stay first, in the order they had it (a score that
     // dropped afterwards, or a tie, never brings anyone round again); the rest go by their score now (one that dropped
     // before its action moves down, so the phases keep counting down).
+    // The order comes from the band flag alone (every client, a reload or a late join alike): who has had a turn, then
+    // the one whose turn it is, once the band has begun.
     const rec = mode === 'sr3' ? null : this.bandRecord();
-    const key = `${Number((this as any).round ?? 0)}|${this.pass}|${mode}`;
-    if (mode !== 'sr3') {
-      const prior: any[] = this.#turnsKey === key ? priorTurns : [];
-      const at = Number(this.turn ?? -1);
-      const begun = Boolean(rec) && (at > 0 || this.pass > 0 || (rec?.acted.length ?? 0) > 0);
-      const local = prior.slice(0, Math.max(0, begun ? at + 1 : at)).map((t: any) => String(t?.id));
-      const pinned = [...new Set([...(rec?.acted ?? []), ...local])];
+    if (rec) {
+      const pinned = [...new Set([...rec.acted, ...(rec.begun && rec.current ? [rec.current] : [])])];
       const byId = new Map(active.map((c: any) => [String(c.id), c]));
       const head = pinned.map((id) => byId.get(id)).filter(Boolean);
       const rest = active.filter((c: any) => !pinned.includes(String(c.id)));
       active.splice(0, active.length, ...head, ...rest);
     }
-    this.#turnsKey = key;
     this.turns = active;
     return active;
   }
-
-  /** v0.99.4: the Combat Turn, pass and mode the turn list was last built for (its order is kept within a band). */
-  #turnsKey = '';
 
   /**
    * v0.99.4: the combatants as the initiative mode sees them. Eligible: not defeated and taking turns; a surprised
@@ -22353,10 +22351,11 @@ export class SR2Combat extends Combat {
   }
 
   /** v0.99.4: the band now under 'sr2'/'sr1' as recorded when it began (flag `band`), or null. `acted`: who has had a turn in it, in order. */
-  bandRecord(): { round: number; pass: number; floor: number; start: Record<string, number>; acted: string[] } | null {
+  bandRecord(): BandRecord | null {
     const b = this.getFlag(SYSTEM_ID, 'band') as any;
     if (!b || Number(b.round) !== Number((this as any).round ?? 0) || Number(b.pass) !== this.pass || !b.start || typeof b.start !== 'object') return null;
-    return { round: Number(b.round), pass: Number(b.pass), floor: Number(b.floor) || 0, start: b.start, acted: Array.isArray(b.acted) ? b.acted.map(String) : [] };
+    return { round: Number(b.round), pass: Number(b.pass), floor: Number(b.floor) || 0, start: b.start, acted: Array.isArray(b.acted) ? b.acted.map(String) : [],
+      current: typeof b.current === 'string' ? b.current : null, begun: Boolean(b.begun) };
   }
 
   /**
@@ -22373,29 +22372,57 @@ export class SR2Combat extends Combat {
   }
 
   /** v0.99.4: the record of a band beginning now with these scores (its floor and its members' scores). */
-  #bandRecordNow(pass: number, acted: string[] = []): { round: number; pass: number; floor: number; start: Record<string, number>; acted: string[] } {
+  #bandRecordNow(pass: number, acted: string[] = [], o: { current?: string | null; begun?: boolean } = {}): BandRecord {
     const all = [...(this.combatants as any)];
     const floor = passFloor(SR2Combat.initEntries(all, this), initiativeModeNow(), RULES.INITIATIVE_PASS_DECREMENT);
     const start: Record<string, number> = {};
     for (const c of all) if (c.initiative !== null && c.initiative !== undefined && Number(c.initiative) > floor) start[String(c.id)] = Number(c.initiative);
     for (const id of acted) if (!(id in start)) { const c = all.find((x: any) => String(x.id) === id); if (c && c.initiative !== null && c.initiative !== undefined) start[id] = Number(c.initiative); }
-    return { round: Number((this as any).round ?? 0), pass, floor, start, acted: [...acted] };
+    return { round: Number((this as any).round ?? 0), pass, floor, start, acted: [...acted], current: o.current ?? null, begun: Boolean(o.begun) };
   }
 
+  /** v0.99.4: the band writes on this client, one after another (each reads the flag as the one before left it). */
+  #bandChain: Promise<void> = Promise.resolve();
+
   /**
-   * v0.99.4: the GM records the band now if it isn't yet (its first action has begun), and who has had a turn in it
-   * (those before `turn`, the turn about to begin). `refresh`: a first band nobody has acted in yet is recorded again
-   * (a later roll); `rebuild`: recorded again keeping who acted (a mode switch).
+   * v0.99.4: write the band flag (GM, 'sr2'/'sr1'): `fn` gets the record now (or null) and returns the new one; `acted`
+   * is merged with what is there (never shortened while the band lasts).
    */
-  async ensureBandRecord(o: { turn?: number; refresh?: boolean; rebuild?: boolean } = {}): Promise<void> {
-    if (initiativeModeNow() === 'sr3' || !(game as any).user?.isGM || !this.id) return;
+  #writeBand(fn: (rec: BandRecord | null) => BandRecord | null): Promise<void> {
+    const run = this.#bandChain.then(async () => {
+      if (initiativeModeNow() === 'sr3' || !(game as any).user?.isGM || !this.id) return;
+      const rec = this.bandRecord();
+      const next = fn(rec);
+      if (!next) return;
+      const same = rec && rec.round === next.round && rec.pass === next.pass;
+      if (same) next.acted = [...new Set([...rec!.acted, ...next.acted])];
+      await this.setFlag(SYSTEM_ID, 'band', next);
+      this.setupTurns();
+    });
+    this.#bandChain = run.catch((err) => console.warn('sr2e | band', err));
+    return run;
+  }
+
+  /** v0.99.4: the GM records a band that hasn't begun (initiative rolled in, nobody has acted): its members by the scores now. */
+  async recordUnbegunBand(): Promise<void> {
     if (![...(this.combatants as any)].some((c: any) => c.initiative !== null && c.initiative !== undefined)) return;
-    const rec = this.bandRecord();
-    const turn = o.turn ?? null;
-    const acted = turn === null ? (rec?.acted ?? []) : [...new Set([...(rec?.acted ?? []), ...(this.turns ?? []).slice(0, Math.max(0, turn)).map((t: any) => String(t?.id))])];
-    const fresh = !rec || o.rebuild || (o.refresh && this.pass === 0 && !rec.acted.length && Number(this.turn ?? 0) === 0);
-    if (fresh) { await this.setFlag(SYSTEM_ID, 'band', this.#bandRecordNow(this.pass, acted)); return; }
-    if (acted.length !== rec.acted.length) await this.setFlag(SYSTEM_ID, 'band', { ...rec, acted });
+    await this.#writeBand((rec) => (rec?.begun ? null : this.#bandRecordNow(this.pass)));
+  }
+
+  /** v0.99.4: the band again under the mode now (a mode switch), keeping who has acted and whose turn it is. */
+  async rebuildBand(): Promise<void> {
+    await this.#writeBand((rec) => this.#bandRecordNow(this.pass, rec?.acted ?? [], { current: rec?.current ?? (this as any).combatant?.id ?? null, begun: rec?.begun ?? false }));
+  }
+
+  /** v0.99.4: the turn moves on in the band (GM): who had it joins `acted`, and the next one is `current`. */
+  async #noteTurn(from: number, to: number): Promise<void> {
+    const ids = (this.turns ?? []).map((t: any) => String(t?.id));
+    const acted = ids.slice(0, Math.max(0, from + 1));
+    const current = ids[to] ?? null;
+    await this.#writeBand((rec) => {
+      const base = rec ?? this.#bandRecordNow(this.pass);
+      return { ...base, acted: [...new Set([...base.acted, ...acted])], current, begun: true };
+    });
   }
 
   /**
@@ -22492,7 +22519,10 @@ export class SR2Combat extends Combat {
   async rollInitiative(ids: any, options: any = {}): Promise<any> {
     // v0.94.2 (item 27): with shared grunt-group initiative, one roll per group (applications/groups942.ts).
     const shared = sharedRoll942(this, ids);
-    const r = await (super.rollInitiative as any)(shared.ids, options);
+    // v0.99.4 (review): before anyone has acted in the band, Foundry must not move the turn to keep its combatant (a
+    // late roll above it would be counted as having acted): the turn goes back to the top instead.
+    const unbegun = initiativeModeNow() !== 'sr3' && Boolean((this as any).started) && !this.bandRecord()?.begun && (game as any).user?.isGM;
+    const r = await (super.rollInitiative as any)(shared.ids, unbegun ? { ...options, updateTurn: false } : options);
     try { await shared.after(); } catch (err) { console.warn('sr2e | shared group initiative', err); }
     try { await this.alignParties(); } catch (err) { console.warn('sr2e | party initiative', err); }
     // v0.98.0 (RULES.VRIG_V98.dronePhase 'book', Rigger 2 p. 66): network drones act in their rigger's phase.
@@ -22500,7 +22530,12 @@ export class SR2Combat extends Combat {
     // v0.99.4 (SR3 ties, SR3 Core pp. 100–103): the scores just rolled are these combatants' first-pass scores this turn.
     try { await this.#recordFirstPass((Array.isArray(ids) ? ids : [ids]).map(String)); } catch (err) { console.warn('sr2e | first-pass scores', err); }
     // v0.99.4 (review): a band is recorded once scores are in (a combat started before the rolls has had no turn change).
-    try { if ((this as any).started) await this.ensureBandRecord({ refresh: true }); } catch (err) { console.warn('sr2e | band', err); }
+    try {
+      if (unbegun) {
+        await this.recordUnbegunBand();
+        if (Number(this.turn ?? 0) !== 0) await this.update({ turn: 0 });
+      }
+    } catch (err) { console.warn('sr2e | band', err); }
     return r;
   }
 
@@ -22656,7 +22691,8 @@ export class SR2Combat extends Combat {
   _onUpdate(changed: any, options: any, userId: string): void {
     (super._onUpdate as any)?.(changed, options, userId);
     // v0.99.4: a band's members are recorded when its first action begins (a player ended the turn before it).
-    if (!this.#roundTurning && isRelayGm() && ('turn' in (changed ?? {}) || 'round' in (changed ?? {})) && (options as any)?.direction !== -1) void this.ensureBandRecord({ turn: Number(this.turn ?? 0) }).catch(() => undefined);
+    // v0.99.4: Foundry doesn't build the turns again when only flags change: the band's order comes from its flag.
+    if (changed?.flags?.[SYSTEM_ID]?.band !== undefined) { try { this.setupTurns(); } catch { /* next render */ } }
     if (this.#roundTurning || !C923.poolRefreshPerAction() || !isRelayGm()) return;
     // Review fix: stepping back (Previous Turn / Previous Round) is no new action; and a new Combat Turn after the
     // first is refreshed by nextRound once initiative is re-rolled (here the old turn order would still be in place,
@@ -22709,8 +22745,12 @@ export class SR2Combat extends Combat {
     if (Number((this as any).round ?? 0) === 0) return super.nextTurn();
     // Mid-pass: Foundry's own (it finds the same next turn); at the pass's end, SR2's.
     if (this.turn !== null && this.nextTurnIndex() !== null) {
-      // v0.99.4: the band's members are fixed by its first action at the latest.
-      try { await this.ensureBandRecord({ turn: Number(this.turn ?? 0) + 1 }); } catch { /* recorded on the next one */ }
+      if (initiativeModeNow() !== 'sr3') {
+        // v0.99.4: under 'sr2'/'sr1' the GM moves every turn, so the band flag (who has had a turn, whose turn it is)
+        // changes with it and every client orders the band from it.
+        if (!(game as any).user?.isGM) return this.#relayEnd();
+        try { await this.#noteTurn(Number(this.turn ?? 0), this.nextTurnIndex()!); } catch (err) { console.warn('sr2e | band', err); }
+      }
       return super.nextTurn();
     }
     // The last turn of a pass: every score drops by 10 (a player's client asks the GM to).
@@ -22775,9 +22815,20 @@ export class SR2Combat extends Combat {
     if (to !== this.pass + 1) kept.to = to;
     if (bandBefore) kept.band = bandBefore;
     const up: any = { turn: 0, [`flags.${SYSTEM_ID}.pass`]: to, [`flags.${SYSTEM_ID}.passBefore`]: kept };
-    if (mode !== 'sr3') up[`flags.${SYSTEM_ID}.band`] = this.#bandRecordNow(to);
+    if (mode !== 'sr3') {
+      const rec = this.#bandRecordNow(to, [], { begun: true });
+      up[`flags.${SYSTEM_ID}.band`] = rec;
+    }
     await this.update(up, { direction: 1 } as any);
+    if (mode !== 'sr3') await this.#pinFirst();
     return true;
+  }
+
+  /** v0.99.4: the band has begun: whose turn it is now (turn 0) goes on its flag. */
+  async #pinFirst(): Promise<void> {
+    this.setupTurns();
+    const id = (this.turns ?? [])[Number(this.turn ?? 0)]?.id;
+    await this.#writeBand((rec) => (rec ? { ...rec, current: id ? String(id) : null, begun: true } : null));
   }
 
   /**
@@ -22788,7 +22839,12 @@ export class SR2Combat extends Combat {
   async nextRound(): Promise<any> {
     if (!(game as any).user?.isGM) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.onlyTheGmCanStartA')); return this; }
     const started = Number((this as any).round ?? 0) > 0;
-    const hist = this.#endingPass ?? { round: Number((this as any).round ?? 0), pass: this.pass, init: Object.fromEntries([...(this.combatants as any)].map((c: any) => [c.id, c.initiative ?? null])) };
+    const hist: any = this.#endingPass ?? { round: Number((this as any).round ?? 0), pass: this.pass, init: Object.fromEntries([...(this.combatants as any)].map((c: any) => [c.id, c.initiative ?? null])) };
+    // v0.99.4 (review): the actions taken and the band of that last pass, for Previous Round.
+    const tk0 = this.getFlag(SYSTEM_ID, 'taken') as any;
+    if (tk0 && Number(tk0.round) === Number(hist.round) && tk0.n && typeof tk0.n === 'object') hist.taken = { ...tk0.n };
+    const bd0 = this.getFlag(SYSTEM_ID, 'band') as any;
+    if (bd0 && Number(bd0.round) === Number(hist.round) && Number(bd0.pass) === Number(hist.pass)) hist.band = bd0;
     this.#endingPass = null;
     this.#roundTurning = Boolean(started);
     // Review fix: #roundTurning is cleared whatever happens (a throw in the re-roll must not stop every later refresh).
@@ -22810,7 +22866,8 @@ export class SR2Combat extends Combat {
       // v0.95.0 (MELEE_V95.otherPools): someone who had no action last Combat Turn gets their other pools back now.
       const acted95: any = this.getFlag(SYSTEM_ID, 'poolRefreshed');
       for (const c of this.combatants) await (c.actor as any)?.refreshPools?.(perAction ? { keepCombat: true, acted: M95.actedIn(acted95, hist.round, String(c.id)) } : {});
-      await this.update({ turn: 0, [`flags.${SYSTEM_ID}.pass`]: 0, ...(initiativeModeNow() === 'sr3' ? {} : { [`flags.${SYSTEM_ID}.band`]: this.#bandRecordNow(0) }) });
+      await this.update({ turn: 0, [`flags.${SYSTEM_ID}.pass`]: 0, ...(initiativeModeNow() === 'sr3' ? {} : { [`flags.${SYSTEM_ID}.band`]: this.#bandRecordNow(0, [], { begun: true }) }) });
+      if (initiativeModeNow() !== 'sr3') await this.#pinFirst();
     } finally {
       this.#roundTurning = false;
     }
@@ -22890,7 +22947,7 @@ export class SR2Combat extends Combat {
     if (!(game as any).user?.isGM) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.onlyTheGmCanGoBack2')); return this; }
     const round = Number((this as any).round ?? 0);
     if (round <= 1) return super.previousRound();
-    const h = this.getFlag(SYSTEM_ID, 'lastPass') as { round: number; pass: number; init: Record<string, number | null> } | undefined;
+    const h = this.getFlag(SYSTEM_ID, 'lastPass') as { round: number; pass: number; init: Record<string, number | null>; taken?: Record<string, number>; band?: any } | undefined;
     if (!h || h.round !== round - 1) {
       ui.notifications?.warn?.(tx('SR2E.Notify.Actor.previousRoundGoesBackOnlyOne'));
       return this;
@@ -22898,7 +22955,10 @@ export class SR2Combat extends Combat {
     const ups = Object.entries(h.init).filter(([id]) => [...(this.combatants as any)].some((c: any) => c.id === id)).map(([id, v]) => ({ _id: id, initiative: v }));
     if (ups.length) await this.updateEmbeddedDocuments('Combatant', ups);
     const back = -(Number((globalThis as any).CONFIG?.time?.roundTime ?? 0) || 0);
-    await this.update({ round: h.round, [`flags.${SYSTEM_ID}.pass`]: h.pass }, { direction: -1, ...(back ? { worldTime: { delta: back } } : {}) } as any);
+    await this.update({ round: h.round, [`flags.${SYSTEM_ID}.pass`]: h.pass,
+      // v0.99.4 (review): that Combat Turn's actions taken and band come back with it.
+      [`flags.${SYSTEM_ID}.taken`]: { round: h.round, n: h.taken && typeof h.taken === 'object' ? h.taken : {} },
+      ...(h.band ? { [`flags.${SYSTEM_ID}.band`]: h.band } : {}) }, { direction: -1, ...(back ? { worldTime: { delta: back } } : {}) } as any);
     this.setupTurns();
     await this.update({ turn: Math.max(0, this.turns.length - 1) }, { direction: -1 } as any);
     return this;
