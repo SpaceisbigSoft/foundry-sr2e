@@ -218,7 +218,7 @@ describe('v0.92.3 Matrix glue: the persona and system tests', () => {
     g.game.actors = [d];
     faces.push(5, 5, 1, 1, /* decker */ 5, 5, 1, 1, 1);
     await d.systemTest('', { operationId: 'analyzeSecurity' });
-    assert.match(text(), /Analyze security fails\./);
+    assert.match(text(), /Analyze security fails: no more successes than the host's 2\./);
     chat.length = 0;
     const undo = oldWay({ 'MATRIX_V923.systemTests': 'success' });
     try {

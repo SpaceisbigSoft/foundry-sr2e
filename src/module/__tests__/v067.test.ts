@@ -244,7 +244,7 @@ describe('templates and the stylesheet', () => {
     const layer = css.slice(css.indexOf('v0.67.0: the look.'));
     const bare = layer.replace(/\/\*[\s\S]*?\*\//g, '');
     const selectors = [...bare.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map((m) => m[2]!.trim()).filter((s) => s && !s.startsWith('from') && !/^\d/.test(s));
-    const ok = /\.sr2e-look|\.sr2e-card|\.sr2e-cm|\.sr2e-hover-card|sr2e-inline-test|^:root$|\.sr2e-gm-panel|^@font-face|\.sr2e-flash|\.sr2e-sheet\.sr2e-play/;
+    const ok = /\.sr2e-look|\.sr2e-card|\.sr2e-cm|\.sr2e-hover-card|sr2e-inline-test|^:root$|\.sr2e-gm-panel|^@font-face|\.sr2e-flash|\.sr2e-sheet\.sr2e-play|\.sr2e-init-mode/;
     const topLevel = (sel: string) => { const out: string[] = []; let depth = 0; let cur = '';
       for (const ch of sel) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += ch; }
       out.push(cur); return out.map((x) => x.trim()).filter(Boolean); };
