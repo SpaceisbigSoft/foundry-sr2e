@@ -28,9 +28,9 @@ describe('v0.90.0 release polish', () => {
     assert.equal(read('public', 'media', 'cover.jpg'), read('docs', 'media', 'cover.jpg'), 'the shipped cover is the built one');
     const license = read('LICENSE.md');
     assert.match(license, /Copyright © 2026 Spaceisbig and the sr2e contributors\./);
-    assert.match(license, /## Cover picture[\s\S]*ChatGPT/);
+    assert.match(license, /## Cover picture[\s\S]*Qwen-Image/);
     assert.match(read('README.md'), /!\[SR2e for Foundry VTT[^\]]*\]\(docs\/media\/cover\.jpg\)/);
-    assert.match(JSON.stringify(JSON.parse(read('public', 'lang', 'en.json')).SR2E.Guide.Topic.credits), /ChatGPT/);
+    assert.match(JSON.stringify(JSON.parse(read('public', 'lang', 'en.json')).SR2E.Guide.Topic.credits), /Qwen-Image/);
   });
 
   test('the changelog: every version newest first, nothing internal', () => {

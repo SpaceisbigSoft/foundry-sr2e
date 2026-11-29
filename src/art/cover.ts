@@ -1,6 +1,6 @@
 /**
  * v0.90.0: the cover picture for the GitHub page and release. The painting (`docs/media/cover-art.jpg`, an original
- * AI-generated image the owner made from Claude's brief: no Shadowrun art, logo or lettering) gets the title on top in
+ * AI-generated image the owner made from Claude's brief (v0.99.3: a new painting, Qwen-Image 2.1 on the owner's PC): no Shadowrun art, logo or lettering) gets the title on top in
  * the system's own font (Chakra Petch, bundled under the SIL OFL).
  *   npx tsx scripts/build-cover.ts   → docs/media/cover.jpg (1920×1080) and docs/media/social.jpg (1280×640)
  * Pure: returns the title layer as SVG text, sized for the picture it goes on.

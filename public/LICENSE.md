@@ -46,7 +46,7 @@ The maps in `backdrops/` (streets, an alley, a rooftop, a warehouse, an office f
 
 ## Cover picture
 
-The cover picture (`media/cover.jpg`; in the project's source `docs/media/`) is original AI-generated art: the painting was made by the project's owner with OpenAI's ChatGPT image generation from a brief written by Claude, and Claude added the title lettering in the bundled Chakra Petch font. It is part of this work and under the same CC BY-SA 4.0 licence. It contains no art from the Shadowrun books, no Shadowrun logo or lettering and no existing characters.
+The cover picture (`media/cover.jpg`; in the project's source `docs/media/`) is original AI-generated art: the painting was made by the project's owner on his own PC with Qwen-Image 2.1 (an open-weight image model, run locally in ComfyUI) from a brief written by Claude, and Claude added the title lettering in the bundled Chakra Petch font. It is part of this work and under the same CC BY-SA 4.0 licence. It contains no art from the Shadowrun books, no Shadowrun logo or lettering and no existing characters.
 
 ## Bundled fonts
 
