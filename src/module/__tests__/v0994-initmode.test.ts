@@ -67,7 +67,8 @@ before(async () => {
   g.Combat = class {
     turns: any[] = []; turn: number | null = 0; combatants: any[] = []; flags: any = {}; round = 1; started = true; id = 'cmb1';
     get combatant() { return this.turns[this.turn ?? -1]; }
-    setupTurns() { const t = [...this.combatants].sort((x, y) => (this as any)._sortCombatants(x, y)); this.turns = t; return t; }
+    // Foundry calls the sort unbound (`turns.sort(this._sortCombatants)`): so does the stub.
+    setupTurns() { const sort = (this as any)._sortCombatants; const t = [...this.combatants].sort(sort); this.turns = t; return t; }
     getFlag(_s: string, k: string) { return this.flags[k]; }
     async setFlag(_s: string, k: string, v: any) { this.flags[k] = v; }
     async update(d: any) { for (const [k, v] of Object.entries(d)) { if (k.startsWith('flags.')) setPath(this.flags, k.split('.').slice(2).join('.'), v); else (this as any)[k] = v; } (this as any).setupTurns(); }
@@ -92,6 +93,7 @@ beforeEach(() => { setInitiativeMode('sr2'); chat.length = 0; warnings.length = 
 
 function combatOf(list: any[]): any {
   const c = new SR2Combat();
+  for (const x of list) x.parent = c;
   c.combatants = list;
   c.setupTurns();
   c.turn = 0;
@@ -581,5 +583,66 @@ describe('v0.99.4 review fixes', () => {
     assert.equal(SR2Actor.prototype.fullDefenseUp.call(fake(null)), false);
     assert.equal(SR2Actor.prototype.fullDefenseUp.call(fake(-99)), false);
     assert.equal(SR2Actor.prototype.fullDefenseUp.call(fake(5)), true);
+  });
+
+  test('live 1. SR3 and SR1 sort with the sort called unbound (as Foundry does); switching to SR3 posts its note', async () => {
+    for (const m of ['sr3', 'sr1']) {
+      setInitiativeMode(m);
+      const c = combatOf([cbt('a', 14, 4), cbt('b', 14, 6), cbt('cc', 20)]);
+      assert.deepEqual(c.turns.map((t: any) => t.id), m === 'sr3' ? ['cc', 'b', 'a'] : ['cc', 'b', 'a'], m);
+      assert.equal(SR2Combat.prototype._sortCombatants.call(undefined, c.combatants[0], c.combatants[1]) > 0, true);
+    }
+    setInitiativeMode('sr2');
+    const c = combatOf([cbt('a', 27), cbt('b', 12)]);
+    assert.equal(await IM.switchInitiativeMode('sr3'), true);
+    assert.match(chat.at(-1).content, /SR3 Initiative Passes/);
+    c.turn = 1;
+    await c.nextTurn();                                                         // the end of Pass 1 under SR3
+    assert.equal(c.pass, 1);
+    assert.deepEqual(c.turns.map((t: any) => `${t.id}${t.initiative}`), ['a17', 'b2']);
+  });
+
+  test('live 2. no #private members on the combat (Foundry copies documents); a copy without the constructor still works', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/module/documents/index.ts', 'utf8');
+    const a = src.indexOf('export class SR2Combat extends Combat');
+    const body = src.slice(a, src.indexOf('\n}\n', a));
+    assert.deepEqual([...new Set(body.match(/(?<![\w'"`])#(?!awaitTicks)[A-Za-z_]\w*/g) ?? [])].filter((x) => !body.includes(`SR2Actor.${x}`)), []);
+    const copy: any = Object.assign(Object.create(SR2Combat.prototype), { combatants: [cbt('a', 27), cbt('b', 12)], flags: {}, round: 1, turn: 0, started: true, id: 'cmb2', turns: [] });
+    copy.setupTurns();
+    assert.deepEqual(copy.turns.map((t: any) => t.id), ['a']);
+    await copy.nextTurn();
+    assert.deepEqual(copy.combatants.map((x: any) => x.initiative), [17, 12]);
+  });
+
+  test('live 3. after the Surprise test the turn goes to the first who may act (not whoever was current)', async () => {
+    const c = combatOf([cbt('mongoose', 18), cbt('rivet', 15)]);
+    c.turn = 1;                                                                 // the GM had moved to Rivet... and back: Mongoose current
+    c.turn = 0;
+    await c._sr2eWriteBand(() => ({ round: 1, pass: 0, floor: 8, start: { mongoose: 18, rivet: 15 }, acted: [], current: 'mongoose', begun: true }));
+    // The surprise turn (order mode): initiative = successes + 1; Rivet 3 successes, Mongoose 2.
+    await c.updateEmbeddedDocuments('Combatant', [{ _id: 'mongoose', initiative: 3 }, { _id: 'rivet', initiative: 4 }]);
+    assert.equal(c.combatant.id, 'mongoose');                                   // pinned as current before the fix
+    await c.afterSurprise();
+    assert.equal(c.combatant.id, 'rivet');
+    assert.equal(c.flags.band.current, 'rivet');
+  });
+
+  test('live 4. defendNewest with no actor warns instead of throwing', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/module/sr2e-system.ts', 'utf8');
+    assert.match(src, /defendNewest: \(actor\?: any\) => \{/);
+    assert.match(src, /if \(!who\?\.uuid\) \{ ui\.notifications\?\.warn\?\.\(tx\('SR2E\.Notify\.Api\.defendWho'\)\); return false; \}/);
+  });
+
+  test('live 5. a current combatant whose score drops on his own turn keeps it, and gets no second action in the band', async () => {
+    const c = combatOf([cbt('sparrow', 27), cbt('snake', 20)]);
+    await c._sr2eWriteBand(() => ({ round: 1, pass: 0, floor: 17, start: { sparrow: 27, snake: 20 }, acted: [], current: 'sparrow', begun: true }));
+    await c.updateEmbeddedDocuments('Combatant', [{ _id: 'sparrow', initiative: 19 }]);
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['sparrow', 'snake']);
+    assert.equal(c.combatant.id, 'sparrow');
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) { seen.push(`${c.combatant.id}${c.combatant.initiative}@${c.pass}`); if (i < 3) await c.nextTurn(); }
+    assert.deepEqual(seen, ['sparrow19@0', 'snake20@0', 'snake10@1', 'sparrow9@1']);
   });
 });

@@ -3624,6 +3624,9 @@
       },
       "InitMode": {
         "gmOnly": "Only the GM can change how initiative is ordered."
+      },
+      "Api": {
+        "defendWho": "Select your token (or give a character) to defend."
       }
     },
     "Dialog": {

@@ -24,7 +24,7 @@ import { registerGruntGroups } from "./applications/groups942.ts";
 import { registerAccessibility } from "./applications/a11y.ts";
 import { registerFoundryTooltips } from "./applications/tooltips.ts";
 import { registerPopOutWatch } from "./helpers/docs.ts";
-import { registerI18nHelpers } from "./helpers/i18n.ts";
+import { registerI18nHelpers, t as tx } from "./helpers/i18n.ts";
 import { RULES } from "./rules/index.ts";
 import { SR2SafehouseSheet } from "./applications/safehouse.ts";
 import { SR2CharacterSheet, SR2NpcSheet, SR2SpiritSheet, SR2BarrierSheet, SR2HostSheet, SR2IcSheet, SR2VehicleSheet, SR2SiteSheet, SR2ItemSheet, registerGuideButton } from "./applications/sheets.ts";
@@ -99,7 +99,13 @@ export class SR2System {
           rollTest: (spec: string, actor: any = null, o: { quick?: boolean; label?: string } = {}) => rollInlineSpec(spec, { actor, quick: o.quick ?? true, label: o.label ?? null }),
           regionsAt, regionsAtToken, wardsBetween,
           playCue,
-          defendNewest: (actor: any) => { const a = latestAttackOn(actor); if (!a) return false; a.defend(); return true; },
+          // v0.99.4 (live test): with no actor, the one controlled token the user owns, else the user's character.
+          defendNewest: (actor?: any) => {
+            const ctl: any[] = ((globalThis as any).canvas?.tokens?.controlled ?? []).filter((t: any) => t?.actor?.isOwner);
+            const who = actor ?? (ctl.length === 1 ? ctl[0].actor : null) ?? (game as any).user?.character ?? null;
+            if (!who?.uuid) { ui.notifications?.warn?.(tx('SR2E.Notify.Api.defendWho')); return false; }
+            const a = latestAttackOn(who); if (!a) return false; a.defend(); return true;
+          },
           exportTemplates: exportTemplatesToCompendium, importTemplates: promptImportTemplates,
           actorClass: SR2Actor, combatClass: SR2Combat,
           // v0.64.0
