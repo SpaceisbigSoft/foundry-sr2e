@@ -34,6 +34,7 @@ import { registerMigrationSetting, runMigrations } from "./migrations.ts";
 import { moveClientSettings } from "./helpers/move.ts";
 import { registerClockSetting } from "./helpers/clock.ts";
 import { registerSettings } from "./settings.ts";
+import { registerInitiativeModeTracker } from "./applications/initmode.ts";
 import { registerUiHooks, SR2GmPanel } from "./applications/ui.ts";
 import { registerPartyView, SR2PartyView } from "./applications/party.ts";
 import { registerUndoHooks, registerUndoKeybinding, SR2Undo } from "./applications/undo.ts";
@@ -176,6 +177,8 @@ export class SR2System {
     registerFoundryTooltips();
     registerPopOutWatch();
     registerCombatRelay();
+    // v0.99.5: the initiative mode (SR2 Combat Phases / SR3 Initiative Passes) in the combat tracker's header.
+    registerInitiativeModeTracker();
     registerTokenHooks();
     registerStateStatusHooks();
     registerEssenceHoleHooks();

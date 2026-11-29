@@ -2493,6 +2493,10 @@
       "autoApplyManeuvers97": {
         "Name": "Apply players' Matrix maneuvers by themselves",
         "Hint": "A player's parry, evade, or a position won or lost in cybercombat is applied by the GM's client without asking (no Apply click, no confirmation); the GM gets one short note per card. A player could post a forged result, but only for a decker they own and only within the caps (the GM side limits every result to the dice the decker or the IC has). Every other host change (counting or suppressing a crash, a data bomb, alerts, files, passcodes) still waits for the GM's click."
+      },
+      "initiativeMode": {
+        "Name": "Initiative order",
+        "Hint": "SR2 Combat Phases (the book) or SR3 Initiative Passes. Set from the combat tracker's header."
       }
     },
     "Notify": {
@@ -3614,6 +3618,9 @@
       "Fixes942": {
         "nobodyToAdd": "Every character, NPC, spirit and vehicle is already in the combat.",
         "addedToCombat": "Added {count} to the combat."
+      },
+      "InitMode": {
+        "gmOnly": "Only the GM can change how initiative is ordered."
       }
     },
     "Dialog": {
@@ -8625,6 +8632,12 @@
           "one": "Typed: {count} success (physical dice)",
           "other": "Typed: {count} successes (physical dice)"
         }
+      },
+      "InitMode": {
+        "speaker": "Initiative",
+        "switched": "The GM switched initiative to {mode}.",
+        "sr2": "SR2 Combat Phases",
+        "sr3": "SR3 Initiative Passes"
       }
     },
     "Privacy": {
@@ -16269,6 +16282,14 @@
         "woundHurt": "Hurt",
         "woundBadly": "Badly hurt",
         "woundDown": "Down"
+      },
+      "InitMode": {
+        "label": "Initiative",
+        "sr2": "SR2: Combat Phases",
+        "sr3": "SR3: Initiative Passes",
+        "pass": "Pass {pass}",
+        "selectTitle": "How the Combat Turn is ordered (GM). SR2: each character acts at their total and again every 10 phases lower, in one countdown. SR3: everyone acts once in each Initiative Pass, then 10 comes off every total. Changing it re-orders the running combat from the current totals; nothing is re-rolled.",
+        "inUseTitle": "How the Combat Turn is ordered: the GM chooses."
       }
     },
     "Text": {
@@ -17652,7 +17673,8 @@
         "fullDefense": "Full defense: {fd}",
         "delaying": "Delaying: {dl}",
         "combatTurnPass": "Combat Turn {round} · Pass {pass}",
-        "acting": "Acting: {acting}"
+        "acting": "Acting: {acting}",
+        "combatTurnPhase": "Combat Turn {round} · Phase {phase}"
       },
       "Gridwork": {
         "theDecker": "The decker",
@@ -18801,7 +18823,8 @@
           "b3": "On both tabs, NPC rows show as compact stat cards (attributes, armor, initiative, weapon and damage). The card icon beside the heading switches to plain rows and back; the panel remembers.",
           "b4": "Foundry's combat tracker gets a banner with the Combat Turn, the pass, who is acting and how many are on full defense or delaying. The acting row is highlighted, delaying combatants are listed last under <em>Delaying</em>, and full defense shows as a badge. IC, frames and agents get an act button there.",
           "b5": "The tracker's header has <strong>Surprise test</strong> (every combatant rolls; hover it for how the result is used) and, when Foundry's own button isn't there, <strong>Roll NPCs</strong>. Rows you own have <strong>Delay</strong>, <strong>Act now</strong> or <strong>Done</strong>, a shield to declare full defense (out of turn it costs initiative only under the old full-defense house rule), and a line with the pools left.",
-          "b6": "<strong>Grunt groups in the tracker</strong>: grunts of one morale group (or one split grunt group) share a Foundry combatant group in the combat tracker, named with how many still stand (<em>Goon (3/5)</em>; no count when a member is hidden). The GM's tracker also shows the count and a red <em>broken</em> once the group has broken. World setting <em>Group grunts in the combat tracker</em>: as they are added (the default), only with the GM's <strong>Group grunts</strong> button at the top of the tracker, or off. <strong>Ungroup</strong> undoes the system's groups; groups you make by hand are never touched. <em>Grunt group initiative</em>: each grunt rolls their own (the default, as the book rolls each character), or one roll for the group that every member takes."
+          "b6": "<strong>Grunt groups in the tracker</strong>: grunts of one morale group (or one split grunt group) share a Foundry combatant group in the combat tracker, named with how many still stand (<em>Goon (3/5)</em>; no count when a member is hidden). The GM's tracker also shows the count and a red <em>broken</em> once the group has broken. World setting <em>Group grunts in the combat tracker</em>: as they are added (the default), only with the GM's <strong>Group grunts</strong> button at the top of the tracker, or off. <strong>Ungroup</strong> undoes the system's groups; groups you make by hand are never touched. <em>Grunt group initiative</em>: each grunt rolls their own (the default, as the book rolls each character), or one roll for the group that every member takes.",
+          "b7": "<strong>Initiative order</strong>: the tracker's header has a select for the GM, <em>SR2: Combat Phases</em> (the default: a character acts at their total and again every 10 phases lower, in one countdown) or <em>SR3: Initiative Passes</em> (everyone acts once in each pass, then 10 comes off every total). Players see which one is in use, and under SR3 the pass. Changing it during a combat re-orders it from the current totals without re-rolling and posts a note in the chat."
         },
         "gmParty": {
           "title": "Party tab",

@@ -251,7 +251,10 @@ describe("initiative and passes", () => {
     try { assert.equal(c.getInitiativeRoll().formula, "2d6 + 5"); } finally { (RULES.INITIATIVE_WOUNDS as any).enabled = true; }
   });
 
-  test("combat advances through passes, then starts a new turn and rerolls", async () => {
+  test("combat advances through passes, then starts a new turn and rerolls", async (t) => {
+    // v0.99.5: SR3 Initiative Passes (everyone drops 10 at a pass's end); SR2 Combat Phases are v0995-initmode.test.ts's.
+    const { setInitiativeMode } = await import("../rules/initmode.ts");
+    setInitiativeMode("sr3"); t.after(() => { setInitiativeMode("sr2"); });
     g.game.user = { isGM: true, id: "gm1" }; g.game.users = Object.assign([{ id: "gm1", isGM: true }], { activeGM: { id: "gm1", isSelf: true } });
     const combat = new SR2Combat();
     (combat as any).round = 1;

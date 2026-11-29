@@ -38,6 +38,8 @@ import { localizeRules, localizePatch, localizeTable } from "./rules/rulestext.t
 import { TEXT_TABLES } from "./rules/texttables.ts";
 import { AutomationConfig, applyRulesetPreset, presetsRowHtml } from "./applications/automation941.ts";
 import { setManualTable } from "./rules/automation941.ts";
+import { setInitiativeMode } from "./rules/initmode.ts";
+import { initiativeModeChanged } from "./applications/initmode.ts";
 
 /**
  * House rules (v0.23.0): selected rule values exposed in Foundry's game settings, plus an
@@ -1647,6 +1649,15 @@ export function registerSettings(): void {
     onChange: (v: boolean) => { setManualTable(v); refreshAfterRulesChange({ houseWindow: true }); },
   });
   setManualTable(game.settings.get(SYSTEM.id, "manualTable"));
+  // v0.99.5 (the owner's request, 29 Nov 2026): how a Combat Turn is ordered, SR2 Combat Phases (the book, default) or
+  // SR3 Initiative Passes (rules/initmode.ts). A world setting: only a GM writes it, from the combat tracker's header.
+  game.settings.register(SYSTEM.id, "initiativeMode", {
+    name: "SR2E.Settings.initiativeMode.Name", hint: "SR2E.Settings.initiativeMode.Hint",
+    scope: "world", config: false, type: String, default: "sr2",
+    choices: { sr2: "SR2E.App.InitMode.sr2", sr3: "SR2E.App.InitMode.sr3" },
+    onChange: (v: string) => { setInitiativeMode(v); initiativeModeChanged(); },
+  });
+  setInitiativeMode(game.settings.get(SYSTEM.id, "initiativeMode"));
   game.settings.registerMenu(SYSTEM.id, "automationMenu", {
     name: "SR2E.Settings.automationMenu.Name", label: "SR2E.Settings.automationMenu.Label", hint: "SR2E.Settings.automationMenu.Hint",
     icon: "fa-solid fa-robot", type: AutomationConfig, restricted: false,

@@ -2078,3 +2078,12 @@ li.chat-message.sr2e-card .sr2e-banner ~ .sr2e-roll details.sr2e-fold .sr2e-sum-
 .application.sr2e-look .sr2e-advlog .sr2e-adv-reverted .sr2e-adv-what { text-decoration: line-through; color: var(--sr2e-muted); }
 .application.sr2e-look .sr2e-advlog .sr2e-adv-revmark { font-size: 0.85em; font-style: italic; color: var(--sr2e-muted); }
 .application.sr2e-look .sr2e-advlog .sr2e-adv-revert.sr2e-disabled { color: var(--sr2e-muted); cursor: help; }
+
+/* ==== v0.99.5 initiative mode (feat/init3): the SR2/SR3 strip in the combat tracker's header. Keep this block together. ==== */
+.sr2e-init-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0.25rem; padding: 0.2rem 0.5rem; border: 1px solid var(--color-border, #444); border-radius: 4px; font-size: 0.85rem; color: var(--color-text-primary, #ddd); flex: 1 1 100%; }
+.sr2e-init-mode .sr2e-init-label { color: var(--color-text-secondary, #bbb); }
+.sr2e-init-mode .sr2e-init-name { font-weight: 700; }
+.sr2e-init-mode .sr2e-init-select { width: auto; flex: 0 1 auto; min-width: 0; height: auto; font-size: 0.85rem; }
+.sr2e-init-mode .sr2e-init-pass { font-weight: 700; padding: 0 0.4rem; border-radius: 3px; background: var(--color-cool-4, rgba(0, 0, 0, 0.25)); }
+.sr2e-init-mode.sr2e-init-sr3 { border-left: 4px solid var(--color-warm-2, #c9593f); }
+/* ==== end initiative mode ==== */

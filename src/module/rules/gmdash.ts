@@ -190,7 +190,7 @@ export function trackerGroups(list: readonly TrackerEntry[]): TrackerGroups {
   return { order: [...main, ...delayed], main, delayed, fullDefense, counts: { delayed: delayed.length, fullDefense: fullDefense.length } };
 }
 
-export interface PassBannerInput { started: boolean; round: number; /** 1-based. */ pass: number; acting?: string; fullDefense?: number; delayed?: number }
+export interface PassBannerInput { started: boolean; round: number; /** 1-based. */ pass: number; acting?: string; fullDefense?: number; delayed?: number; /** v0.99.5: under SR2 Combat Phases, the phase now (the acting score): shown instead of the pass. */ phase?: number | null }
 
 export interface PassBanner { title: string; acting: string; notes: string[] }
 
@@ -204,5 +204,7 @@ export function passBanner(i: PassBannerInput): PassBanner | null {
   const dl = Math.max(0, Math.floor(num(i.delayed)));
   if (fd) notes.push(tx('SR2E.Text.Gmdash.fullDefense', { fd }));
   if (dl) notes.push(tx('SR2E.Text.Gmdash.delaying', { dl }));
-  return { title: tx('SR2E.Text.Gmdash.combatTurnPass', { round, pass }), acting: i.acting ? tx('SR2E.Text.Gmdash.acting', { acting: i.acting }) : '', notes };
+  const phase = i.phase === null || i.phase === undefined || !Number.isFinite(Number(i.phase)) ? null : Math.floor(Number(i.phase));
+  const title = phase !== null ? tx('SR2E.Text.Gmdash.combatTurnPhase', { round, phase }) : tx('SR2E.Text.Gmdash.combatTurnPass', { round, pass });
+  return { title, acting: i.acting ? tx('SR2E.Text.Gmdash.acting', { acting: i.acting }) : '', notes };
 }

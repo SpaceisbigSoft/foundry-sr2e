@@ -506,6 +506,7 @@ export function blindIfSecret(key: string, data: any): any {
 }
 import { privacyGroup } from '../rules/qol.ts';
 import * as VS98 from '../rules/vsec98.ts';
+import { initiativeModeNow, passFloor, passEndScores, inPass, type InitEntry } from '../rules/initmode.ts';
 import * as VSG98 from '../applications/vsec98.ts';
 import * as W99 from '../rules/ware99.ts';
 import * as WG99 from '../applications/ware99.ts';
@@ -22248,11 +22249,32 @@ export class SR2Combat extends Combat {
   setupTurns(): any[] {
     const turns = super.setupTurns();
     const surprisedIds = this.surprisedNow();
+    // v0.99.5 (the initiative mode, rules/initmode.ts): under 'sr2' only the 10-phase band from the highest score acts in
+    // this pass; under 'sr3' everyone above 0 (the floor is 0).
+    const floor = passFloor(SR2Combat.initEntries(turns), initiativeModeNow(), RULES.INITIATIVE_PASS_DECREMENT);
     const active = turns.filter((c: any) => (c.initiative === null || c.initiative > 0)
+      && inPass(c.initiative, floor)
       && SR2Combat.canTakeTurns(c, turns)
       && !surprisedIds.includes(c.id));
     this.turns = active;
     return active;
+  }
+
+  /**
+   * v0.99.5: the combatants as the initiative mode sees them. Eligible: not defeated and taking turns; a surprised
+   * combatant is eligible (under 'sr2' they lose their actions in the top band, and the band is not moved down for them).
+   */
+  static initEntries(all: any[]): InitEntry[] {
+    return all.map((c: any) => ({ id: String(c.id), initiative: c.initiative ?? null, eligible: !c.isDefeated && SR2Combat.canTakeTurns(c, all) }));
+  }
+
+  /** v0.99.5: whether anyone takes a turn in pass `pass` with these scores (the 'sr2' band can be empty: all surprised). */
+  #passHasTurns(pass: number): boolean {
+    const all = [...(this.combatants as any)];
+    const floor = passFloor(SR2Combat.initEntries(all), initiativeModeNow(), RULES.INITIATIVE_PASS_DECREMENT);
+    const s = this.getFlag(SYSTEM_ID, 'surprise') as { round: number; ids: string[] } | undefined;
+    const out = s && s.round === (this as any).round && pass < RULES.SURPRISE.losesPasses ? s.ids : [];
+    return all.some((c: any) => !c.isDefeated && (c.initiative ?? 0) > 0 && inPass(c.initiative, floor) && SR2Combat.canTakeTurns(c, all) && !out.includes(c.id));
   }
 
   /** v0.59.0: whether a combatant takes turns at all (score aside): the same test for the turn list and for "anyone left this pass". */
@@ -22486,17 +22508,27 @@ export class SR2Combat extends Combat {
 
     const before: Record<string, number | null> = {};
     for (const c of this.combatants as any) before[c.id] = c.initiative ?? null;
-    const updates = this.combatants.map((c: any) => ({
-      _id: c.id,
-      // v0.81.0 (D3-21): not rolled yet stays not rolled (the GM can still roll it this Combat Turn), as the undo does.
-      initiative: c.initiative === null || c.initiative === undefined ? null : c.initiative - RULES.INITIATIVE_PASS_DECREMENT,
-    }));
-    await this.updateEmbeddedDocuments('Combatant', updates);
-    const everyone = [...(this.combatants as any)];
-    const anyLeft = everyone.some((c: any) => !c.isDefeated && (c.initiative ?? 0) > 0 && SR2Combat.canTakeTurns(c, everyone));
+    // v0.99.5 (rules/initmode.ts): 'sr3' everyone drops 10; 'sr2' only the band that just acted. Not rolled yet stays
+    // not rolled (v0.81.0, D3-21: the GM can still roll it this Combat Turn), as the undo does.
+    const mode = initiativeModeNow();
+    const step = RULES.INITIATIVE_PASS_DECREMENT;
+    let to = this.pass;
+    let anyLeft = false;
+    // Under 'sr2' a band in which nobody may act (all of it surprised) is passed over; bounded.
+    for (let guard = 0; guard < 20; guard++) {
+      const everyone = [...(this.combatants as any)];
+      const next = passEndScores(SR2Combat.initEntries(everyone), mode, step);
+      await this.updateEmbeddedDocuments('Combatant', everyone.map((c: any) => ({ _id: c.id, initiative: next[String(c.id)] ?? null })));
+      to++;
+      const now = [...(this.combatants as any)];
+      anyLeft = now.some((c: any) => !c.isDefeated && (c.initiative ?? 0) > 0 && SR2Combat.canTakeTurns(c, now));
+      if (!anyLeft || mode !== 'sr2' || this.#passHasTurns(to)) break;
+    }
 
     if (anyLeft) {
-      await this.update({ turn: 0, [`flags.${SYSTEM_ID}.pass`]: this.pass + 1, [`flags.${SYSTEM_ID}.passBefore`]: { round: Number((this as any).round ?? 0), pass: this.pass, init: before } }, { direction: 1 } as any);
+      const kept: any = { round: Number((this as any).round ?? 0), pass: this.pass, init: before };
+      if (to !== this.pass + 1) kept.to = to;
+      await this.update({ turn: 0, [`flags.${SYSTEM_ID}.pass`]: to, [`flags.${SYSTEM_ID}.passBefore`]: kept }, { direction: 1 } as any);
       return this;
     }
     this.#endingPass = { round: Number((this as any).round ?? 0), pass: this.pass, init: before };
@@ -22585,10 +22617,11 @@ export class SR2Combat extends Combat {
     if ((this.turn ?? 0) > 0 && this.turns.length) return super.previousTurn();
     if (this.pass > 0) {
       // The scores as they were in the pass before (kept when it ended), else everyone's +10.
-      const kept = this.getFlag(SYSTEM_ID, 'passBefore') as { round: number; pass: number; init: Record<string, number | null> } | undefined;
-      const exact = kept && kept.round === Number((this as any).round ?? 0) && kept.pass === this.pass - 1 ? kept.init : null;
+      const kept = this.getFlag(SYSTEM_ID, 'passBefore') as { round: number; pass: number; to?: number; init: Record<string, number | null> } | undefined;
+      // v0.99.5: `to` is the pass it moved to when empty 'sr2' bands were passed over (else the next one).
+      const exact = kept && kept.round === Number((this as any).round ?? 0) && (kept.to ?? kept.pass + 1) === this.pass ? kept.init : null;
       await this.updateEmbeddedDocuments('Combatant', this.combatants.map((c: any) => ({ _id: c.id, initiative: exact && c.id in exact ? exact[c.id] : c.initiative === null || c.initiative === undefined ? null : c.initiative + RULES.INITIATIVE_PASS_DECREMENT })));
-      await this.update({ [`flags.${SYSTEM_ID}.pass`]: this.pass - 1 });
+      await this.update({ [`flags.${SYSTEM_ID}.pass`]: exact && kept ? kept.pass : this.pass - 1 });
       this.setupTurns();
       await this.update({ turn: Math.max(0, this.turns.length - 1) }, { direction: -1 } as any);
       return this;

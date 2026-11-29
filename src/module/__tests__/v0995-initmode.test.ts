@@ -1,0 +1,249 @@
+/**
+ * v0.99.5: the initiative mode, the Foundry glue side: SR2Combat's turn order under SR2 Combat Phases and SR3
+ * Initiative Passes on a stub combat, the GM's switch (setting, re-order from the current totals, chat note; refused
+ * for a player) and the tracker header strip. The pure order is rules/__tests__/initmode.test.ts's. These check OUR
+ * wiring, not that Foundry behaves as the stubs do.
+ */
+import { test, describe, before, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { setInitiativeMode, initiativeModeNow } from '../rules/initmode.ts';
+
+const g = globalThis as any;
+const chat: any[] = [];
+const warnings: string[] = [];
+let setWrites: Array<[string, string, unknown]> = [];
+let SR2Combat: any;
+let IM: typeof import('../applications/initmode.ts');
+
+function setPath(obj: any, path: string, value: unknown) {
+  const parts = path.split('.');
+  let o = obj;
+  for (const p of parts.slice(0, -1)) o = (o[p] ??= {});
+  o[parts[parts.length - 1] as string] = value;
+}
+
+/** A tiny DOM: elements with classes, children and the few properties the strip uses. */
+class FakeEl {
+  tagName: string; className = ''; children: FakeEl[] = []; parentElement: FakeEl | null = null; attrs: Record<string, string> = {};
+  title = ''; value = ''; selected = false; disabled = false; private _text = ''; listeners: Record<string, Array<(ev: any) => unknown>> = {};
+  constructor(tag: string) { this.tagName = tag.toUpperCase(); }
+  get textContent(): string { return this._text + this.children.map((c) => c.textContent).join(''); }
+  set textContent(v: string) { this._text = v; this.children = []; }
+  setAttribute(k: string, v: string) { this.attrs[k] = v; }
+  appendChild(c: FakeEl) { c.remove(); c.parentElement = this; this.children.push(c); return c; }
+  remove() { if (this.parentElement) { const p = this.parentElement; p.children = p.children.filter((x) => x !== this); this.parentElement = null; } }
+  addEventListener(t: string, f: (ev: any) => unknown) { (this.listeners[t] ??= []).push(f); }
+  get firstElementChild(): FakeEl | null { return this.children[0] ?? null; }
+  private all(): FakeEl[] { return this.children.flatMap((c) => [c, ...c.all()]); }
+  querySelector(sel: string): FakeEl | null {
+    const parts = sel.split(',').map((s) => s.trim());
+    return this.all().find((el) => parts.some((p) => (p.startsWith('.') ? el.className.split(/\s+/).includes(p.slice(1)) : el.tagName === p.toUpperCase()))) ?? null;
+  }
+}
+
+/** A stub combatant: score, name, an actor with Reaction and Quickness (the tie-breaks). */
+const cbt = (id: string, initiative: number | null, reaction = 5) => ({ id, name: id, initiative, isDefeated: false,
+  actor: { type: 'stub', uuid: `Actor.${id}`, system: { derived: { status: 'ok', reaction }, attributes: { quickness: { total: 4 }, intelligence: { total: 4 } } } } });
+
+before(async () => {
+  g.foundry = {
+    abstract: { TypeDataModel: class {} },
+    data: { fields: new Proxy({}, { get: () => class { constructor(..._a: any[]) {} } }) },
+    utils: { randomID: () => Math.random().toString(36).slice(2, 12), deepClone: (o: any) => JSON.parse(JSON.stringify(o)) },
+  };
+  g.Roll = class {};
+  g.ChatMessage = { create: async (d: any) => { chat.push(d); return d; }, getSpeaker: () => ({}) };
+  g.Hooks = { on: () => {}, once: () => {}, callAll: () => {} };
+  g.game = {
+    i18n: { localize: (k: string) => k }, user: { id: 'gm1', isGM: true }, users: Object.assign([{ id: 'gm1', isGM: true }], { activeGM: { id: 'gm1', isSelf: true } }),
+    settings: { get: () => undefined, register: () => {}, set: async (ns: string, k: string, v: unknown) => { setWrites.push([ns, k, v]); setInitiativeMode(v); } },
+    combats: { contents: [] }, messages: { contents: [] },
+  };
+  g.fromUuidSync = () => null;
+  g.ui = { notifications: { warn: (m: string) => { warnings.push(m); }, info: () => {}, error: () => {} }, combat: { render: () => {} } };
+  g.Actor = class {}; g.Item = class {}; g.Combatant = class {};
+  // Foundry's Combat as far as SR2Combat uses it: setupTurns sorts every combatant (SR2Combat filters), the turn index,
+  // a combatant getter, and updates that set the turns up again as Foundry does after a change.
+  g.Combat = class {
+    turns: any[] = []; turn: number | null = 0; combatants: any[] = []; flags: any = {}; round = 1; started = true; id = 'cmb1';
+    get combatant() { return this.turns[this.turn ?? -1]; }
+    setupTurns() { const t = [...this.combatants].sort((x, y) => (this as any)._sortCombatants(x, y)); this.turns = t; return t; }
+    getFlag(_s: string, k: string) { return this.flags[k]; }
+    async setFlag(_s: string, k: string, v: any) { this.flags[k] = v; }
+    async update(d: any) { for (const [k, v] of Object.entries(d)) { if (k.startsWith('flags.')) setPath(this.flags, k.split('.').slice(2).join('.'), v); else (this as any)[k] = v; } (this as any).setupTurns(); }
+    async updateEmbeddedDocuments(_t: string, ups: any[]) { for (const u of ups) { const c = this.combatants.find((x) => x.id === u._id); if (c) c.initiative = u.initiative; } (this as any).setupTurns(); }
+    async nextTurn() { this.turn = (this.turn ?? -1) + 1; return this; }
+  };
+  ({ SR2Combat } = await import('../documents/index.ts'));
+  IM = await import('../applications/initmode.ts');
+});
+
+beforeEach(() => { setInitiativeMode('sr2'); chat.length = 0; warnings.length = 0; setWrites = []; g.game.user = { id: 'gm1', isGM: true }; });
+
+function combatOf(list: any[]): any {
+  const c = new SR2Combat();
+  c.combatants = list;
+  c.setupTurns();
+  c.turn = 0;
+  g.game.combats = { contents: [c] };
+  g.game.combat = c;
+  return c;
+}
+
+/** Who acts, at what score, through `n` actions (Next Turn between them). */
+async function run(c: any, n: number): Promise<string[]> {
+  const out: string[] = [];
+  for (let i = 0; i < n; i++) {
+    out.push(`${c.combatant.id}${c.combatant.initiative}`);
+    if (i < n - 1) await c.nextTurn();
+  }
+  return out;
+}
+
+describe('v0.99.5 the tracker order follows the initiative mode', () => {
+  test('SR2 Combat Phases (the default): 27 and 12 act at 27, 17, 12, 7, 2', async () => {
+    assert.equal(initiativeModeNow(), 'sr2');
+    const c = combatOf([cbt('a', 27), cbt('b', 12)]);
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a']);                 // the top band: only 27 acts in phases 27–18
+    assert.deepEqual(await run(c, 5), ['a27', 'a17', 'b12', 'a7', 'b2']);
+    assert.equal(c.pass, 2);
+  });
+
+  test('SR3 Initiative Passes: the same totals act at 27, 12 | 17, 2 | 7', async () => {
+    setInitiativeMode('sr3');
+    const c = combatOf([cbt('a', 27), cbt('b', 12)]);
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a', 'b']);
+    assert.deepEqual(await run(c, 5), ['a27', 'b12', 'a17', 'b2', 'a7']);
+  });
+
+  test('ties go to Reaction in both modes', async () => {
+    for (const m of ['sr2', 'sr3']) {
+      setInitiativeMode(m);
+      const c = combatOf([cbt('slow', 14, 4), cbt('quick', 14, 6)]);
+      assert.deepEqual(await run(c, 4), ['quick14', 'slow14', 'quick4', 'slow4'], m);
+    }
+  });
+
+  test('SR2: a band where everyone is surprised is passed over; Previous Turn goes back to the scores before it', async () => {
+    const c = combatOf([cbt('a', 27), cbt('b', 12)]);
+    c.flags.surprise = { round: 1, ids: ['a'] };
+    c.setupTurns();
+    assert.deepEqual(c.turns.map((t: any) => t.id), []);                    // a loses the 27 (the top 10 phases)
+    c.turn = 0;
+    await c.nextTurn();
+    assert.deepEqual(c.combatants.map((x: any) => x.initiative), [17, 12]);
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a', 'b']);
+    // End that band (7, 2 left): a band with turns follows directly.
+    c.turn = 1; await c.nextTurn();
+    assert.deepEqual(c.combatants.map((x: any) => x.initiative), [7, 2]);
+    assert.equal(c.pass, 2);
+    // Back from pass 2 to pass 1 with the kept scores.
+    c.turn = 0;
+    await c.previousTurn();
+    assert.equal(c.pass, 1);
+    assert.deepEqual(c.combatants.map((x: any) => x.initiative), [17, 12]);
+  });
+
+  test('SR2: later empty bands are passed over in one step, and Previous Turn goes back over them', async () => {
+    const { RULES } = await import('../rules/index.ts');
+    const was = RULES.SURPRISE.losesPasses;
+    (RULES.SURPRISE as any).losesPasses = 2;
+    try {
+      const c = combatOf([cbt('a', 27), cbt('b', 4)]);
+      c.flags.surprise = { round: 1, ids: ['a'] };
+      c.setupTurns(); c.turn = 0;
+      assert.deepEqual(c.turns.map((t: any) => t.id), []);
+      await c.nextTurn();                                                    // 27–18 and 17–8: only a, surprised
+      assert.equal(c.pass, 2);
+      assert.deepEqual(c.combatants.map((x: any) => x.initiative), [7, 4]);
+      assert.deepEqual(c.turns.map((t: any) => t.id), ['a', 'b']);
+      assert.deepEqual(c.flags.passBefore, { round: 1, pass: 0, to: 2, init: { a: 27, b: 4 } });
+      await c.previousTurn();
+      assert.equal(c.pass, 0);
+      assert.deepEqual(c.combatants.map((x: any) => x.initiative), [27, 4]);
+    } finally { (RULES.SURPRISE as any).losesPasses = was; }
+  });
+});
+
+describe('v0.99.5 the GM switches the mode', () => {
+  test('mid-combat: the order is rebuilt from the current totals (no re-roll), the acting combatant keeps acting, a note goes to everyone', async () => {
+    const c = combatOf([cbt('a', 27), cbt('b', 12)]);
+    await c.nextTurn();                                                      // SR2 band 2: a at 17, b at 12
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a', 'b']);
+    c.turn = 1;                                                              // b is acting
+    await c.nextTurn();                                                      // a 7, b 2
+    assert.deepEqual(c.turns.map((t: any) => `${t.id}${t.initiative}`), ['a7', 'b2']);
+    assert.equal(await IM.switchInitiativeMode('sr3'), true);
+    assert.equal(setWrites.length, 1);
+    assert.deepEqual(setWrites[0]!.slice(1), ['initiativeMode', 'sr3']);
+    assert.equal(initiativeModeNow(), 'sr3');
+    assert.deepEqual(c.combatants.map((x: any) => x.initiative), [7, 2]);  // nothing re-rolled
+    assert.equal(c.combatant.id, 'a');
+    assert.equal(chat.length, 1);
+    assert.match(chat[0].content, /The GM switched initiative to SR3 Initiative Passes\./);
+    // Back to SR2 with b acting: b stays the acting one when it still acts in the band.
+    setWrites = [];
+    const d = combatOf([cbt('a', 15), cbt('b', 12)]);
+    d.turn = 1;
+    assert.equal(d.combatant.id, 'b');
+    assert.equal(await IM.switchInitiativeMode('sr2'), true);
+    assert.deepEqual(d.turns.map((t: any) => t.id), ['a', 'b']);            // 15 and 12 are both in the 15–6 band
+    assert.equal(d.combatant.id, 'b');
+    // Unchanged: nothing written, no note.
+    chat.length = 0;
+    assert.equal(await IM.switchInitiativeMode('sr2'), false);
+    assert.equal(chat.length, 0);
+  });
+
+  test('a player can\'t switch it', async () => {
+    g.game.user = { id: 'p1', isGM: false };
+    combatOf([cbt('a', 27), cbt('b', 12)]);
+    assert.equal(await IM.switchInitiativeMode('sr3'), false);
+    assert.deepEqual(setWrites, []);
+    assert.equal(initiativeModeNow(), 'sr2');
+    assert.equal(chat.length, 0);
+    assert.deepEqual(warnings, ['Only the GM can change how initiative is ordered.']);
+  });
+});
+
+describe('v0.99.5 the tracker header strip', () => {
+  const tracker = () => { const root = new FakeEl('section'); const head = new FakeEl('header'); head.className = 'combat-tracker-header'; root.appendChild(head); return { root, head }; };
+  before(() => { g.document = { createElement: (t: string) => new FakeEl(t) }; });
+
+  test('the GM gets a select with both modes, the current one selected; changing it switches', async () => {
+    const c = combatOf([cbt('a', 27), cbt('b', 12)]);
+    const { root, head } = tracker();
+    IM.decorateInitiativeMode(root);
+    const strip = head.querySelector('.sr2e-init-mode')!;
+    assert.ok(strip);
+    const sel = strip.querySelector('select')!;
+    assert.deepEqual(sel.children.map((o) => [o.value, o.textContent, o.selected]), [['sr2', 'SR2: Combat Phases', true], ['sr3', 'SR3: Initiative Passes', false]]);
+    assert.equal(strip.querySelector('.sr2e-init-pass'), null);             // SR2: no pass shown
+    // Built once per render (a second render replaces it).
+    IM.decorateInitiativeMode(root);
+    assert.equal(head.children.filter((x) => x.className.includes('sr2e-init-mode')).length, 1);
+    const again = head.querySelector('select')!;
+    again.value = 'sr3';
+    for (const f of again.listeners['change'] ?? []) await f({ stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(initiativeModeNow(), 'sr3');
+    assert.equal(c.turns.length, 2);
+  });
+
+  test('a player sees which mode is in use and, under SR3, the pass; no select', () => {
+    g.game.user = { id: 'p1', isGM: false };
+    setInitiativeMode('sr3');
+    const c = combatOf([cbt('a', 17), cbt('b', 2)]);
+    c.flags.pass = 1;
+    const { root, head } = tracker();
+    IM.decorateInitiativeMode(root);
+    const strip = head.querySelector('.sr2e-init-mode')!;
+    assert.equal(strip.querySelector('select'), null);
+    assert.equal(strip.querySelector('.sr2e-init-name')!.textContent, 'SR3: Initiative Passes');
+    assert.equal(strip.querySelector('.sr2e-init-pass')!.textContent, 'Pass 2');
+    setInitiativeMode('sr2');
+    IM.decorateInitiativeMode(root);
+    assert.equal(head.querySelector('.sr2e-init-name')!.textContent, 'SR2: Combat Phases');
+    assert.equal(head.querySelector('.sr2e-init-pass'), null);
+  });
+});
