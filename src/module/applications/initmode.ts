@@ -46,6 +46,8 @@ export async function switchInitiativeMode(next: unknown): Promise<boolean> {
   setInitiativeMode(mode);
   for (const c of ((game as any).combats?.contents ?? [])) {
     if (!c.started) continue;
+    // The band again under the new mode's floor (SR1's 7, SR2's 10), keeping who has acted in it.
+    try { await c.ensureBandRecord?.({ rebuild: true }); } catch (err) { console.warn('sr2e | band', err); }
     const turns: any[] = c.setupTurns?.() ?? c.turns ?? [];
     const id = acting.get(String(c.id));
     const i = id ? turns.findIndex((t: any) => t?.id === id) : -1;

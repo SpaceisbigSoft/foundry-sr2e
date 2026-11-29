@@ -325,7 +325,10 @@ describe('v0.99.4 review fixes', () => {
     await c.nextTurn();
     assert.equal(c.combatant.id, 'cc');
     c.combatants.push(cbt('late', 30)); c.setupTurns();                         // rolled late, above the top
-    c.turn = c.turns.findIndex((t: any) => t.id === 'cc');
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a', 'b', 'cc', 'late']);  // after those who have had their turn
+    assert.equal(c.combatant.id, 'cc');
+    await c.nextTurn();
+    assert.equal(c.combatant.id, 'late');
     await c.nextTurn();                                                         // the band ends
     const by = Object.fromEntries(c.combatants.map((x: any) => [x.id, x.initiative]));
     assert.deepEqual(by, { a: 17, b: 6, cc: 8, late: 20 });                     // b acts next at 6, not again at 16
@@ -414,5 +417,74 @@ describe('v0.99.4 review fixes', () => {
   test('9. the migration step\'s label is translated', async () => {
     const { readFileSync } = await import('node:fs');
     assert.match(readFileSync('src/module/migrations.ts', 'utf8'), /version: "0\.99\.4", get label\(\) \{ return tx\('SR2E\.Card\.Migrations\.initiative994Label'\); \}/);
+  });
+
+  test('re-review 1. a tie: after the first of two at 15 acts and drops, it doesn\'t come round again', async () => {
+    const c = combatOf([cbt('a', 15, 6), cbt('b', 15, 4)]);
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a', 'b']);
+    await c.nextTurn();                                                         // a done, b's turn
+    await c.updateEmbeddedDocuments('Combatant', [{ _id: 'a', initiative: 10 }]);  // a pays 5 out of turn
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a', 'b']);
+    assert.equal(c.combatant.id, 'b');
+    assert.deepEqual(c.flags.band.acted, ['a']);
+  });
+
+  test('re-review 2. a score paid down before its action moves down (the phases keep counting down)', async () => {
+    const c = combatOf([cbt('f', 18), cbt('d', 15), cbt('e', 12)]);
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['f', 'd', 'e']);
+    await c.updateEmbeddedDocuments('Combatant', [{ _id: 'd', initiative: 10 }]);  // d pays 5 while f acts
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['f', 'e', 'd']);
+    await c.nextTurn();
+    assert.equal(c.combatant.id, 'e');
+    await c.nextTurn();
+    assert.equal(c.combatant.id, 'd');
+    assert.equal(c.combatant.initiative, 10);
+  });
+
+  test('re-review 3. a band is recorded when initiative is rolled into a started combat (GM)', async () => {
+    const c = combatOf([cbt('a', null), cbt('b', null)]);
+    c.started = true;
+    (Object.getPrototypeOf(Object.getPrototypeOf(c)) as any).rollInitiative = async function (ids: string[]) { for (const x of this.combatants) if (ids.includes(x.id)) x.initiative = x.id === 'a' ? 22 : 9; this.setupTurns(); return this; };
+    await c.rollInitiative(['a', 'b']);
+    assert.deepEqual(c.flags.band.start, { a: 22 });
+    assert.equal(c.flags.band.floor, 12);
+    // A later roll before anyone has acted records the band again.
+    c.combatants.push(cbt('p', null));
+    (Object.getPrototypeOf(Object.getPrototypeOf(c)) as any).rollInitiative = async function () { this.combatants[2].initiative = 30; this.setupTurns(); return this; };
+    await c.rollInitiative(['p']);
+    assert.deepEqual(c.flags.band.start, { p: 30, a: 22 });
+    assert.equal(c.flags.band.floor, 20);
+  });
+
+  test('re-review 5. a surprised combatant who pays initiative before its first action is still surprised', async () => {
+    const c = combatOf([cbt('a', 27), cbt('s', 25)]);
+    c.flags.surprise = { round: 1, ids: ['s'] };
+    c.flags.firstPass = { round: 1, init: { a: 27, s: 25 } };
+    await c.updateEmbeddedDocuments('Combatant', [{ _id: 's', initiative: 13 }]);   // paid 12 before acting
+    assert.equal(c.actionIndexOf(c.combatants[1]), 0);
+    assert.deepEqual(c.surprisedNow(), ['s']);
+  });
+
+  test('re-review 6. switching SR2 → SR1 mid-band records the band under SR1\'s floor', async () => {
+    const c = combatOf([cbt('a', 20), cbt('b', 12)]);
+    await c.nextTurn();                                                         // a done; band recorded (floor 10)
+    assert.equal(c.flags.band.floor, 10);
+    assert.equal(await IM.switchInitiativeMode('sr1'), true);
+    assert.equal(c.flags.band.floor, 13);
+    assert.deepEqual(c.flags.band.acted, ['a']);
+  });
+
+  test('re-review 7/8. suppression ignores an unrolled actor; a forged full-defense next is not believed', async () => {
+    const { readFileSync } = await import('node:fs');
+    assert.match(readFileSync('src/module/applications/fire95.ts', 'utf8'), /raw === null \|\| raw === undefined \? NaN/);
+    const { SR2Actor } = await import('../documents/index.ts');
+    const c = combatOf([cbt('a', 27), cbt('b', 5)]);
+    const me = c.combatants[1];
+    const fake = (next: unknown) => ({ getFlag: (_s: string, k: string) => (k === 'fullDefense' ? { combatId: 'cmb1', round: 1, pass: 0, next } : undefined), myCombatant: () => me });
+    await c.nextTurn(); await c.nextTurn();                                     // band 3: a at 7
+    // Pass rule for a forged null or an out-of-range number: declared in pass 0, now pass 2: over.
+    assert.equal(SR2Actor.prototype.fullDefenseUp.call(fake(null)), false);
+    assert.equal(SR2Actor.prototype.fullDefenseUp.call(fake(-99)), false);
+    assert.equal(SR2Actor.prototype.fullDefenseUp.call(fake(5)), true);
   });
 });

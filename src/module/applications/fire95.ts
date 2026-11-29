@@ -33,7 +33,8 @@ function spotNow(): R95.CombatSpot | null {
   const spot: R95.CombatSpot = { combatId: String(c.id), round: Number(c.round ?? 0) || 0, pass: Number(c.pass ?? 0) || 0, turn: Number(c.turn ?? 0) || 0 };
   // v0.99.4: under SR2 Combat Phases / SR1 the phase numbers count (rules/fire95.ts phasesSince).
   if (initiativeModeNow() !== 'sr3') {
-    const phase = Number(c.combatant?.initiative);
+    const raw = c.combatant?.initiative;
+    const phase = raw === null || raw === undefined ? NaN : Number(raw);
     if (Number.isFinite(phase)) {
       const tops = [...(c.combatants ?? [])].map((x: any) => Number(c.firstPassScore?.(x) ?? x.initiative)).filter((n) => Number.isFinite(n));
       Object.assign(spot, { phase, top: tops.length ? Math.max(...tops) : phase });

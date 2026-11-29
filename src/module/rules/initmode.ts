@@ -53,7 +53,9 @@ export function sr1Actions(rolled: number | null | undefined): number {
 }
 
 /** SR1: which of the combatant's actions the score now is (0 = the first), from the rolled score. */
-export function sr1ActionIndex(e: Pick<InitEntry, 'initiative' | 'firstPass'>): number {
+export function sr1ActionIndex(e: Pick<InitEntry, 'initiative' | 'firstPass' | 'taken'>): number {
+  // The actions taken, where they are kept (a score paid down before an action doesn't count as one).
+  if (typeof e.taken === 'number' && Number.isFinite(e.taken)) return Math.max(0, Math.floor(e.taken));
   const s = score(e as InitEntry), f = e.firstPass ?? s;
   if (s === null || f === null || f === undefined) return 0;
   return Math.max(0, Math.floor((Number(f) - s) / SR1_STEP));
@@ -69,7 +71,11 @@ export function initiativeModeNow(): InitiativeMode { return modeNow; }
  * `ties`: the system's tie values (SR2). SR3's: `firstPass` (the score in the first Initiative Pass), `reaction`
  * (adjusted), `naturalReaction` (unaugmented), `roll` (the die roll that settles the rest).
  */
-export interface InitEntry { id: string; initiative: number | null; eligible?: boolean; ties?: number[]; firstPass?: number | null; reaction?: number; naturalReaction?: number; roll?: number }
+export interface InitEntry {
+  id: string; initiative: number | null; eligible?: boolean; ties?: number[]; firstPass?: number | null; reaction?: number; naturalReaction?: number; roll?: number;
+  /** v0.99.4: the actions this combatant has had (or lost) this Combat Turn, when known: counts before any score drop. */
+  taken?: number;
+}
 
 const n0 = (v: unknown): number => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 
@@ -188,9 +194,10 @@ export function phaseNow(actingScore: number | null | undefined): number | null 
  * Which of a combatant's actions this Combat Turn the score now is (0 = the first), from the rolled score
  * (`firstPass`): 'sr1' every 7 points, 'sr2' every `step`; 'sr3' none (the pass says it). 0 when unknown.
  */
-export function actionIndex(e: Pick<InitEntry, 'initiative' | 'firstPass'>, mode: InitiativeMode, step = 10): number {
+export function actionIndex(e: Pick<InitEntry, 'initiative' | 'firstPass' | 'taken'>, mode: InitiativeMode, step = 10): number {
   if (mode === 'sr1') return sr1ActionIndex(e);
   if (mode === 'sr3') return 0;
+  if (typeof e.taken === 'number' && Number.isFinite(e.taken)) return Math.max(0, Math.floor(e.taken));
   const sc = score(e as InitEntry), f = e.firstPass ?? sc;
   if (sc === null || f === null || f === undefined) return 0;
   return Math.max(0, Math.floor((Number(f) - sc) / modeStep(mode, step)));
@@ -200,7 +207,7 @@ export function actionIndex(e: Pick<InitEntry, 'initiative' | 'firstPass'>, mode
  * 'sr1'/'sr2': the phase of a combatant's next action. `taken`: the action at the score now has been taken (or is
  * being taken). Null: no action left this Combat Turn (SR1's cap, or nothing above 0).
  */
-export function nextActionPhase(e: Pick<InitEntry, 'initiative' | 'firstPass'>, mode: InitiativeMode, taken: boolean, step = 10): number | null {
+export function nextActionPhase(e: Pick<InitEntry, 'initiative' | 'firstPass' | 'taken'>, mode: InitiativeMode, taken: boolean, step = 10): number | null {
   const sc = score(e as InitEntry);
   if (sc === null) return null;
   if (!taken) return sc > 0 ? sc : null;
