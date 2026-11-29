@@ -305,7 +305,10 @@ describe("initiative and passes", () => {
     assert.equal(ran, 0);
   });
 
-  test("v0.59.0: Previous Turn at the start of a pass goes back to the pass before; Previous Round restores the last pass", async () => {
+  test("v0.59.0: Previous Turn at the start of a pass goes back to the pass before; Previous Round restores the last pass", async (t) => {
+    // v0.99.4: SR3 Initiative Passes (the fallback gives everyone 10 back); SR2's is v0994-initmode.test.ts's.
+    const { setInitiativeMode } = await import("../rules/initmode.ts");
+    setInitiativeMode("sr3"); t.after(() => { setInitiativeMode("sr2"); });
     g.game.user = { isGM: true, id: "gm1" };
     const combat = new SR2Combat();
     (combat as any).round = 2; combat.flags.pass = 1;

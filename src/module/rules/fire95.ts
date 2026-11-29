@@ -207,7 +207,11 @@ export function fofArea(rounds: number, metres: number): { rounds: number; metre
 }
 
 /** Where a combat stood: its id, Combat Turn (round), initiative pass and turn (the acting combatant's index). */
-export interface CombatSpot { combatId: string; round: number; pass: number; turn: number }
+export interface CombatSpot {
+  combatId: string; round: number; pass: number; turn: number;
+  /** v0.99.4: under SR2 Combat Phases / SR1, the Combat Phase (the acting score) and the Combat Turn's top score. */
+  phase?: number | null; top?: number | null;
+}
 
 /**
  * Combat Phases (combatant turns) from `start` to `now`, `turnsPerPass` turns a pass. A Combat Turn that has ended
@@ -216,6 +220,16 @@ export interface CombatSpot { combatId: string; round: number; pass: number; tur
  */
 export function phasesSince(start: CombatSpot | null | undefined, now: CombatSpot | null | undefined, turnsPerPass: number): number | null {
   if (!start || !now || !start.combatId || start.combatId !== now.combatId) return null;
+  // v0.99.4: under a phase countdown (SR2, SR1) the phases are counted from the phase numbers themselves: the rest of
+  // the start's Combat Turn (down to phase 1), every whole turn between (at least 10 phases each, a lower bound), and
+  // this turn's phases from its top down to now.
+  if (typeof start.phase === 'number' && typeof now.phase === 'number' && Number.isFinite(start.phase) && Number.isFinite(now.phase)) {
+    const r0 = int(start.round, 0, 1e6), r = int(now.round, 0, 1e6);
+    if (r < r0) return 0;
+    if (r === r0) return Math.max(0, Math.floor(start.phase) - Math.floor(now.phase));
+    const top = typeof now.top === 'number' && Number.isFinite(now.top) ? Math.floor(now.top) : Math.floor(now.phase);
+    return Math.max(0, Math.floor(start.phase)) + (r - r0 - 1) * 10 + Math.max(0, top - Math.floor(now.phase));
+  }
   const k = Math.max(1, int(turnsPerPass, 1, 999));
   const r0 = int(start.round, 0, 1e6), p0 = int(start.pass, 0, 99), t0 = int(start.turn, 0, 999);
   const r = int(now.round, 0, 1e6), p = int(now.pass, 0, 99), t = int(now.turn, 0, 999);

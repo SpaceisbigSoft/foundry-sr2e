@@ -107,7 +107,7 @@ const MIGRATIONS: Migration[] = [
   // v0.99.4 (the owner's choice, 29 Nov 2026): initiative follows the SR2 book's Combat Phases by default (rules/initmode.ts);
   // a world from before this version ran it the SR3 way, so its GMs get one card saying how to keep that. No data changes;
   // a new world (nothing stored yet) gets no card.
-  { version: "0.99.4", label: "v0.99.4 initiative order (a notice; no data changes)", run: async (ctx) => {
+  { version: "0.99.4", get label() { return tx('SR2E.Card.Migrations.initiative994Label'); }, run: async (ctx) => {
     await notifyInitiative994(ctx?.stored ?? "");
   } },
 ];

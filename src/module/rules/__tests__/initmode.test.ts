@@ -151,3 +151,29 @@ describe('v0.99.4 SR1 (SR1 Core pp. 62–63): an action every 7 points, at most 
     assert.equal(passFloor([{ id: 'a', initiative: 23 }], 'sr1'), 16);
   });
 });
+
+describe('v0.99.4 review: band members, next actions, full defense', () => {
+  test('passEndScores with the band\'s members: a dropped score still drops; one never in it does not', async () => {
+    const { passEndScores: pe } = await import('../initmode.ts');
+    const e = [{ id: 'a', initiative: 27 }, { id: 'b', initiative: 16 }, { id: 'c', initiative: 18 }];
+    assert.deepEqual(pe(e, 'sr2', 10, new Set(['a', 'b', 'c'])), { a: 17, b: 6, c: 8 });
+    assert.deepEqual(pe(e, 'sr2', 10), { a: 17, b: 16, c: 8 });                // by the scores: b would act again
+    assert.deepEqual(pe([{ id: 'n', initiative: 30 }, { id: 'a', initiative: 17 }], 'sr2', 10, new Set(['a'])), { n: 30, a: 7 });
+  });
+
+  test('nextActionPhase and fullDefenseHolds', async () => {
+    const { nextActionPhase, fullDefenseHolds, actionIndex } = await import('../initmode.ts');
+    assert.equal(nextActionPhase({ initiative: 5 }, 'sr2', false), 5);
+    assert.equal(nextActionPhase({ initiative: 17 }, 'sr2', true), 7);
+    assert.equal(nextActionPhase({ initiative: 7 }, 'sr2', true), null);
+    assert.equal(nextActionPhase({ initiative: 10, firstPass: 10 }, 'sr1', true), null);   // SR1: one action only
+    assert.equal(nextActionPhase({ initiative: 16, firstPass: 23 }, 'sr1', true), 9);
+    assert.equal(actionIndex({ initiative: 7, firstPass: 27 }, 'sr2'), 2);
+    assert.equal(actionIndex({ initiative: 9, firstPass: 23 }, 'sr1'), 2);
+    assert.equal(fullDefenseHolds({ next: 5, phase: 7, reached: false }), true);
+    assert.equal(fullDefenseHolds({ next: 5, phase: 5, reached: false }), true);
+    assert.equal(fullDefenseHolds({ next: 5, phase: 5, reached: true }), false);
+    assert.equal(fullDefenseHolds({ next: 5, phase: 3, reached: false }), false);
+    assert.equal(fullDefenseHolds({ next: null, phase: 3, reached: false }), true);
+  });
+});

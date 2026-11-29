@@ -131,15 +131,18 @@ export function inPass(initiative: number | null | undefined, floor: number): bo
  * as they are; 'sr1' those in the band − 7, and after their last action (sr1Actions of the rolled score, `firstPass`)
  * 0 or below. Not rolled stays not rolled.
  */
-export function passEndScores(entries: readonly InitEntry[], mode: InitiativeMode, step = 10): Record<string, number | null> {
+export function passEndScores(entries: readonly InitEntry[], mode: InitiativeMode, step = 10, members?: ReadonlySet<string>): Record<string, number | null> {
   const floor = passFloor(entries, mode, step);
+  // `members` (sr1/sr2): who was in the band (recorded at its start, or had a turn in it), so a score that dropped
+  // after acting (an initiative cost, a wound) or a late roll above the top doesn't move anyone in or out of it.
+  const inBand = (e: InitEntry, s: number) => (members ? members.has(e.id) : s > floor);
   const d = modeStep(mode, step);
   const out: Record<string, number | null> = {};
   for (const e of entries) {
     const s = score(e);
     if (s === null) { out[e.id] = null; continue; }
     if (mode === 'sr3') { out[e.id] = s - d; continue; }
-    if (s <= floor) { out[e.id] = s; continue; }
+    if (!inBand(e, s)) { out[e.id] = s; continue; }
     if (mode === 'sr1') {
       const more = sr1ActionIndex(e) + 1 < sr1Actions(e.firstPass ?? s);
       out[e.id] = more ? s - d : Math.min(0, s - d);
@@ -179,4 +182,39 @@ export function initiativeOrder(entries: readonly InitEntry[], mode: InitiativeM
 export function phaseNow(actingScore: number | null | undefined): number | null {
   const s = Number(actingScore);
   return actingScore === null || actingScore === undefined || !Number.isFinite(s) ? null : s;
+}
+
+/**
+ * Which of a combatant's actions this Combat Turn the score now is (0 = the first), from the rolled score
+ * (`firstPass`): 'sr1' every 7 points, 'sr2' every `step`; 'sr3' none (the pass says it). 0 when unknown.
+ */
+export function actionIndex(e: Pick<InitEntry, 'initiative' | 'firstPass'>, mode: InitiativeMode, step = 10): number {
+  if (mode === 'sr1') return sr1ActionIndex(e);
+  if (mode === 'sr3') return 0;
+  const sc = score(e as InitEntry), f = e.firstPass ?? sc;
+  if (sc === null || f === null || f === undefined) return 0;
+  return Math.max(0, Math.floor((Number(f) - sc) / modeStep(mode, step)));
+}
+
+/**
+ * 'sr1'/'sr2': the phase of a combatant's next action. `taken`: the action at the score now has been taken (or is
+ * being taken). Null: no action left this Combat Turn (SR1's cap, or nothing above 0).
+ */
+export function nextActionPhase(e: Pick<InitEntry, 'initiative' | 'firstPass'>, mode: InitiativeMode, taken: boolean, step = 10): number | null {
+  const sc = score(e as InitEntry);
+  if (sc === null) return null;
+  if (!taken) return sc > 0 ? sc : null;
+  const d = modeStep(mode, step);
+  if (mode === 'sr1' && sr1ActionIndex(e) + 1 >= sr1Actions(e.firstPass ?? sc)) return null;
+  return sc - d > 0 ? sc - d : null;
+}
+
+/**
+ * 'sr1'/'sr2' full defense (it lasts until the defender's next action): still up while the Combat Phase now is above
+ * that action's phase, or at it until the defender's own turn there is reached. `next` null: up until the Combat Turn ends.
+ */
+export function fullDefenseHolds(o: { next: number | null; phase: number | null; reached: boolean }): boolean {
+  if (o.next === null || o.phase === null) return true;
+  if (o.phase > o.next) return true;
+  return o.phase === o.next && !o.reached;
 }

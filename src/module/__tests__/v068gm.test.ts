@@ -3,7 +3,8 @@
  * mook stat cards in the GM panel's template, every panel action registered, the NPC row's stat line, and
  * the combat tracker's banner, acting row, delayed group and full-defense badges (on a tiny fake DOM).
  */
-import { test, describe, before } from 'node:test';
+import { test, describe, before, after } from 'node:test';
+import { setInitiativeMode } from '../rules/initmode.ts';
 import assert from 'node:assert/strict';
 
 import { join } from 'node:path';
@@ -173,6 +174,9 @@ describe('GM panel: party cards and mook stat cards', () => {
 // ---------------------------------------------------------------- The combat tracker
 
 describe('combat tracker: banner, acting row, delayed group, full defense', () => {
+  // v0.99.4: the pass banner of SR3 Initiative Passes (under SR2/SR1 it names the phase: v0994-initmode.test.ts).
+  before(() => { setInitiativeMode('sr3'); });
+  after(() => { setInitiativeMode('sr2'); });
   function setup() {
     const actors: Record<string, any> = {
       a: { name: 'Rook', isOwner: false },

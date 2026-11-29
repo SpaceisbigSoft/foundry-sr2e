@@ -2175,7 +2175,8 @@
       "partyViewMonitor": "Condition monitor",
       "partyViewHint": "Your own characters in full; the others by name, with how hurt they look.",
       "partyViewHintNoWounds": "Your own characters in full; the others by name.",
-      "combatTurnPhase": ": Combat Turn {round}, phase {phase}"
+      "combatTurnPhase": ": Combat Turn {round}, phase {phase}",
+      "combatTurnOnly": ": Combat Turn {round}"
     },
     "Settings": {
       "rulesSource": {
@@ -8400,7 +8401,8 @@
         "moveDone": "Every document's flags and file paths were copied to the new id, and {settings} settings came across. Reload the world now (F5) so every setting takes effect. Documents changed:",
         "moveFailed": "The move stopped: {error}. Nothing was deleted; it runs again at the next load. If the world looks wrong, restore your backup.",
         "initiative994Title": "SR2e v0.99.4: initiative order",
-        "initiative994Body": "Initiative now follows the SR2 book: Combat Phases count down and a character acts again every 10 phases (Core pp. 79–80). Before this version SR2e ran it the SR3 way (Initiative Passes: everyone acts once before anyone acts twice). To keep that, choose “{sr3}” in the combat tracker's header."
+        "initiative994Body": "Initiative now follows the SR2 book: Combat Phases count down and a character acts again every 10 phases (Core pp. 79–80). Before this version SR2e ran it the SR3 way (Initiative Passes: everyone acts once before anyone acts twice). To go back to that, choose “{sr3}” in the combat tracker's header: it orders turns as before; ties now follow SR3's rules.",
+        "initiative994Label": "v0.99.4 initiative order (a notice; no data changes)"
       },
       "Arcana": {
         "sustainingSpells": {
@@ -17680,7 +17682,8 @@
         "delaying": "Delaying: {dl}",
         "combatTurnPass": "Combat Turn {round} · Pass {pass}",
         "acting": "Acting: {acting}",
-        "combatTurnPhase": "Combat Turn {round} · Phase {phase}"
+        "combatTurnPhase": "Combat Turn {round} · Phase {phase}",
+        "combatTurnOnly": "Combat Turn {round}"
       },
       "Gridwork": {
         "theDecker": "The decker",

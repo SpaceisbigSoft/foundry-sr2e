@@ -161,7 +161,7 @@
   {{#if tab.combat}}
   <section>
     {{#if combatInfo}}
-    <h2 data-heading="Combat">{{sr2eT "SR2E.UI.combat"}}{{#if combatInfo.started}}{{#if combatInfo.phase}}{{sr2eT "SR2E.UI.combatTurnPhase" round=combatInfo.round phase=combatInfo.phase}}{{else}}{{sr2eT "SR2E.UI.combatTurnPass" round=combatInfo.round pass=combatInfo.pass}}{{/if}}{{else}} {{sr2eT "SR2E.UI.notStarted"}}{{/if}} <a data-action="toggleMookCards" class="sr2e-mook-toggle" title="{{#if mookCards}}{{sr2eT "SR2E.UI.showNpcsAsPlainRows"}}{{else}}{{sr2eT "SR2E.UI.showNpcsAsCompactStatCards"}}{{/if}}"><i class="fa-solid {{#if mookCards}}fa-list{{else}}fa-id-card{{/if}}"></i></a></h2>
+    <h2 data-heading="Combat">{{sr2eT "SR2E.UI.combat"}}{{#if combatInfo.started}}{{#if combatInfo.phase}}{{sr2eT "SR2E.UI.combatTurnPhase" round=combatInfo.round phase=combatInfo.phase}}{{else if combatInfo.noPass}}{{sr2eT "SR2E.UI.combatTurnOnly" round=combatInfo.round}}{{else}}{{sr2eT "SR2E.UI.combatTurnPass" round=combatInfo.round pass=combatInfo.pass}}{{/if}}{{else}} {{sr2eT "SR2E.UI.notStarted"}}{{/if}} <a data-action="toggleMookCards" class="sr2e-mook-toggle" title="{{#if mookCards}}{{sr2eT "SR2E.UI.showNpcsAsPlainRows"}}{{else}}{{sr2eT "SR2E.UI.showNpcsAsCompactStatCards"}}{{/if}}"><i class="fa-solid {{#if mookCards}}fa-list{{else}}fa-id-card{{/if}}"></i></a></h2>
     <p class="hint">{{#if combatInfo.current}}{{sr2eT "SR2E.UI.acting"}} <strong>{{combatInfo.current}}</strong> · {{/if}}{{sr2eT "SR2E.UI.inTheTurnOrder" count=combatInfo.count}}{{#if combatInfo.scene}} · {{combatInfo.scene}}{{/if}}</p>
     <div class="sr2e-row">
       {{#unless combatInfo.started}}<button type="button" data-action="combatStart"><i class="fa-solid fa-play"></i> {{sr2eT "SR2E.UI.start"}}</button>{{/unless}}

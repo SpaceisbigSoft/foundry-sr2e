@@ -470,6 +470,7 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
         started: Boolean(combat.started), round: combat.round ?? 0, pass: Number(combat.pass ?? combat.flags?.[SYSTEM_ID]?.pass ?? 0) + 1,
         // v0.99.4: under SR2 Combat Phases (and SR1) the heading names the phase instead of the pass.
         phase: initiativeModeNow() !== 'sr3' && combat.started ? actingPhase(combat) : null,
+        noPass: initiativeModeNow() !== 'sr3',
         current: combat.combatant?.name ?? '', count: turns.length, scene: combat.scene?.name ?? '',
       } : null,
       combatRows,

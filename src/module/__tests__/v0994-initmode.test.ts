@@ -312,3 +312,107 @@ describe('v0.99.4 the one-time initiative notice for existing worlds', () => {
     assert.match(readFileSync('src/module/migrations.ts', 'utf8'), /await m\.run\(\{ stored \}\);/);
   });
 });
+
+describe('v0.99.4 review fixes', () => {
+  test('1. band members are fixed when the band begins: a score that drops after acting, a late roll above the top', async () => {
+    const c = combatOf([cbt('a', 27), cbt('b', 20), cbt('cc', 18)]);
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a', 'b', 'cc']);        // phases 27–18
+    await c.nextTurn();                                                         // a done; the band is recorded
+    assert.deepEqual(Object.keys(c.flags.band.start).sort(), ['a', 'b', 'cc']);
+    assert.equal(c.combatant.id, 'b');
+    await c.updateEmbeddedDocuments('Combatant', [{ _id: 'b', initiative: 16 }]);  // b pays 4 for something on its turn
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a', 'b', 'cc']);        // still in the band, in its place
+    await c.nextTurn();
+    assert.equal(c.combatant.id, 'cc');
+    c.combatants.push(cbt('late', 30)); c.setupTurns();                         // rolled late, above the top
+    c.turn = c.turns.findIndex((t: any) => t.id === 'cc');
+    await c.nextTurn();                                                         // the band ends
+    const by = Object.fromEntries(c.combatants.map((x: any) => [x.id, x.initiative]));
+    assert.deepEqual(by, { a: 17, b: 6, cc: 8, late: 20 });                     // b acts next at 6, not again at 16
+  });
+
+  test('2. surprise is each combatant\'s first action: a surprised 12 under a 27 loses its 12; the surprise turn is the first action', async () => {
+    const c = combatOf([cbt('a', 27), cbt('s', 12)]);
+    c.flags.surprise = { round: 1, ids: ['s'] };
+    c.setupTurns(); c.turn = 0;
+    await c.nextTurn();                                                         // band 27–18: a
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['a']);                    // 17–8: s at 12 is surprised (its first action)
+    assert.deepEqual(c.surprisedNow(), ['s']);
+    await c.nextTurn();
+    assert.deepEqual(c.combatants.map((x: any) => x.initiative), [7, 2]);     // s lost the 12
+    assert.deepEqual(c.surprisedNow(), []);                                    // its second action is its own
+    assert.equal(c.actionIndexOf(c.combatants[1]), 1);
+    // A first band nobody may act in is passed over at once (after the Surprise test, at a new Combat Turn).
+    const d = combatOf([cbt('x', 27), cbt('y', 12)]);
+    d.flags.surprise = { round: 1, ids: ['x'] };
+    d.setupTurns();
+    await d.skipEmptyBands();
+    assert.equal(d.pass, 1);
+    assert.deepEqual(d.turns.map((t: any) => t.id), ['x', 'y']);
+  });
+
+  test('3. full defense under SR2 lasts until the defender\'s own next action, not the next band', async () => {
+    const { SR2Actor } = await import('../documents/index.ts');
+    const c = combatOf([cbt('a', 27), cbt('b', 5)]);
+    const me = c.combatants[1];
+    const fake = { getFlag: (_s: string, k: string) => (k === 'fullDefense' ? { combatId: 'cmb1', round: 1, pass: 0, next: 5 } : undefined), myCombatant: () => me };
+    const up = () => SR2Actor.prototype.fullDefenseUp.call(fake);
+    assert.equal(up(), true);                                                   // band 0, a at 27
+    await c.nextTurn();                                                         // band 1: a at 17
+    assert.equal(c.pass, 1);
+    assert.equal(up(), true);                                                   // (the pass rule would have ended it here)
+    await c.nextTurn();                                                         // band 2: a at 7, then b at 5
+    assert.equal(c.combatant.id, 'a');
+    assert.equal(up(), true);
+    await c.nextTurn();
+    assert.equal(c.combatant.id, 'b');
+    assert.equal(up(), false);                                                  // b's own action: over
+  });
+
+  test('4. Previous Turn without kept scores gives the step back only to the band under SR2', async () => {
+    const c = combatOf([cbt('a', 17), cbt('b', 2)]);
+    c.flags.pass = 1; c.setupTurns(); c.turn = 0;
+    await c.previousTurn();
+    assert.deepEqual(c.combatants.map((x: any) => x.initiative), [27, 2]);    // b (not in the band) stays
+  });
+
+  test('5. SR1: a late roller\'s first-pass score is kept at any band\'s end (it keeps its actions)', async () => {
+    setInitiativeMode('sr1');
+    const c = combatOf([cbt('a', 30), cbt('late', 23)]);
+    c.flags.pass = 1;                                                           // rolled after the first band
+    c.flags.firstPass = { round: 1, init: { a: 30 } };
+    c.combatants[0].initiative = 23; c.setupTurns(); c.turn = c.turns.length - 1;
+    await c.nextTurn();
+    assert.equal(c.flags.firstPass.init.late, 23);
+    assert.equal(c.firstPassScore(c.combatants[1]), 23);
+    assert.deepEqual(c.combatants.map((x: any) => x.initiative), [16, 16]);   // late: 23 → 16, three more to come
+  });
+
+  test('6. under SR2/SR1 no "Pass N" when nobody is acting', async () => {
+    const { passBanner } = await import('../rules/gmdash.ts');
+    assert.equal(passBanner({ started: true, round: 2, pass: 3, phase: null, noPass: true })!.title, 'Combat Turn 2');
+    assert.equal(passBanner({ started: true, round: 2, pass: 3, phase: 17, noPass: true })!.title, 'Combat Turn 2 · Phase 17');
+    assert.equal(passBanner({ started: true, round: 2, pass: 3 })!.title, 'Combat Turn 2 · Pass 3');
+  });
+
+  test('7. the GM notice says SR3 orders turns as before, with SR3 ties', async () => {
+    const mig = await import('../migrations.ts');
+    assert.match(mig.initiativeNotice994Html('0.98.0'), /it orders turns as before; ties now follow SR3(&#39;|')s rules\./);
+  });
+
+  test('8. suppression under SR2 counts phase numbers (10 phases), not turns', async () => {
+    const R95 = await import('../rules/fire95.ts');
+    const at = { combatId: 'c', round: 1, pass: 0, turn: 0, phase: 18 };
+    assert.equal(R95.phasesSince(at, { combatId: 'c', round: 1, pass: 1, turn: 1, phase: 9, top: 27 }, 3), 9);
+    assert.equal(R95.fofActive(at, { combatId: 'c', round: 1, pass: 1, turn: 1, phase: 9 }, 3), true);
+    assert.equal(R95.fofActive(at, { combatId: 'c', round: 1, pass: 1, turn: 2, phase: 8 }, 3), false);
+    assert.equal(R95.phasesSince({ ...at, phase: 4 }, { combatId: 'c', round: 2, pass: 0, turn: 0, phase: 20, top: 25 }, 3), 4 + 5);
+    // Without phases (SR3): the turn count, as before.
+    assert.equal(R95.phasesSince({ combatId: 'c', round: 1, pass: 0, turn: 1 }, { combatId: 'c', round: 1, pass: 0, turn: 3 }, 4), 2);
+  });
+
+  test('9. the migration step\'s label is translated', async () => {
+    const { readFileSync } = await import('node:fs');
+    assert.match(readFileSync('src/module/migrations.ts', 'utf8'), /version: "0\.99\.4", get label\(\) \{ return tx\('SR2E\.Card\.Migrations\.initiative994Label'\); \}/);
+  });
+});

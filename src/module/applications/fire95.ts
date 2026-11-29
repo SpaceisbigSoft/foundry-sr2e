@@ -7,6 +7,7 @@
  * player's client for their own attack), so every number is bounded, and a card not posted by a GM is confirmed by
  * the GM first (`gmMay`, refused when the author doesn't own the shooter). The rolls run under the GM lock.
  */
+import { initiativeModeNow } from '../rules/initmode.ts';
 import { RULES } from '../rules/config.ts';
 import { successTest } from '../rules/dice.ts';
 import { attackBaseTargetNumber, rangeBandForDistance } from '../rules/combat.ts';
@@ -29,7 +30,16 @@ declare const game: any, canvas: any, ui: any, ChatMessage: any, Roll: any, foun
 function spotNow(): R95.CombatSpot | null {
   const c: any = game.combat;
   if (!c?.started || !c.id) return null;
-  return { combatId: String(c.id), round: Number(c.round ?? 0) || 0, pass: Number(c.pass ?? 0) || 0, turn: Number(c.turn ?? 0) || 0 };
+  const spot: R95.CombatSpot = { combatId: String(c.id), round: Number(c.round ?? 0) || 0, pass: Number(c.pass ?? 0) || 0, turn: Number(c.turn ?? 0) || 0 };
+  // v0.99.4: under SR2 Combat Phases / SR1 the phase numbers count (rules/fire95.ts phasesSince).
+  if (initiativeModeNow() !== 'sr3') {
+    const phase = Number(c.combatant?.initiative);
+    if (Number.isFinite(phase)) {
+      const tops = [...(c.combatants ?? [])].map((x: any) => Number(c.firstPassScore?.(x) ?? x.initiative)).filter((n) => Number.isFinite(n));
+      Object.assign(spot, { phase, top: tops.length ? Math.max(...tops) : phase });
+    }
+  }
+  return spot;
 }
 const turnsPerPass = (): number => Math.max(1, Number(game.combat?.turns?.length ?? game.combat?.combatants?.length ?? 1) || 1);
 const gmIds = (): string[] => [...(game.users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
@@ -328,7 +338,8 @@ export async function onSuppress95(message: any, button: HTMLButtonElement): Pro
   const f = message.getFlag(SYSTEM_ID, 'suppress95') as any;
   if (!f || typeof f !== 'object') return;
   // The book's 10 Combat Phases (a lower bound, rules/fire95.ts phasesSince), in the combat it was laid in.
-  const at = f.at && typeof f.at === 'object' ? { combatId: String(f.at.combatId ?? '').slice(0, 60), round: safeInt(f.at.round, 0, 1e6, 0), pass: safeInt(f.at.pass, 0, 99, 0), turn: safeInt(f.at.turn, 0, 999, 0) } : null;
+  const at: R95.CombatSpot | null = f.at && typeof f.at === 'object' ? { combatId: String(f.at.combatId ?? '').slice(0, 60), round: safeInt(f.at.round, 0, 1e6, 0), pass: safeInt(f.at.pass, 0, 99, 0), turn: safeInt(f.at.turn, 0, 999, 0),
+    ...(typeof f.at.phase === 'number' ? { phase: safeInt(f.at.phase, -99, 999, 0) } : {}) } : null;
   if (!R95.fofActive(at, spotNow(), turnsPerPass())) return ui.notifications?.warn?.(tx('SR2E.Fire95.fofOver'));
   const tokens = [...(game.user?.targets ?? [])].filter((t: any) => t?.actor?.uuid).slice(0, 10);
   if (!tokens.length) return ui.notifications?.warn?.(tx('SR2E.Fire95.fofTargetFirst'));
