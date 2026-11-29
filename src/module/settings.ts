@@ -1649,7 +1649,7 @@ export function registerSettings(): void {
     onChange: (v: boolean) => { setManualTable(v); refreshAfterRulesChange({ houseWindow: true }); },
   });
   setManualTable(game.settings.get(SYSTEM.id, "manualTable"));
-  // v0.99.5 (the owner's request, 29 Nov 2026): how a Combat Turn is ordered, SR2 Combat Phases (the book, default) or
+  // v0.99.4 (the owner's request, 29 Nov 2026): how a Combat Turn is ordered, SR2 Combat Phases (the book, default) or
   // SR3 Initiative Passes (rules/initmode.ts). A world setting: only a GM writes it, from the combat tracker's header.
   game.settings.register(SYSTEM.id, "initiativeMode", {
     name: "SR2E.Settings.initiativeMode.Name", hint: "SR2E.Settings.initiativeMode.Hint",

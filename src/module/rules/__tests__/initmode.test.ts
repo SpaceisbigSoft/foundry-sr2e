@@ -1,11 +1,11 @@
-/** v0.99.5: the initiative mode (rules/initmode.ts): SR2 Combat Phases and SR3 Initiative Passes from the same totals. */
+/** v0.99.4: the initiative mode (rules/initmode.ts): SR2 Combat Phases and SR3 Initiative Passes from the same totals. */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { initiativeOrder, passFloor, passEndScores, inPass, asInitiativeMode, setInitiativeMode, initiativeModeNow, phaseNow } from '../initmode.ts';
+import { initiativeOrder, passFloor, passEndScores, inPass, asInitiativeMode, setInitiativeMode, initiativeModeNow, phaseNow, sr3Compare, tieRoll } from '../initmode.ts';
 
 const order = (r: ReturnType<typeof initiativeOrder>) => r.map((a) => `${a.id}${a.score}`);
 
-describe('v0.99.5 initiativeOrder', () => {
+describe('v0.99.4 initiativeOrder', () => {
   const two = [{ id: 'a', initiative: 27 }, { id: 'b', initiative: 12 }];
 
   test('SR2 Combat Phases: 27 and 12 count down together (27, 17, 12, 7, 2)', () => {
@@ -29,14 +29,41 @@ describe('v0.99.5 initiativeOrder', () => {
     assert.deepEqual(order(s3), ['a31', 'c20', 'd15', 'b9', 'a21', 'c10', 'd5', 'a11', 'a1']);
   });
 
-  test('ties: the tie values (RULES.INITIATIVE_TIES order) decide, then the id; in both modes', () => {
+  test('SR2 ties: the system\'s tie values (RULES.INITIATIVE_TIES order) decide, then the id', () => {
     const tied = [{ id: 'x', initiative: 14, ties: [4, 3] }, { id: 'y', initiative: 14, ties: [6, 1] }, { id: 'z', initiative: 14, ties: [4, 5] }];
     assert.deepEqual(order(initiativeOrder(tied, 'sr2')), ['y14', 'z14', 'x14', 'y4', 'z4', 'x4']);
-    assert.deepEqual(order(initiativeOrder(tied, 'sr3')), ['y14', 'z14', 'x14', 'y4', 'z4', 'x4']);
     const same = [{ id: 'q', initiative: 8 }, { id: 'p', initiative: 8 }];
     assert.deepEqual(order(initiativeOrder(same, 'sr2')), ['p8', 'q8']);
     // A caller's own comparison (the system's _sortCombatants) is used as given.
     assert.deepEqual(order(initiativeOrder(same, 'sr3', { compare: (a, b) => b.id.localeCompare(a.id) })), ['q8', 'p8']);
+  });
+
+  test('SR3 ties (SR3 Core pp. 100–103): adjusted Reaction, then unaugmented Reaction, then the die roll', () => {
+    const tied = [{ id: 'x', initiative: 14, reaction: 5, naturalReaction: 4, roll: 6 }, { id: 'y', initiative: 14, reaction: 6, naturalReaction: 3, roll: 1 },
+      { id: 'z', initiative: 14, reaction: 5, naturalReaction: 5, roll: 1 }, { id: 'w', initiative: 14, reaction: 5, naturalReaction: 4, roll: 2 }];
+    assert.deepEqual(order(initiativeOrder(tied, 'sr3')), ['y14', 'z14', 'x14', 'w14', 'y4', 'z4', 'x4', 'w4']);
+    // The system's tie values are not SR3's: they don't decide under SR3.
+    assert.equal(sr3Compare({ id: 'a', initiative: 9, ties: [9] }, { id: 'b', initiative: 9, ties: [1] }), 0);
+  });
+
+  test('SR3 tie: a wounded character who dropped to the same score keeps the place his first-pass score gave him', () => {
+    // First pass: Ace 22, Bo 19 (Bo has the better Reaction). A wound takes 3 off Ace's score: both now on 9 in pass 2.
+    const ace = { id: 'ace', initiative: 9, firstPass: 22, reaction: 4, naturalReaction: 4, roll: 1 };
+    const bo = { id: 'bo', initiative: 9, firstPass: 19, reaction: 7, naturalReaction: 6, roll: 6 };
+    assert.ok(sr3Compare(ace, bo) < 0);
+    assert.deepEqual([bo, ace].sort(sr3Compare).map((e) => e.id), ['ace', 'bo']);
+    // Without a first-pass score kept, the score now stands for it, and Reaction decides.
+    assert.ok(sr3Compare({ ...ace, firstPass: null }, { ...bo, firstPass: null }) > 0);
+    // A higher score still goes first whatever the first pass was.
+    assert.ok(sr3Compare({ ...bo, initiative: 10 }, ace) < 0);
+  });
+
+  test('the SR3 die roll is a d6 the same on every call, and differs by combatant', () => {
+    const r = tieRoll('cmb1', 2, 'c1');
+    assert.equal(r, tieRoll('cmb1', 2, 'c1'));
+    assert.ok(r >= 1 && r < 7);
+    const faces = new Set(Array.from({ length: 30 }, (_x, i) => Math.floor(tieRoll('cmb1', 2, `c${i}`))));
+    assert.ok(faces.size > 1);
   });
 
   test('reaching 0: a score of exactly 10 acts once; 0, negative or not rolled never act', () => {
@@ -58,7 +85,7 @@ describe('v0.99.5 initiativeOrder', () => {
   });
 });
 
-describe('v0.99.5 the pass helpers the combat uses', () => {
+describe('v0.99.4 the pass helpers the combat uses', () => {
   const e = [{ id: 'a', initiative: 27 }, { id: 'b', initiative: 12 }, { id: 'c', initiative: null }];
 
   test('passFloor: SR3 0; SR2 the highest eligible score − 10 (never below 0)', () => {

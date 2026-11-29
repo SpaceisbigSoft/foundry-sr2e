@@ -177,7 +177,7 @@ export class SR2System {
     registerFoundryTooltips();
     registerPopOutWatch();
     registerCombatRelay();
-    // v0.99.5: the initiative mode (SR2 Combat Phases / SR3 Initiative Passes) in the combat tracker's header.
+    // v0.99.4: the initiative mode (SR2 Combat Phases / SR3 Initiative Passes) in the combat tracker's header.
     registerInitiativeModeTracker();
     registerTokenHooks();
     registerStateStatusHooks();

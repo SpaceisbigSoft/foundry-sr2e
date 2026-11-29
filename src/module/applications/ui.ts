@@ -49,8 +49,15 @@ export { applyDiceColours } from '../helpers/dicecolours.ts';
 import { applyDiceColours } from '../helpers/dicecolours.ts';
 import { t as tx, tCount, tKey } from '../helpers/i18n.ts';
 import { SYSTEM_ID } from '../config/system.ts';
+import { initiativeModeNow, phaseNow } from '../rules/initmode.ts';
+
 import { fitWindowSize } from '../rules/fit0934.ts';
 import { gmViewFor, gmFocusFor } from '../rules/gm935.ts';
+
+/** v0.99.4: the Combat Phase now under SR2 (the acting combatant's score), null when nobody acts. */
+function actingPhase(combat: any): number | null {
+  return combat?.started && combat.combatant ? phaseNow(combat.combatant.initiative) : null;
+}
 
 // ---------------------------------------------------------------- Drop a weapon or spell on a token
 
@@ -268,7 +275,10 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       } : null,
       ...SR2GmPanel.#extraContext(scene, combat, wt),
       regions: SR2GmPanel.#envRegions(scene),
-      time: { label: formatWorldTime(wt), combat: combat?.started ? (combat.flags?.[SYSTEM_ID]?.pass ? tx('SR2E.App.Ui.combatTurnPass', { round: combat.round, pass: combat.flags[SYSTEM_ID].pass + 1 }) : tx('SR2E.App.Ui.combatTurn', { round: combat.round })) : '' },
+      // v0.99.4: under SR2 Combat Phases the phase (the acting score), never the system's pass; under SR3 the pass.
+      time: { label: formatWorldTime(wt), combat: combat?.started ? (initiativeModeNow() === 'sr2'
+        ? (actingPhase(combat) !== null ? tx('SR2E.App.Ui.combatTurnPhase', { round: combat.round, phase: actingPhase(combat) }) : tx('SR2E.App.Ui.combatTurn', { round: combat.round }))
+        : combat.flags?.[SYSTEM_ID]?.pass ? tx('SR2E.App.Ui.combatTurnPass', { round: combat.round, pass: combat.flags[SYSTEM_ID].pass + 1 }) : tx('SR2E.App.Ui.combatTurn', { round: combat.round })) : '' },
       hosts: actors.filter((a: any) => a.type === 'host').map((h: any) => ({
         uuid: h.uuid, name: h.name, kind: (h.system.gridKind ?? 'host').toUpperCase(), code: `${cap(h.system.securityCode)}-${h.system.securityValue}`,
         tally: h.system.tally, alert: h.system.alert, next: h.system.derived?.nextStep?.step ?? null,
@@ -458,6 +468,8 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       notes,
       combatInfo: combat ? {
         started: Boolean(combat.started), round: combat.round ?? 0, pass: Number(combat.pass ?? combat.flags?.[SYSTEM_ID]?.pass ?? 0) + 1,
+        // v0.99.4: under SR2 Combat Phases the heading names the phase instead of the pass.
+        phase: initiativeModeNow() === 'sr2' && combat.started ? actingPhase(combat) : null,
         current: combat.combatant?.name ?? '', count: turns.length, scene: combat.scene?.name ?? '',
       } : null,
       combatRows,

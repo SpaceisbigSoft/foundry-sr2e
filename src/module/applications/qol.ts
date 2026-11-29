@@ -3,6 +3,7 @@
  * dragging items to chat and off purchase cards, compendium export and import of item templates, and
  * the hooks and API other modules use.
  */
+import { initiativeModeNow } from '../rules/initmode.ts';
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES, SOUND_EVENTS, hoverLines, turnChanged, turnRecipients, itemDragData, trackBar, type ItemTemplate } from '../rules/index.ts';
 import { postItemToChat } from './richtext.ts';
@@ -77,7 +78,8 @@ export function tokenHoverLines(token: any): string[] {
     derived: sys.derived ?? {},
     karmaPool: Number(sys.karma?.pool ?? 0),
     initiative: c ? c.initiative ?? null : null,
-    pass: c ? Number(combat.pass ?? 0) : null,
+    // v0.99.4: the pass only under SR3 Initiative Passes (under SR2 the score is the character's next Combat Phase).
+    pass: c && initiativeModeNow() === 'sr3' ? Number(combat.pass ?? 0) : null,
     fullDefense: Boolean(actor.fullDefenseUp?.()),
     delaying: Boolean(actor.isDelaying?.()),
     monitor: people ? { physical: Number(sys.monitor?.physical ?? 0), stun: Number(sys.monitor?.stun ?? 0), physicalMax: RULES.TOKENS.monitorBoxes, stunMax: RULES.TOKENS.monitorBoxes } : undefined,

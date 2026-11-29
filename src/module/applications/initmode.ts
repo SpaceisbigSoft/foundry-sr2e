@@ -1,5 +1,5 @@
 /**
- * v0.99.5 (the owner's request, 29 Nov 2026): the initiative mode in the combat tracker's header. The GM gets a select
+ * v0.99.4 (the owner's request, 29 Nov 2026): the initiative mode in the combat tracker's header. The GM gets a select
  * (SR2: Combat Phases / SR3: Initiative Passes) that writes the world setting `initiativeMode`; everyone sees which one
  * is in use, and under SR3 the current Initiative Pass. Switching mid-combat re-orders every combat from the current
  * totals (nothing is re-rolled) and posts a short note to everyone. The order itself is rules/initmode.ts.

@@ -20,7 +20,8 @@ export { FOREIGN_WORLD, foreignWorldSigns } from './helpers/foreign.ts';
 interface Migration {
   version: string;
   label: string;
-  run: () => Promise<void>;
+  /** v0.99.4: `stored` is the world's migration version before this load's steps ran ('' for a new world). */
+  run: (ctx?: { stored: string }) => Promise<void>;
   /** v0.93.0: the step changes world data (actors, items or settings): the GM is asked to back up first. */
   changes?: boolean;
 }
@@ -103,7 +104,32 @@ const MIGRATIONS: Migration[] = [
   { version: "0.99.0", get label() { return tx('SR2E.Ware99.Migration.limbs99'); }, changes: true, run: async () => {
     await stampLimbs99();
   } },
+  // v0.99.4 (the owner's choice, 29 Nov 2026): initiative follows the SR2 book's Combat Phases by default (rules/initmode.ts);
+  // a world from before this version ran it the SR3 way, so its GMs get one card saying how to keep that. No data changes;
+  // a new world (nothing stored yet) gets no card.
+  { version: "0.99.4", label: "v0.99.4 initiative order (a notice; no data changes)", run: async (ctx) => {
+    await notifyInitiative994(ctx?.stored ?? "");
+  } },
 ];
+
+/**
+ * v0.99.4: whisper the initiative notice to the GMs, once (this step runs once per world, on the lead GM). Only for a
+ * world that existed before (a migration version was stored); '' = nothing posted.
+ */
+export async function notifyInitiative994(stored: string): Promise<string> {
+  const html = initiativeNotice994Html(stored);
+  if (!html) return "";
+  const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
+  const me = String((game as any).user?.id ?? "");
+  await (globalThis as any).ChatMessage?.create?.({ whisper: gms.length ? gms : me ? [me] : [], content: html });
+  return html;
+}
+
+/** v0.99.4, pure: the notice's card, or '' for a new world or one already at 0.99.4 or later. */
+export function initiativeNotice994Html(stored: string): string {
+  if (!stored || compareVersions(stored, "0.99.4") >= 0) return "";
+  return `<div class="sr2e-roll"><h3>${escHtml(tx('SR2E.Card.Migrations.initiative994Title'))}</h3><p>${escHtml(tx('SR2E.Card.Migrations.initiative994Body', { sr3: tx('SR2E.App.InitMode.sr3') }))}</p></div>`;
+}
 
 /** v0.99.0: the update that stamps an existing cyberlimb with the points its Essence already prices (null = none). */
 export function limbStampUpdate(i: any): Record<string, unknown> | null {
@@ -365,7 +391,7 @@ export async function runMigrations(): Promise<void> {
   for (const m of todo) {
     try {
       console.log(`${SYSTEM.LOG.HEAD}Migrating world data to ${m.version}: ${m.label}`);
-      await m.run();
+      await m.run({ stored });
       // A-4: each step is stored as it succeeds, so a later failure doesn't run this one again next time.
       await game.settings.set(SYSTEM.id, "migrationVersion", m.version);
       ran.push(m);

@@ -190,7 +190,7 @@ export function trackerGroups(list: readonly TrackerEntry[]): TrackerGroups {
   return { order: [...main, ...delayed], main, delayed, fullDefense, counts: { delayed: delayed.length, fullDefense: fullDefense.length } };
 }
 
-export interface PassBannerInput { started: boolean; round: number; /** 1-based. */ pass: number; acting?: string; fullDefense?: number; delayed?: number; /** v0.99.5: under SR2 Combat Phases, the phase now (the acting score): shown instead of the pass. */ phase?: number | null }
+export interface PassBannerInput { started: boolean; round: number; /** 1-based. */ pass: number; acting?: string; fullDefense?: number; delayed?: number; /** v0.99.4: under SR2 Combat Phases, the phase now (the acting score): shown instead of the pass. */ phase?: number | null }
 
 export interface PassBanner { title: string; acting: string; notes: string[] }
 

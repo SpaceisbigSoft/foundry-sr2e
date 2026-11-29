@@ -5,7 +5,7 @@
  *
  *  - 'sr2' (the default; SR2 Core Rulebook pp. 79–80, Combat Phases): the phases count down from the highest total; a
  *    character acts at his total and again every 10 phases lower. 27 and 12 act at 27, 17, 12, 7, 2.
- *  - 'sr3' (a non-book choice for this system: Shadowrun Third Edition, Combat chapter, Initiative Passes): everyone
+ *  - 'sr3' (a non-book choice for this system: Shadowrun Third Edition, SR3 Core pp. 100–103, Initiative Passes): everyone
  *    still above 0 acts once in each pass in order of their totals, then 10 comes off every total. 27 and 12 act at
  *    27, 12 | 17, 2 | 7.
  *
@@ -14,8 +14,9 @@
  * it is a band of up to 10 Combat Phases from the highest score still in play: those above (top − 10) act in it, in
  * order of their phase, and at its end only they drop 10. Nobody has two actions in one band (actions are 10 apart),
  * and the bands one after another give the book's countdown, so delays, full defense, the per-action pool refresh and
- * the recoil phase keep working on "the pass" unchanged. Ties are broken by the caller's comparison (the system's
- * RULES.INITIATIVE_TIES order).
+ * the recoil phase keep working on "the pass" unchanged. Ties: under 'sr2' the system's own order (RULES.INITIATIVE_TIES);
+ * under 'sr3' SR3's (SR3 Core pp. 100–103, `sr3Compare`): the higher score in the first Initiative Pass, then the higher
+ * adjusted Reaction, the higher unaugmented Reaction, then a die roll.
  */
 
 import { compareInitiative } from './core.ts';
@@ -33,8 +34,38 @@ let modeNow: InitiativeMode = 'sr2';
 export function setInitiativeMode(v: unknown): InitiativeMode { modeNow = asInitiativeMode(v); return modeNow; }
 export function initiativeModeNow(): InitiativeMode { return modeNow; }
 
-/** One combatant as the ordering sees it. `eligible` false: takes no turns (defeated, out); its score still drops. */
-export interface InitEntry { id: string; initiative: number | null; eligible?: boolean; ties?: number[] }
+/**
+ * One combatant as the ordering sees it. `eligible` false: takes no turns (defeated, out); its score still drops.
+ * `ties`: the system's tie values (SR2). SR3's: `firstPass` (the score in the first Initiative Pass), `reaction`
+ * (adjusted), `naturalReaction` (unaugmented), `roll` (the die roll that settles the rest).
+ */
+export interface InitEntry { id: string; initiative: number | null; eligible?: boolean; ties?: number[]; firstPass?: number | null; reaction?: number; naturalReaction?: number; roll?: number }
+
+const n0 = (v: unknown): number => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+
+/**
+ * SR3's initiative order (SR3 Core pp. 100–103): the higher score; at a tie the higher score in the first Initiative
+ * Pass (a character whose score dropped, say by a wound, keeps the place that score gave him), the higher adjusted
+ * Reaction, the higher unaugmented Reaction, the higher die roll. Negative: `a` first; 0: still tied.
+ */
+export function sr3Compare(a: InitEntry, b: InitEntry): number {
+  const sa = score(a) ?? -Infinity, sb = score(b) ?? -Infinity;
+  if (sa !== sb) return sb - sa;
+  const fa = a.firstPass ?? score(a) ?? -Infinity, fb = b.firstPass ?? score(b) ?? -Infinity;
+  if (fa !== fb) return fb - fa;
+  return (n0(b.reaction) - n0(a.reaction)) || (n0(b.naturalReaction) - n0(a.naturalReaction)) || (n0(b.roll) - n0(a.roll));
+}
+
+/**
+ * The die roll that settles an SR3 tie nobody else breaks: a d6 every client works out alike for this combatant in this
+ * Combat Turn (a hash, so the order doesn't change between renders or clients), plus a fraction that keeps two equal
+ * faces apart.
+ */
+export function tieRoll(combatId: string, round: number, combatantId: string): number {
+  let h = 2166136261;
+  for (const ch of `${combatId}|${Math.floor(n0(round))}|${combatantId}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return 1 + (h % 6) + ((h >>> 3) % 1000) / 1000;
+}
 
 const score = (e: InitEntry): number | null => (e.initiative === null || e.initiative === undefined || !Number.isFinite(Number(e.initiative)) ? null : Number(e.initiative));
 
@@ -77,8 +108,9 @@ export interface OrderedAction { id: string; score: number; pass: number }
  */
 export function initiativeOrder(entries: readonly InitEntry[], mode: InitiativeMode, opts: { step?: number; compare?: (a: InitEntry, b: InitEntry) => number } = {}): OrderedAction[] {
   const step = Math.max(1, Math.floor(Number(opts.step ?? 10)) || 10);
-  const cmp = opts.compare ?? ((a: InitEntry, b: InitEntry) => compareInitiative({ initiative: score(a), ties: a.ties ?? [] }, { initiative: score(b), ties: b.ties ?? [] }));
-  let now: InitEntry[] = entries.filter((e) => score(e) !== null).map((e) => ({ ...e }));
+  const cmp = opts.compare ?? (mode === 'sr3' ? sr3Compare : (a: InitEntry, b: InitEntry) => compareInitiative({ initiative: score(a), ties: a.ties ?? [] }, { initiative: score(b), ties: b.ties ?? [] }));
+  // The first pass's score is the rolled total unless the caller says otherwise.
+  let now: InitEntry[] = entries.filter((e) => score(e) !== null).map((e) => ({ ...e, firstPass: e.firstPass ?? score(e) }));
   const out: OrderedAction[] = [];
   for (let pass = 0; pass < 100; pass++) {
     const live = now.filter((e) => e.eligible !== false && (score(e) ?? 0) > 0);

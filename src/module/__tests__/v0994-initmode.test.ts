@@ -1,5 +1,5 @@
 /**
- * v0.99.5: the initiative mode, the Foundry glue side: SR2Combat's turn order under SR2 Combat Phases and SR3
+ * v0.99.4: the initiative mode, the Foundry glue side: SR2Combat's turn order under SR2 Combat Phases and SR3
  * Initiative Passes on a stub combat, the GM's switch (setting, re-order from the current totals, chat note; refused
  * for a player) and the tracker header strip. The pure order is rules/__tests__/initmode.test.ts's. These check OUR
  * wiring, not that Foundry behaves as the stubs do.
@@ -100,7 +100,7 @@ async function run(c: any, n: number): Promise<string[]> {
   return out;
 }
 
-describe('v0.99.5 the tracker order follows the initiative mode', () => {
+describe('v0.99.4 the tracker order follows the initiative mode', () => {
   test('SR2 Combat Phases (the default): 27 and 12 act at 27, 17, 12, 7, 2', async () => {
     assert.equal(initiativeModeNow(), 'sr2');
     const c = combatOf([cbt('a', 27), cbt('b', 12)]);
@@ -122,6 +122,33 @@ describe('v0.99.5 the tracker order follows the initiative mode', () => {
       const c = combatOf([cbt('slow', 14, 4), cbt('quick', 14, 6)]);
       assert.deepEqual(await run(c, 4), ['quick14', 'slow14', 'quick4', 'slow4'], m);
     }
+  });
+
+  test('SR3 ties: the first pass\'s score kept on the combat decides before Reaction (a wounded combatant keeps his place); SR2 keeps the system\'s ties', async () => {
+    setInitiativeMode('sr3');
+    const c = combatOf([cbt('ace', 22, 4), cbt('bo', 19, 7)]);
+    c.flags.firstPass = { round: 1, init: { ace: 22, bo: 19 } };
+    c.combatants[0].initiative = 9; c.combatants[1].initiative = 9;   // pass 2; a wound took 3 off Ace
+    c.flags.pass = 1;
+    c.setupTurns();
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['ace', 'bo']);
+    // An old Combat Turn's record doesn't count: Reaction decides.
+    c.flags.firstPass = { round: 0, init: { ace: 22, bo: 19 } };
+    c.setupTurns();
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['bo', 'ace']);
+    // SR2: the system's own ties (Reaction first), the first pass not read.
+    setInitiativeMode('sr2');
+    c.flags.firstPass = { round: 1, init: { ace: 22, bo: 19 } };
+    c.setupTurns();
+    assert.deepEqual(c.turns.map((t: any) => t.id), ['bo', 'ace']);
+  });
+
+  test('the first pass\'s scores are kept when the first pass ends (for rolls the GM didn\'t make)', async () => {
+    setInitiativeMode('sr3');
+    const c = combatOf([cbt('a', 22), cbt('b', 12)]);
+    c.turn = 1;
+    await c.nextTurn();
+    assert.deepEqual(c.flags.firstPass, { round: 1, init: { a: 22, b: 12 } });
   });
 
   test('SR2: a band where everyone is surprised is passed over; Previous Turn goes back to the scores before it', async () => {
@@ -165,7 +192,7 @@ describe('v0.99.5 the tracker order follows the initiative mode', () => {
   });
 });
 
-describe('v0.99.5 the GM switches the mode', () => {
+describe('v0.99.4 the GM switches the mode', () => {
   test('mid-combat: the order is rebuilt from the current totals (no re-roll), the acting combatant keeps acting, a note goes to everyone', async () => {
     const c = combatOf([cbt('a', 27), cbt('b', 12)]);
     await c.nextTurn();                                                      // SR2 band 2: a at 17, b at 12
@@ -206,7 +233,7 @@ describe('v0.99.5 the GM switches the mode', () => {
   });
 });
 
-describe('v0.99.5 the tracker header strip', () => {
+describe('v0.99.4 the tracker header strip', () => {
   const tracker = () => { const root = new FakeEl('section'); const head = new FakeEl('header'); head.className = 'combat-tracker-header'; root.appendChild(head); return { root, head }; };
   before(() => { g.document = { createElement: (t: string) => new FakeEl(t) }; });
 
@@ -245,5 +272,27 @@ describe('v0.99.5 the tracker header strip', () => {
     IM.decorateInitiativeMode(root);
     assert.equal(head.querySelector('.sr2e-init-name')!.textContent, 'SR2: Combat Phases');
     assert.equal(head.querySelector('.sr2e-init-pass'), null);
+  });
+});
+
+describe('v0.99.4 the one-time initiative notice for existing worlds', () => {
+  test('an existing world (stored < 0.99.4) gets one whispered card to the GMs; a new world and a later one get none', async () => {
+    const mig = await import('../migrations.ts');
+    const { readFileSync } = await import('node:fs');
+    g.game.users = Object.assign([{ id: 'gm1', isGM: true }, { id: 'p1', isGM: false }, { id: 'gm2', isGM: true }], { activeGM: { id: 'gm1', isSelf: true } });
+    // The step is pending only below 0.99.4, so it runs (and posts) once: the version is stored after it.
+    assert.ok(mig.pendingMigrations('0.99.3').includes('0.99.4'));
+    assert.ok(!mig.pendingMigrations('0.99.4').includes('0.99.4'));
+    assert.equal(await mig.notifyInitiative994(''), '');                      // a new world: nothing stored yet
+    assert.equal(await mig.notifyInitiative994('0.99.4'), '');
+    assert.equal(chat.length, 0);
+    const html = await mig.notifyInitiative994('0.98.2');
+    assert.equal(chat.length, 1);
+    assert.deepEqual(chat[0].whisper, ['gm1', 'gm2']);
+    assert.match(html, /Initiative now follows the SR2 book: Combat Phases count down/);
+    assert.match(html, /Core pp\. 79–80/);
+    assert.match(html, /SR3: Initiative Passes/);
+    // The runner hands each step the version stored before this load's steps ran.
+    assert.match(readFileSync('src/module/migrations.ts', 'utf8'), /await m\.run\(\{ stored \}\);/);
   });
 });

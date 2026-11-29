@@ -506,7 +506,7 @@ function arrangeTracker(html: HTMLElement, combat: any): void {
   // The banner over the list: the Combat Turn and pass, who acts, how many are on full defense or delaying.
   const view = passBanner({ started: Boolean(combat.started), round: Number(combat.round ?? 1), pass: Number(combat.pass ?? 0) + 1,
     acting: actingId ? String(combat.combatant?.name ?? '') : '', fullDefense: groups.counts.fullDefense, delayed: groups.counts.delayed,
-    // v0.99.5: under SR2 Combat Phases the banner names the phase (the acting score), not the system's pass.
+    // v0.99.4: under SR2 Combat Phases the banner names the phase (the acting score), not the system's pass.
     phase: initiativeModeNow() === 'sr2' && actingId ? (combat.combatant?.initiative ?? null) : null });
   let banner = html.querySelector<HTMLElement>('.sr2e-pass-banner');
   if (!view) { banner?.remove(); return; }

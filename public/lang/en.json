@@ -2174,7 +2174,8 @@
       "spendKarmaBroke": "0 Good Karma: nothing can be bought yet. Each button says what it needs.",
       "partyViewMonitor": "Condition monitor",
       "partyViewHint": "Your own characters in full; the others by name, with how hurt they look.",
-      "partyViewHintNoWounds": "Your own characters in full; the others by name."
+      "partyViewHintNoWounds": "Your own characters in full; the others by name.",
+      "combatTurnPhase": ": Combat Turn {round}, phase {phase}"
     },
     "Settings": {
       "rulesSource": {
@@ -8397,7 +8398,9 @@
         "foreignOverride": "If you have checked the world and backed it up, a GM can let SR2e update it anyway: run {command} in the console and reload.",
         "moveTitle": "SR2e: this world was moved to the new system id",
         "moveDone": "Every document's flags and file paths were copied to the new id, and {settings} settings came across. Reload the world now (F5) so every setting takes effect. Documents changed:",
-        "moveFailed": "The move stopped: {error}. Nothing was deleted; it runs again at the next load. If the world looks wrong, restore your backup."
+        "moveFailed": "The move stopped: {error}. Nothing was deleted; it runs again at the next load. If the world looks wrong, restore your backup.",
+        "initiative994Title": "SR2e v0.99.4: initiative order",
+        "initiative994Body": "Initiative now follows the SR2 book: Combat Phases count down and a character acts again every 10 phases (Core pp. 79–80). Before this version SR2e ran it the SR3 way (Initiative Passes: everyone acts once before anyone acts twice). To keep that, choose “{sr3}” in the combat tracker's header."
       },
       "Arcana": {
         "sustainingSpells": {
@@ -14972,7 +14975,8 @@
         "stepsKept": {
           "one": "({count} step kept)",
           "other": "({count} steps kept)"
-        }
+        },
+        "combatTurnPhase": "Combat Turn {round}, phase {phase}"
       },
       "Adding": {
         "worldTemplate": "Catalogue",
