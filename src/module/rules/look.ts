@@ -10,6 +10,7 @@ import { deathBoxExtra } from './urr80-health-social.ts';
 import { own } from './util.ts';
 import { isDefaultArt } from './tokenart.ts';
 import { t as tx } from '../helpers/i18n.ts';
+import { ACTION_AREA as BAR_ACTION_AREA } from './actions935.ts';
 
 // ---------------------------------------------------------------- Themes, presets, areas
 
@@ -579,6 +580,8 @@ export const TOOL_AREA: Record<string, AreaId> = {
  * social/negotiate/perceive/sneak/security = Street and social.
  */
 export const ACTION_AREA: Record<string, AreaId> = {
+  // The sheet's action bar (rules/actions935.ts): the same action has the same area on the bar and in its window.
+  ...BAR_ACTION_AREA,
   attackWeapon: 'combat', defend: 'combat', fullDefense: 'combat', groupAttack: 'combat', partyAttack: 'combat', reloadWeapon: 'combat',
   setUpWeapon: 'combat', takeAim: 'combat', takeCover: 'combat', throwBack: 'combat', knockdown: 'combat', whipCheck: 'combat',
   suppressFire: 'combat', unjam: 'combat', blastScatter: 'combat', combineBlast: 'combat', intercept95: 'combat', stray95: 'combat',
@@ -616,9 +619,10 @@ export const FIELD_AREA: Record<string, AreaId> = {
  * fields, then where that button sat (a tab, a section or a card of an area). Null: no area (the accent colour).
  */
 export function dialogArea(o: { action?: string | null; fields?: readonly string[]; origin?: string | null }): AreaId | null {
+  // The window's own pool fields first (they can't be wrong), then the button clicked a moment ago.
+  for (const f of o.fields ?? []) { const x = own(FIELD_AREA, f); if (x) return x; }
   const a = o.action ? own(ACTION_AREA, o.action) : undefined;
   if (a) return a;
-  for (const f of o.fields ?? []) { const x = own(FIELD_AREA, f); if (x) return x; }
   return isArea(o.origin) ? o.origin : null;
 }
 

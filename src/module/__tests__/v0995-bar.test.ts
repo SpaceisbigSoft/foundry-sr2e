@@ -51,7 +51,7 @@ describe('v0.99.5 D: every bar action has an area', () => {
       assert.equal(a.area, areaOf(a.action));
     }
     assert.equal(areaOf('socialTest'), 'street', 'social is the street area');
-    assert.equal(areaOf('putOutFire'), 'health');
+    assert.equal(areaOf('putOutFire'), 'combat');
     assert.equal(areaOf('clearJam'), 'combat');
   });
 });
@@ -109,7 +109,7 @@ describe('v0.99.5 D: the order is fixed, the urgent ones last', () => {
     const firstUrgent = bar.findIndex((a) => a.group === 'urgent');
     assert.ok(bar.slice(firstUrgent).every((a) => a.group === 'urgent'));
     assert.deepEqual(bar.slice(firstUrgent).map((a) => a.action), ['clearJam', 'breakFree', 'standUp', 'putOutFire']);
-    assert.deepEqual(bar.slice(firstUrgent).map((a) => a.area), ['combat', 'combat', 'combat', 'health']);
+    assert.deepEqual(bar.slice(firstUrgent).map((a) => a.area), ['combat', 'combat', 'combat', 'combat']);
     assert.deepEqual(bar.slice(0, firstUrgent), actionBar(KINDS['mage']!));
   });
   test('the Combat column keeps its order (enabledActions, as before v0.99.5)', () => {

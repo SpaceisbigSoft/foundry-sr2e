@@ -140,6 +140,8 @@ function syncPoppedLook(doc: Document): void {
   for (const c of Array.from(body.classList)) if (BODY_PREFIXES.some((p) => c.startsWith(p)) || BODY_FLAGS.includes(c)) body.classList.remove(c);
   for (const c of Array.from(main.classList)) if (BODY_PREFIXES.some((p) => c.startsWith(p)) || BODY_FLAGS.includes(c)) body.classList.add(c);
   body.classList.toggle(TRACKER_LOOK_CLASS, main.classList.contains(TRACKER_LOOK_CLASS));
+  // v0.99.5 review: clicks in a popped-out window tag its test windows too (the same function: added once per page).
+  doc.addEventListener('click', noteClick, true);
   for (let i = 0; i < main.style.length; i++) { const k = main.style.item(i); if (k.startsWith('--sr2e')) body.style.setProperty(k, main.style.getPropertyValue(k)); }
 }
 let poppedHooked = false;
@@ -385,6 +387,8 @@ export function tagDialogArea(root: HTMLElement | null): void {
   const fields = Array.from(root.querySelectorAll<HTMLInputElement>('[name]')).map((f) => String(f.name ?? ''));
   const click = lastClick && Date.now() - lastClick.at <= CLICK_FRESH_MS ? lastClick : null;
   const inner = root.querySelector<HTMLElement>('.window-content [data-sr2e-area]')?.dataset?.['sr2eArea'];
+  // v0.99.5 review: a click tags one window only (a second window, or another user's prompt arriving later, doesn't take it).
+  if (click) lastClick = null;
   const area = dialogArea({ action: click?.action ?? null, fields, origin: isArea(inner) ? inner : click?.origin ?? null });
   if (area) root.dataset['sr2eArea'] = area;
 }

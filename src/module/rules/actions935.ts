@@ -78,8 +78,10 @@ export const ACTION_AREA: Readonly<Record<string, AreaId>> = {
   jack: 'matrix', jackIn: 'matrix', jackOut: 'matrix', hitchRide: 'matrix',
   driveVehicle: 'rigging', jamLink: 'rigging', droneLink: 'rigging',
   perceive: 'street', notice: 'street', sneak: 'street', athletics: 'street', searchPerson: 'street', socialTest: 'street',
-  negotiatePay: 'street', rally: 'street', moraleTest: 'street', quickBypass: 'street',
-  firstAid: 'health', naturalHeal: 'health', putOutFire: 'health',
+  negotiatePay: 'street', rally: 'street', moraleTest: 'combat', quickBypass: 'street',
+  firstAid: 'health', naturalHeal: 'health',
+  // Fire and morale are combat, as their cards and the GM panel's Fires section are (one map: rules/look.ts ACTION_AREA reads this one).
+  putOutFire: 'combat',
 };
 
 /** An action's area (an unknown one counts as street, so it still gets a group). */
@@ -90,8 +92,8 @@ export function areaOf(action: string): AreaId { return ACTION_AREA[action] ?? '
  * Jack in/out, Drive, First aid), then the rest (always behind More…). Both run in AREAS order.
  */
 export const BAR_MAIN = ['quickAttack', 'quickReload', 'fullDefense', 'delay', 'rollInit', 'quickCast', 'jack', 'driveVehicle', 'firstAid'] as const;
-export const BAR_REST = ['holdTarget', 'summonSpirit', 'assense', 'astralAttack', 'hitchRide', 'jamLink', 'droneLink', 'perceive', 'notice', 'sneak',
-  'athletics', 'searchPerson', 'socialTest', 'negotiatePay', 'rally', 'moraleTest', 'quickBypass', 'naturalHeal'] as const;
+export const BAR_REST = ['holdTarget', 'moraleTest', 'summonSpirit', 'assense', 'astralAttack', 'hitchRide', 'jamLink', 'droneLink', 'perceive', 'notice', 'sneak',
+  'athletics', 'searchPerson', 'socialTest', 'negotiatePay', 'rally', 'quickBypass', 'naturalHeal'] as const;
 /** The order before v0.99.5: the Combat column (enabledActions) keeps it. */
 const COLUMN_ORDER = ['quickAttack', 'quickCast', 'quickReload', 'fullDefense', 'delay', 'rollInit', 'summonSpirit', 'assense', 'astralAttack', 'holdTarget',
   'perceive', 'notice', 'sneak', 'athletics', 'searchPerson', 'socialTest', 'negotiatePay', 'rally', 'moraleTest', 'firstAid', 'naturalHeal', 'quickBypass',

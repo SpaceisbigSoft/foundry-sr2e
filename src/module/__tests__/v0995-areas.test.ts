@@ -198,7 +198,8 @@ describe('test windows take their area', () => {
   });
   test('every mapped button and field is real', () => {
     const actions = new Set([...`${ALL_SRC}\n${ALL_TPL}`.matchAll(/data-(?:sr2e-)?action=\\?"([a-zA-Z0-9]+)/g)].map((m) => m[1]!));
-    for (const k of Object.keys(ACTION_AREA)) assert.ok(actions.has(k), `no button ${k}`);
+    const barSlots = new Set(['delay', 'jack', 'hitchRide', 'quickAttack', 'quickCast', 'quickReload', 'rollInit', 'holdTarget', 'perceive', 'notice', 'sneak', 'athletics', 'searchPerson', 'socialTest', 'negotiatePay', 'rally', 'quickBypass', 'droneLink', 'delayAction', 'actNow', 'endDelayed', 'clearJam', 'breakFree', 'standUp', 'putOutFire']); // the bar's actions (rules/actions935.ts) come from a context, not a literal attribute
+    for (const k of Object.keys(ACTION_AREA).filter((x) => !barSlots.has(x))) assert.ok(actions.has(k), `no button ${k}`);
     for (const k of Object.keys(FIELD_AREA).filter((f) => f === 'drainPool')) assert.ok(ALL_SRC.includes(`name="${k}"`), k);
   });
   test('the window is tagged when it renders, from the last click', () => {
@@ -228,5 +229,23 @@ describe('the new contrast pairs pass in every theme and preset', () => {
   }
   test('the Matrix area turns cyan on the green preset in every theme (not the accent)', () => {
     for (const t of THEMES) assert.notEqual(palette(t, 'green').areas.matrix.base, palette(t, 'cyan').areas.matrix.base, t);
+  });
+});
+
+describe('v0.99.5 review: one action-to-area map', () => {
+  test('the bar\'s actions colour their windows; the bar and the windows agree', async () => {
+    const bar = await import('../rules/actions935.ts');
+    for (const [k, v] of Object.entries(bar.ACTION_AREA)) assert.equal(ACTION_AREA[k], v, k);
+    assert.equal(dialogArea({ action: 'quickAttack' }), 'combat');
+    assert.equal(dialogArea({ action: 'quickCast' }), 'magic');
+    assert.equal(dialogArea({ action: 'socialTest' }), 'street');
+    assert.equal(bar.areaOf('putOutFire'), 'combat');
+    assert.equal(bar.areaOf('moraleTest'), 'combat');
+  });
+  test('the window\'s own pool fields win over the click; a click tags one window only', () => {
+    assert.equal(dialogArea({ action: 'attackWeapon', fields: ['drainPool'] }), 'magic');
+    const src = read('src', 'module', 'applications', 'look.ts');
+    assert.ok(src.includes('if (click) lastClick = null;'));
+    assert.ok(src.includes("doc.addEventListener('click', noteClick, true);"));
   });
 });
