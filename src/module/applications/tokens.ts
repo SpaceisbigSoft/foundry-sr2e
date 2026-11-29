@@ -396,6 +396,8 @@ export function latestAttackOn(actor: any): { label: string; defend: () => void 
 function decorateTracker(htmlIn: HTMLElement): void {
   const html: HTMLElement = (htmlIn as any)?.querySelector ? htmlIn : (htmlIn as any)?.[0];
   const combat: any = game.combat;
+  // v0.99.4 (live test): no combat (deleted, or none on this scene): no banner left from the last one.
+  if (html && !combat) html.querySelectorAll('.sr2e-pass-banner').forEach((el) => el.remove());
   if (!html || !combat) return;
   // v0.68.0: the pass as a banner over the list, the acting combatant marked, delayers grouped last, full defense badged.
   try { arrangeTracker(html, combat); } catch (err) { console.warn('sr2e | tracker groups', err); }

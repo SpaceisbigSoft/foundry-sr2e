@@ -646,3 +646,23 @@ describe('v0.99.4 review fixes', () => {
     assert.deepEqual(seen, ['sparrow19@0', 'snake20@0', 'snake10@1', 'sparrow9@1']);
   });
 });
+
+describe('v0.99.4 live-test fixes (surprise before the start, no stale banner)', () => {
+  test('a Surprise test rolled before Start Combat (round 0) counts for Combat Turn 1', () => {
+    assert.equal(SR2Combat.surpriseRound(0), 1);
+    assert.equal(SR2Combat.surpriseRound(undefined), 1);
+    assert.equal(SR2Combat.surpriseRound(1), 1);
+    assert.equal(SR2Combat.surpriseRound(3), 3);
+  });
+  test('starting a combat with a surprise flag sets the first turn (bound super call)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../documents/index.ts', import.meta.url), 'utf8');
+    assert.match(src, /async startCombat\(\)[\s\S]{0,200}super\.startCombat as \(\) => Promise<any>\)\.call\(this\)[\s\S]{0,200}afterSurprise\(\)/);
+    assert.doesNotMatch(src, /\(super\.startCombat as any\)\(\)/);
+  });
+  test('the tracker drops the pass banner when there is no combat', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../applications/tokens.ts', import.meta.url), 'utf8');
+    assert.match(src, /if \(html && !combat\) html\.querySelectorAll\('\.sr2e-pass-banner'\)\.forEach\(\(el\) => el\.remove\(\)\);/);
+  });
+});

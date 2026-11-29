@@ -22440,10 +22440,23 @@ export class SR2Combat extends Combat {
     return actionIndex({ initiative: c?.initiative ?? null, firstPass: this.firstPassScore(c), ...(taken === null ? {} : { taken }) }, mode, RULES.INITIATIVE_PASS_DECREMENT);
   }
 
+  /** v0.99.4 (live test): a Surprise test rolled before Start Combat (round 0) counts for Combat Turn 1. */
+  static surpriseRound(round: unknown): number {
+    const r = Number(round ?? 0);
+    return Number.isFinite(r) && r > 0 ? r : 1;
+  }
+
+  /** v0.99.4 (live test): a Surprise test rolled before the start: the first turn goes to the first who may act. */
+  async startCombat(): Promise<any> {
+    const out = await (super.startCombat as () => Promise<any>).call(this);
+    try { if (this.getFlag(SYSTEM_ID, 'surprise')) await this.afterSurprise(); } catch (err) { console.warn('sr2e | surprise at start', err); }
+    return out;
+  }
+
   /** v0.99.4: the combatants surprised now: they lose their first RULES.SURPRISE.losesPasses actions (passes under 'sr3'). */
   _sr2eSurprisedAt(pass: number): string[] {
     const s = this.getFlag(SYSTEM_ID, 'surprise') as { round: number; ids: string[] } | undefined;
-    if (!s || s.round !== (this as any).round || !Array.isArray(s.ids)) return [];
+    if (!s || SR2Combat.surpriseRound(s.round) !== Number((this as any).round ?? 0) || !Array.isArray(s.ids)) return [];
     if (initiativeModeNow() === 'sr3') return pass < RULES.SURPRISE.losesPasses ? s.ids : [];
     return s.ids.filter((id) => { const c = [...(this.combatants as any)].find((x: any) => String(x.id) === String(id)); return !c || this.actionIndexOf(c) < RULES.SURPRISE.losesPasses; });
   }
@@ -22623,7 +22636,7 @@ export class SR2Combat extends Combat {
     const cid = (a: any): string | null => ([...(this.combatants as any)].find((c: any) => c.actor?.uuid === a?.uuid)?.id as string | undefined) ?? null;
     const ids = surpriseBlockedTargets({
       // v0.99.4 (review): the surprise turn is each attacker's first action (under 'sr3' the first pass).
-      active: s.round === Number((this as any).round ?? 0) && (() => { const me = [...(this.combatants as any)].find((c: any) => c.id === cid(attacker)); return me ? this.actionIndexOf(me) === 0 : this.pass === 0; })(), successes: s.successes, attackerId: cid(attacker),
+      active: SR2Combat.surpriseRound(s.round) === Number((this as any).round ?? 0) && (() => { const me = [...(this.combatants as any)].find((c: any) => c.id === cid(attacker)); return me ? this.actionIndexOf(me) === 0 : this.pass === 0; })(), successes: s.successes, attackerId: cid(attacker),
       targetIds: targets.map(cid).filter((x): x is string => Boolean(x)),
     });
     // (Token dispositions are too unreliable to tell sides apart (a world's default may be hostile for everyone), so
