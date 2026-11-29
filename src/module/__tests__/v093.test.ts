@@ -149,16 +149,16 @@ describe('v0.93.0: back up before a world update, and a report after', () => {
 describe('v0.93.0: the look only on SR2e\'s own cards, and the banner on top', () => {
   test('other messages get no shell; the banner is not moved', () => {
     const look = SRC('applications/look.ts');
-    assert.match(look, /if \(!isOurCard\(message, html\)\) return;/);
+    assert.match(look, /if \(!isOurCard\(message, html\)\) \{ html\.classList\.add\('sr2e-card', 'sr2e-area-neutral', 'sr2e-card-note', 'sr2e-card-other'\); return; \}/);
     assert.doesNotMatch(look, /roll\.after\(banner\)/);
   });
 
-  test('a message that isn\'t ours keeps its classes', async () => {
+  test('v0.99.3: a message that isn\'t ours gets the plain shell only (the owner: every card looks the same)', async () => {
     const { decorateLookCard } = await import('../applications/look.ts');
     const classes: string[] = [];
     const html: any = { classList: { add: (...c: string[]) => classes.push(...c) }, querySelector: () => null, querySelectorAll: () => [] };
     decorateLookCard({ content: 'typed chat', style: 1, flags: {} }, html);
-    assert.deepEqual(classes, []);
+    assert.deepEqual(classes, ['sr2e-card', 'sr2e-area-neutral', 'sr2e-card-note', 'sr2e-card-other']);
   });
 
   test('the two dialog layout rules reach only SR2e\'s dialogs', () => {

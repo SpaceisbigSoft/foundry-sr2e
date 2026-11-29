@@ -1075,6 +1075,11 @@ li.chat-message.sr2e-card {
   font-family: var(--sr2e-font-body);
 }
 li.chat-message.sr2e-card .message-header { color: var(--sr2e-muted); }
+/* v0.99.3 (the owner: every chat card looks the same): other packages' and Foundry's own cards get the shell; their
+   own light panels (Foundry's dice rolls, tables, journal links) follow it. */
+li.chat-message.sr2e-card-other .message-content :is(.dice-roll .dice-formula, .dice-roll .dice-total, .dice-tooltip, .dice-tooltip .dice, table, th, td, blockquote, code, pre) { background: var(--sr2e-sunk); color: var(--sr2e-ink); border-color: var(--sr2e-rule); box-shadow: none; }
+li.chat-message.sr2e-card-other .message-content :is(h1, h2, h3, h4) { font-family: var(--sr2e-font-head); color: var(--sr2e-ink); border-color: var(--sr2e-rule); }
+li.chat-message.sr2e-card-other .message-content a:not(.content-link):not(.inline-roll) { color: var(--sr2e-accent); }
 /* Whispers and blind rolls stay recognisable: a dashed (whisper) or dotted (blind) edge in the accent. */
 li.chat-message.sr2e-card.whisper { border-style: dashed; border-color: var(--sr2e-accent); border-left-style: solid; border-left-color: var(--sr2e-area); }
 li.chat-message.sr2e-card.blind { border-style: dotted; border-color: var(--sr2e-accent); border-left-style: solid; border-left-color: var(--sr2e-area); }

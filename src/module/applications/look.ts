@@ -281,9 +281,10 @@ export function cardOutcome(content: HTMLElement): 'good' | 'bad' | 'disaster' |
  */
 export function decorateLookCard(message: any, html: HTMLElement): void {
   if (!html?.classList) return;
-  // v0.93.0 (one theme per window, the owner's answer 2): every other message (typed chat, Foundry's own rolls, other
-  // packages' cards) keeps its own look; only our own cards get the shell and the outcome decorations (v0.74.0 themed all).
-  if (!isOurCard(message, html)) return;
+  // v0.99.3 (the owner, 29 Nov 2026: every chat card should look the same): every other message (typed chat, Foundry's
+  // own cards and rolls, other packages' cards) gets the plain shell too, but none of our decorations (v0.93.0–v0.99.2
+  // left them in their own look, the owner's answer 2 of 25 Nov).
+  if (!isOurCard(message, html)) { html.classList.add('sr2e-card', 'sr2e-area-neutral', 'sr2e-card-note', 'sr2e-card-other'); return; }
   const snap = message?.flags?.[ID]?.test ?? null;
   // v0.81.1 (RC2-5): the area comes from a card's flags (a forged kind of 'constructor' gave a class name with
   // spaces and brackets, and classList.add threw): only a plain word becomes a class.

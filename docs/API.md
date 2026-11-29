@@ -128,6 +128,7 @@ Nested items (`rules/nesting942.ts`): the link is the item flag `flags.shadowrun
 
 The interface's history from v0.93.2, newest first. Each version's `CHANGELOG.md` entry repeats its line.
 
+- **v0.99.3:** nothing added or removed.
 - **v0.99.2:** nothing added or removed.
 - **v0.99.1:** nothing added or removed.
 - **v0.99.0:** nothing added or removed (new house-rule switches `RULES.WARE_V99`, `RULES.CLINIC_V99`, `RULES.KIT_V99`, and two GM tools).
