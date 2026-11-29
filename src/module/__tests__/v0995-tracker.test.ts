@@ -118,3 +118,19 @@ describe('v0.99.5 review fixes', () => {
     for (const m of a.matchAll(/\.sr2e-rich \*/g)) assert.equal(a.slice(m.index!, m.index! + 32), '.sr2e-rich *, .sr2e-codex-desc *');
   });
 });
+
+describe('v0.99.5 live check fixes', () => {
+  test('the tracker\'s added parts never go into a popped-out window\'s title bar', () => {
+    for (const f of ['chat.ts', 'initmode.ts', 'tokens.ts']) {
+      const src = readFileSync(join(process.cwd(), 'src', 'module', 'applications', f), 'utf8');
+      assert.ok(src.includes('header:not(.window-header)'), f);
+      assert.ok(!/querySelector\('\.combat-tracker-header, header[,')]/.test(src), f);
+    }
+  });
+  test('a wrapping tracker button grows; a greyed button is hatched; a bar click puts its tooltip away', () => {
+    const css = readFileSync(join(process.cwd(), 'public', 'style', 'sr2e.css'), 'utf8');
+    assert.match(css, /:is\(#combat, #combat-popout, \.combat-sidebar\) :is\(button, a\.button\):not\([^)]*\) \{ height: auto;/);
+    assert.match(css, /background-image: repeating-linear-gradient\(135deg/);
+    assert.ok(readFileSync(join(process.cwd(), 'src', 'module', 'applications', 'sheets935.ts'), 'utf8').includes('game?.tooltip?.deactivate?.()'));
+  });
+});

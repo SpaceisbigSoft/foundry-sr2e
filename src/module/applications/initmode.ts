@@ -105,7 +105,7 @@ export function decorateInitiativeMode(htmlIn: any): void {
     p.textContent = view.pass;
     wrap.appendChild(p);
   }
-  const anchor = root.querySelector('.combat-tracker-header, header, .encounter-controls') ?? root.firstElementChild;
+  const anchor = root.querySelector('.combat-tracker-header, header:not(.window-header), .encounter-controls') ?? root.firstElementChild;
   (anchor ?? root).appendChild(wrap);
 }
 

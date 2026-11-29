@@ -91,9 +91,9 @@ export function areaOf(action: string): AreaId { return ACTION_AREA[action] ?? '
  * The fixed order (v0.99.5): the main row (one row at a 1024 px screen's default sheet width: combat's five, Cast,
  * Jack in/out, Drive, First aid), then the rest (always behind More…). Both run in AREAS order.
  */
-export const BAR_MAIN = ['quickAttack', 'quickReload', 'fullDefense', 'delay', 'rollInit', 'quickCast', 'jack', 'driveVehicle', 'firstAid'] as const;
+export const BAR_MAIN = ['quickAttack', 'quickReload', 'fullDefense', 'delay', 'rollInit', 'quickCast', 'jack', 'driveVehicle'] as const;
 export const BAR_REST = ['holdTarget', 'moraleTest', 'summonSpirit', 'assense', 'astralAttack', 'hitchRide', 'jamLink', 'droneLink', 'perceive', 'notice', 'sneak',
-  'athletics', 'searchPerson', 'socialTest', 'negotiatePay', 'rally', 'quickBypass', 'naturalHeal'] as const;
+  'athletics', 'searchPerson', 'socialTest', 'negotiatePay', 'rally', 'quickBypass', 'firstAid', 'naturalHeal'] as const;
 /** The order before v0.99.5: the Combat column (enabledActions) keeps it. */
 const COLUMN_ORDER = ['quickAttack', 'quickCast', 'quickReload', 'fullDefense', 'delay', 'rollInit', 'summonSpirit', 'assense', 'astralAttack', 'holdTarget',
   'perceive', 'notice', 'sneak', 'athletics', 'searchPerson', 'socialTest', 'negotiatePay', 'rally', 'moraleTest', 'firstAid', 'naturalHeal', 'quickBypass',

@@ -519,7 +519,7 @@ function arrangeTracker(html: HTMLElement, combat: any): void {
     banner.className = 'sr2e-pass-banner';
     banner.setAttribute('role', 'status');
     if (list?.parentElement) list.parentElement.insertBefore(banner, list);
-    else (html.querySelector('.combat-tracker-header, header') ?? html).appendChild(banner);
+    else (html.querySelector('.combat-tracker-header, header:not(.window-header)') ?? html).appendChild(banner);
   }
   banner.replaceChildren();
   const title = document.createElement('div');

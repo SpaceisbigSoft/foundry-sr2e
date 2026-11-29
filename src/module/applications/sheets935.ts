@@ -75,6 +75,8 @@ function actionBarMenu(body: HTMLElement): void {
     if (!open && focus === 'button') btn.focus();
   };
   btn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); set(!isOpen(), isOpen() ? null : 'first'); });
+  // v0.99.5 live check: a bar button's tooltip stayed on screen over the dialog it opened: put it away on the click.
+  bar.addEventListener('click', (ev) => { if ((ev.target as HTMLElement | null)?.closest?.('button')) (globalThis as any).game?.tooltip?.deactivate?.(); });
   wrap.addEventListener('keydown', (ev) => {
     if (!isOpen()) return;
     if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); set(false, 'button'); return; }

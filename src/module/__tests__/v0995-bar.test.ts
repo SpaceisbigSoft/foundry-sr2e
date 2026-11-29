@@ -58,13 +58,13 @@ describe('v0.99.5 D: every bar action has an area', () => {
 
 describe('v0.99.5 D: the main row per kind of character', () => {
   const expect: Record<string, string[]> = {
-    samurai: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'firstAid'],
-    mage: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'quickCast', 'firstAid'],
-    decker: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'jackIn', 'firstAid'],
-    rigger: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'driveVehicle', 'firstAid'],
-    adept: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'firstAid'],
-    npc: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'firstAid'],
-    spirit: ['quickAttack', 'firstAid'],
+    samurai: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit'],
+    mage: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'quickCast'],
+    decker: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'jackIn'],
+    rigger: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'driveVehicle'],
+    adept: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit'],
+    npc: ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit'],
+    spirit: ['quickAttack'],
   };
   for (const [kind, f] of Object.entries(KINDS)) {
     test(`${kind}: the main row, by area; the rest by area too`, () => {
@@ -85,9 +85,9 @@ describe('v0.99.5 D: the main row per kind of character', () => {
     assert.equal(main({ ...base, caster: true }).find((a) => a.action === 'quickCast')!.why, 'SR2E.App.Sheets.whyNoSpells');
     assert.ok(main(KINDS['samurai']!).filter((a) => a.area === 'combat' && a.action !== 'quickAttack' && a.action !== 'quickReload').every((a) => !a.enabled && a.why));
   });
-  test('a full main row (mage-decker-rigger) is still one row: nine buttons', () => {
+  test('a full main row (mage-decker-rigger) is still one row: eight buttons (v0.99.5 live check: First aid behind More…)', () => {
     const all = { ...base, caster: true, spells: 1, decks: 1, deckActive: true, rigger: true, vehicle: true };
-    assert.equal(main(all).length, 9);
+    assert.equal(main(all).length, 8);
     grouped(main(all));
   });
 });

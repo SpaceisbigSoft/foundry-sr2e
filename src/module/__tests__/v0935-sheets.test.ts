@@ -61,7 +61,7 @@ describe('v0.93.5 greyed actions (rules/actions935.ts)', () => {
     // The situational buttons don't move the others.
     assert.deepEqual(bar.filter((a) => a.group !== 'urgent').map((a) => a.action), actionBar(base).map((a) => a.action));
     // v0.99.5 D: the main row by area (combat's five, then First aid); see v0995-bar.test.ts.
-    assert.deepEqual(bar.filter((a) => a.group === 'main').map((a) => a.action), ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit', 'firstAid']);
+    assert.deepEqual(bar.filter((a) => a.group === 'main').map((a) => a.action), ['quickAttack', 'quickReload', 'fullDefense', 'delayAction', 'rollInit']);
     assert.equal(BAR_MAIN.length + BAR_REST.length, new Set([...BAR_MAIN, ...BAR_REST]).size);
   });
   test('greyed means "applies to this kind of character": a mundane gets no Cast or Summon, a magician gets them greyed', () => {

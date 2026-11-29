@@ -2768,7 +2768,7 @@ function registerCombatTracker(): void {
         ? tx('SR2E.Card.Chat.everyCombatantRollsVsTheSurprise', { surpriseAttribute: RULES.SURPRISE.attribute, surpriseTn: RULES.SURPRISE.tn })
         : tx('SR2E.Card.Chat.everyCombatantRollsVsTheLosing', { surpriseAttribute: RULES.SURPRISE.attribute, surpriseTn: RULES.SURPRISE.tn });
       btn.addEventListener('click', (ev) => { ev.preventDefault(); void combat.rollSurprise?.(); });
-      const anchor = root.querySelector('.combat-tracker-header, header, .encounter-controls') ?? root.firstElementChild;
+      const anchor = root.querySelector('.combat-tracker-header, header:not(.window-header), .encounter-controls') ?? root.firstElementChild;
       (anchor ?? root).appendChild(btn);
       // v0.60.0: roll initiative for every NPC still without a score (only when Foundry's own header button isn't there).
       if (!root.querySelector('[data-sr2e-action="rollNpcs"], [data-action="rollNPC"]')) {
