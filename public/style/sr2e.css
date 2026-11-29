@@ -2169,3 +2169,24 @@ li.chat-message.sr2e-card .sr2e-banner ~ .sr2e-roll details.sr2e-fold .sr2e-sum-
 .sr2e-init-mode .sr2e-init-pass { font-weight: 700; padding: 0 0.4rem; border-radius: 3px; background: var(--color-cool-4); }
 .sr2e-init-mode.sr2e-init-sr3 { border-left: 4px solid var(--color-warm-2); }
 /* ==== end initiative mode ==== */
+
+/* ==========================================================================
+   v0.99.5: the design pass (the owner, 29 Nov 2026, from the UI review part B). Four blocks, each kept together.
+   ========================================================================== */
+/* ==== v0.99.5 A: controls (button kinds, one checkbox, three heading levels) ==== */
+/* ==== end v0.99.5 A ==== */
+
+/* (spacer between blocks: keep) */
+
+/* ==== v0.99.5 B: one colour per area ==== */
+/* ==== end v0.99.5 B ==== */
+
+/* (spacer between blocks: keep) */
+
+/* ==== v0.99.5 C: the combat tracker in SR2e's look ==== */
+/* ==== end v0.99.5 C ==== */
+
+/* (spacer between blocks: keep) */
+
+/* ==== v0.99.5 D: the sheet action bar by area ==== */
+/* ==== end v0.99.5 D ==== */
