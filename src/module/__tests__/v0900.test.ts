@@ -71,6 +71,11 @@ describe('v0.90.0 release polish', () => {
     assert.match(wf, /releases\/latest\/download\/shadowrun2e_unified\.json/);
     assert.match(wf, /releases\/download\/' \+ process\.env\.RELEASE_TAG \+ '\/shadowrun2e_unified\.zip/);
     assert.match(wf, /test "v\$v" = "\$\{GITHUB_REF_NAME\}"/);
+    // v0.99.4: the install addresses are in the repository's system.json too, so a local build keeps Foundry's Update
+    // link; the download names this version's release.
+    const sj = JSON.parse(read('public', 'system.json'));
+    assert.equal(sj.manifest, 'https://github.com/SpaceisbigSoft/foundry-sr2e/releases/latest/download/shadowrun2e_unified.json');
+    assert.equal(sj.download, `https://github.com/SpaceisbigSoft/foundry-sr2e/releases/download/v${sj.version}/shadowrun2e_unified.zip`);
     // v0.99.4: a push to main with a new version releases itself; an already released version does nothing.
     assert.match(wf, /branches: \[main\]/);
     assert.match(wf, /gh release view "\$tag"/);

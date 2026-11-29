@@ -5,6 +5,7 @@ This is the history of the unofficial Shadowrun 2nd Edition system for Foundry V
 ## v0.99.4 — Long names on chat cards (29 Nov 2026)
 - **Fixed:** a long speaker name on a chat card (such as "Noor “Soot” Underwood (The Broken Zealots, leader)") wraps inside the card instead of running past its right edge.
 - **Releases publish themselves:** a new version pushed to the repository makes its GitHub release on its own, after the tests and build pass, so an update reaches Foundry's **Update** button without a manual step. Small fixes are gathered into fewer releases.
+- **The update link survives a local install:** the install addresses are in the repository's `system.json` too, so a copy installed from the source (not from a release) still gets Foundry's **Update** button.
 - API changes: none.
 
 ## v0.99.3 — Every chat card in one look (29 Nov 2026)
