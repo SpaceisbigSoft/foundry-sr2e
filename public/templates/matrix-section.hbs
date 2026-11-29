@@ -3,7 +3,7 @@
   <h2 data-heading="Matrix">{{sr2eT "SR2E.UI.matrix"}}{{#if matrix.jackedIn}} <span class="sr2e-status">{{sr2eT "SR2E.UI.jackedIn"}}{{#if matrix.host}} · {{matrix.host.name}}{{#if matrix.host.known}} ({{matrix.host.code}}-{{matrix.host.value}}){{/if}}{{else}} {{sr2eT "SR2E.UI.grid"}}{{/if}}</span>{{/if}}</h2>
   {{#if matrix.m}}
   <div class="sr2e-row">
-    <span>{{sr2eT "SR2E.UI.mpcp2" deckName=matrix.m.deckName}} <strong>{{matrix.m.mpcp}}</strong></span>
+    <span>{{sr2eT "SR2E.UI.mpcp2" deckName=matrix.deckLabel}} <strong>{{matrix.m.mpcp}}</strong></span>
     <span>{{sr2eT "SR2E.UI.bodEvasionMaskingSensors" bod=matrix.m.bod evasion=matrix.m.evasion masking=matrix.m.masking sensors=matrix.m.sensors}}{{#if matrix.m.hardening}} {{sr2eT "SR2E.UI.hardening2" hardening=matrix.m.hardening}}{{/if}}</span>
   </div>
   <div class="sr2e-row">
@@ -20,7 +20,7 @@
   <div class="sr2e-row">
     <span>{{sr2eT "SR2E.UI.hackingPool"}} <strong>{{system.derived.hackingPoolLeft}} / {{system.derived.hackingPool}}</strong></span>
     <label class="sr2e-inline">{{sr2eT "SR2E.UI.spent"}} <input type="number" name="system.poolSpent.hacking" value="{{system.poolSpent.hacking}}" min="0"></label>
-    <span>{{sr2eT "SR2E.UI.matrixInit"}} <strong>{{matrix.m.reaction}} + {{matrix.m.initiativeDice}}d6</strong></span>
+    <span>{{sr2eT "SR2E.UI.matrixInit"}} <strong>{{matrix.m.reaction}} + {{matrix.m.initiativeDice}}D6</strong></span>
     <span>{{sr2eT "SR2E.UI.detectionFactor"}} <strong>{{matrix.m.detectionFactor}}</strong></span>
     {{#if matrix.m.nonCombat97}}<span>{{sr2eT "SR2E.MxIc97.nonCombat"}} <strong>{{matrix.m.nonCombat97}}</strong></span>{{/if}}
     <span{{#if matrix.m.memory.over}} class="sr2e-warn"{{/if}}>{{sr2eT "SR2E.UI.memoryMp" used=matrix.m.memory.used activeMemory=matrix.m.activeMemory}}</span>

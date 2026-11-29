@@ -3640,7 +3640,8 @@ export class SR2CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         const pvLine = pv.pool
           ? (c.twice ? tx('SR2E.App.Sheets.previewDicePoolTwice', { dice, pool, power, level, damageType }) : tx('SR2E.App.Sheets.previewDicePool', { dice, pool, power, level, damageType }))
           : (c.twice ? tx('SR2E.App.Sheets.previewDiceTwice', { dice, power, level, damageType }) : tx('SR2E.App.Sheets.previewDice', { dice, power, level, damageType }));
-        box.innerHTML = `<strong class="sr2e-tn">${tx('SR2E.App.Sheets.tnValue', { tn: escHtml(tn) })}</strong>${pvLine}
+        // v0.99.4 (UI review): the dot between the TN and the dice is its own span, hidden where the TN stands on its own line.
+        box.innerHTML = `<strong class="sr2e-tn">${tx('SR2E.App.Sheets.tnValue', { tn: escHtml(tn) })}</strong><span class="sr2e-pv-sep" aria-hidden="true"> · </span>${pvLine}
           <ul><li>${escHtml(pv.baseLabel)} ${escHtml(pv.base)}</li>${rows}</ul>${pv.ammoShort ? `<p class="sr2e-warn">${escHtml(pv.ammoShort)}</p>` : ""}`;
       } catch (err) {
         box.textContent = "";
@@ -4717,6 +4718,8 @@ function matrixContext(actor: any) {
     jammed: actor.system.matrix?.jammed?.active ? (actor.system.matrix.jammed.by ? tx('SR2E.App.Sheets.wirelessLinkJammedBy', { by: actor.system.matrix.jammed.by, rating: actor.system.matrix.jammed.rating }) : tx('SR2E.App.Sheets.wirelessLinkJammed', { rating: actor.system.matrix.jammed.rating })) : "",
     suite: actor.programmingSuite?.() ?? 0,
     m: actor.system.derived.matrix,
+    // v0.99.4 (UI review): a deck named "Cyberdeck (MPCP 6)" reads "Cyberdeck: MPCP 6", not "Cyberdeck (MPCP 6): MPCP 6".
+    deckLabel: String(actor.system.derived.matrix?.deckName ?? "").replace(/\s*\(\s*MPCP\s*\d+\s*\)\s*/i, " ").trim(),
     // v0.73.0 (O24): the code shows once the character has analyzed the host (the GM always).
     host: host ? { uuid: host.uuid, name: host.name, code: host.system.securityCode, value: host.system.securityValue, known: actor.hostKnowledgeOf ? actor.hostKnowledgeOf(host) === "analyzed" : true } : null,
     jackedIn: actor.isJackedIn?.() ?? false,
@@ -5864,7 +5867,8 @@ export class SR2ItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       mountPointChoices: [{ key: "", label: tx('SR2E.App.Sheets.byKind') }, { key: "firm", label: tx('SR2E.App.Sheets.firmpoint') }, { key: "hard", label: tx('SR2E.App.Sheets.hardpoint') }],
       // v0.55.0: feeds, armor kind, a toxin carried (gear with a toxin on the same sheet), the cyberware a cybergun is built into, patches.
       feedChoices: FEEDS.map((key) => ({ key, label: ({ clip: () => tx('SR2E.App.Sheets.clipMagazine'), belt: () => tx('SR2E.App.Sheets.belt'), cylinder: () => tx('SR2E.App.Sheets.cylinderRevolver'), internal: () => tx('SR2E.App.Sheets.internalMagazineTube'), break: () => tx('SR2E.App.Sheets.breakAction') } as Record<string, () => string>)[key]?.() ?? key })),
-      armorKindChoices: [["auto", tx('SR2E.App.Sheets.autoMeleeImpactThrownAnd')], ["ballistic", tx('SR2E.App.Sheets.ballistic')], ["impact", tx('SR2E.App.Sheets.impact')]].map(([key, label]) => ({ key, label })),
+      // v0.99.4 (UI review): a short "Auto" (the list cut the long one); the label's tooltip says what it picks.
+      armorKindChoices: [["auto", tx('SR2E.App.Sheets.autoArmorKind')], ["ballistic", tx('SR2E.App.Sheets.ballistic')], ["impact", tx('SR2E.App.Sheets.impact')]].map(([key, label]) => ({ key, label })),
       toxinChoices: [{ key: "", label: tx('SR2E.App.Sheets.none') }, ...[...((item.parent?.items ?? []) as any[])].filter((i: any) => i.type === "gear" && i.system?.toxin?.kind).map((i: any) => ({ key: i.id, label: `${i.name} (${i.system.toxin.kind})` }))],
       implantChoices: [{ key: "", label: tx('SR2E.App.Sheets.notACybergun') }, ...[...((item.parent?.items ?? []) as any[])].filter((i: any) => i.type === "cyberware" && !i.system?.bioware).map((i: any) => ({ key: i.id, label: i.name }))],
       patchChoices: RULES.PATCHES.kinds.map((k) => ({ key: k, label: k ? cap(k) : tx('SR2E.App.Sheets.notAPatch') })),
@@ -6239,6 +6243,12 @@ function poolsOf(actor: any): any[] {
   return pools;
 }
 
+/** v0.99.4 (UI review): a condition status as a tag: "ok" is "OK", the others start with a capital ("Dead"). */
+export function statusTitle(status: unknown): string {
+  const st = String(status ?? "") || "ok";
+  return st === "ok" ? tx('SR2E.Card.Status.ok') : st.charAt(0).toLocaleUpperCase() + st.slice(1);
+}
+
 /**
  * The sheet header's summary: the pools (for the status strip) and the status chips. v0.81.0 (S-9): the condition,
  * initiative and actions it also built are shown by the status strip since v0.68 and were never read.
@@ -6286,7 +6296,12 @@ function summaryContext(actor: any): any {
     if (["unconscious", "bleeding", "dead"].includes(st) || String(st).startsWith("sr2eWound")) continue;
     chips.push(statusLabel(String(st)));
   }
-  return { pools, chips, showRow: chips.length > 0 };
+  // v0.99.4 (UI review): the tags in one case ("Broken", "Jacked in"), and a state named twice (the sheet's "jacked in" and
+  // the token status "Jacked in") shown once.
+  const seen = new Set<string>();
+  const tags = chips.map((c) => String(c ?? "")).filter((c) => c).map((c) => c.charAt(0).toLocaleUpperCase() + c.slice(1))
+    .filter((c) => { const k = c.toLocaleLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  return { pools, chips: tags, showRow: tags.length > 0 };
 }
 
 /**
@@ -6610,7 +6625,8 @@ function riggingContext(actor: any) {
       }
       const l = actor.remoteLink?.(d);
       const link = d.system.jammed?.active ? tx('SR2E.App.Sheets.jammed') : l?.check?.checked ? l.check.note : "";
-      return { uuid: d.uuid, name: d.name, status: d.system.derived?.status ?? "ok", pilot: d.system.derived?.autopilotRating ?? 0,
+      // v0.99.4 (UI review): the status word in title case ("OK", "Dead"), as the other status tags.
+      return { uuid: d.uuid, name: d.name, status: statusTitle(d.system.derived?.status ?? "ok"), pilot: d.system.derived?.autopilotRating ?? 0,
         ctl: d.system.controllerUuid === actor.uuid ? modeLabel(d.system.controlMode) : "", link, linkBad: Boolean(d.system.jammed?.active || (l?.check?.checked && (!l.check.inRange || l.check.far))) };
     }),
     // v0.98.0 (RULES.VRIG_V98): the captain's chair and the network's Signal Monitor.
@@ -6828,7 +6844,7 @@ export class SR2VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       modeLabel: modeLabel(sys.controlMode) ?? sys.controlMode,
       autopilotLabel: sys.drone ? tx('SR2E.App.Sheets.pilotRating', { rating: sys.derived?.autopilotRating ?? 0 }) : tx('SR2E.App.Sheets.autonavRating', { rating: sys.derived?.autopilotRating ?? 0 }),
       initiative: ctl && sys.controlMode === "jumped" && ctl.system.derived?.rigging?.jumpedIn
-        ? `${ctl.system.derived.rigging.reaction} + ${ctl.system.derived.rigging.initiativeDice}d6 (${ctl.name})`
+        ? `${ctl.system.derived.rigging.reaction} + ${ctl.system.derived.rigging.initiativeDice}D6 (${ctl.name})`
         : tx('SR2E.App.Sheets.initiativeAutopilot', { reaction: sys.derived?.reaction ?? 0, dice: sys.derived?.initiativeDice ?? 1 }),
       occupants: (sys.occupants ?? []).map((uuid: string, index: number) => ({ uuid, index, name: fromUuidSync(uuid)?.name ?? tx('SR2E.App.Sheets.gone') })),
       crashPower: crashDamage(Number(sys.currentSpeed ?? 0)).power,

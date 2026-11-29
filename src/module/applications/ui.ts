@@ -466,7 +466,8 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       money, totals: { ...totals, nuyenText: totals.nuyen.toLocaleString(), behind: totals.behind.join(', ') },
       calc: { ...SR2GmPanel.calc, result: SR2GmPanel.calcResult() },
       undo: {
-        next: newest ? `${newest.label} (${newest.userName}, ${ago(newest.last)})` : '',
+        // v0.99.4 (UI review): the line starts with a capital ("Card “…” deleted").
+        next: newest ? `${newest.label.charAt(0).toLocaleUpperCase()}${newest.label.slice(1)} (${newest.userName}, ${ago(newest.last)})` : '',
         steps: steps.slice(0, 25).map((s) => ({ id: s.id, label: s.label, user: s.userName, ago: ago(s.last), count: s.entries.length, partial: Boolean(s.partial),
           lines: s.entries.slice(-12).reverse().map((e) => describeEntry(e)), more: Math.max(0, s.entries.length - 12) })),
         // v0.90.0: one counted text (the template built an English plural).

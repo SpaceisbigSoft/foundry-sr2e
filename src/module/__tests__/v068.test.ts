@@ -44,7 +44,7 @@ describe('the status strip context', () => {
     const knife = { id: 'k1', name: 'Knife', type: 'weapon', system: { melee: true, ready: true } };
     const s = ui.stripContext(actorStub({ items: [knife, gun] }), [{ key: 'combat', label: 'Combat', left: 2, total: 5 }, { key: 'karma', label: 'Karma', left: 0, total: 0 }]);
     // v0.71.0 (R15): the strip shows what the combatant rolls: Reaction 6 less the +1 wound's initiative penalty.
-    assert.equal(s.init, '5 + 2d6');
+    assert.equal(s.init, '5 + 2D6');
     assert.equal(s.wound, '+1');
     assert.equal(s.pools.length, 1);
     assert.deepEqual(s.pools[0].pips.map((p: any) => p.filled), [true, true, false, false, false]);

@@ -424,6 +424,11 @@ a.sr2e-drag-item { cursor: grab; }
 .sr2e.sheet input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0; flex: 0 0 auto; }
 .sr2e.sheet .sr2e-row .sr2e-wide, .sr2e.sheet .sr2e-row label.sr2e-wide { flex: 1 1 100%; }
 .sr2e.sheet .sr2e-row .sr2e-wide input[type="text"], .sr2e.sheet .sr2e-row .sr2e-wide textarea { width: 100%; }
+/* v0.99.4 (UI review): the vehicle's Sensors row: the checkboxes, buttons and lock chips sit on the list's line (they
+   floated half a line up, over the Mode label), and a wrapped item starts a clean line. */
+.sr2e.sheet .sr2e-vehicle .sr2e-row.sr2e-vsensors { align-items: flex-end; row-gap: 0.4rem; }
+.sr2e.sheet .sr2e-vehicle .sr2e-row.sr2e-vsensors > label:has(> input[type="checkbox"]) { align-self: flex-end; min-height: 1.8rem; }
+.sr2e.sheet .sr2e-vehicle .sr2e-row.sr2e-vsensors > :is(button, .sr2e-chip) { align-self: flex-end; min-height: 1.8rem; height: auto; white-space: nowrap; }
 .sr2e.sheet .sr2e-row > button, .sr2e.sheet .sr2e-row > span > button { align-self: flex-end; }
 
 /* Buttons and icon links: one compact size everywhere on the sheets. */
@@ -503,6 +508,9 @@ a.sr2e-drag-item { cursor: grab; }
 
 /* Item sheet: fields in an even grid that reflows with the width. */
 .sr2e.sheet.item .sr2e-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); align-items: end; gap: 0.45rem 0.7rem; }
+/* v0.99.4 (UI review): columns of at least 9rem, so a list's choice ("(none / from name)", "Net successes only") isn't cut
+   in a narrow window (two columns there instead of three). */
+.sr2e.sheet.item .sr2e-row { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
 .sr2e.sheet.item .sr2e-row label input[type="text"], .sr2e.sheet.item .sr2e-row label select { width: 100%; max-width: none; }
 .sr2e.sheet.item .sr2e-row label input[type="number"] { width: 4.2rem; }
 .sr2e.sheet.item .sr2e-row label:has(> input[type="checkbox"]) { align-self: end; padding: 0 0 0.4rem; }
@@ -643,6 +651,8 @@ body.theme-light .sr2e-add table.sr2e-add-list th, body.theme-light .sr2e-add .s
 .sr2e-add.themed.theme-dark table.sr2e-add-list th, .sr2e-add.themed.theme-dark .sr2e-add-foot { background: var(--sr2e-window); }
 .sr2e-add table.sr2e-add-list td, .sr2e-add table.sr2e-add-list th { padding: 0.2rem 0.3rem; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); vertical-align: middle; }
 .sr2e-add table.sr2e-add-list tr:hover td { background: color-mix(in srgb, currentColor 6%, transparent); }
+/* v0.99.4 (UI review): no Availability shows a muted "—". */
+.sr2e-add table.sr2e-add-list td > .sr2e-none { color: var(--sr2e-muted); }
 .sr2e-add .sr2e-add-name { cursor: pointer; font-weight: 600; }
 .sr2e-add .sr2e-add-what, .sr2e-add .sr2e-add-from { font-size: 0.75rem; }
 .sr2e-add input.sr2e-add-amount { width: 3rem; height: 1.5rem; text-align: center; }
@@ -718,6 +728,14 @@ body.theme-light .sr2e-add table.sr2e-add-list th, body.theme-light .sr2e-add .s
 .sr2e-sb table.sr2e-sb-summary th, .sr2e-sb table.sr2e-sb-summary td { padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 .sr2e-sb table.sr2e-sb-summary th { width: 9rem; color: var(--sr2e-muted); font-weight: 600; }
 .sr2e-sb .sr2e-sb-foot-right { display: inline-flex; gap: 0.4rem; }
+/* v0.99.4 (UI review): in a narrow window the footer wraps (Build the scene on its own line, inside the window)
+   instead of running past the edge; a button's own text wraps too. */
+.sr2e-sb .sr2e-wiz-foot { flex-wrap: wrap; row-gap: 0.35rem; }
+.sr2e-sb .sr2e-sb-foot-right { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; margin-left: auto; }
+.sr2e-sb .sr2e-wiz-foot button { max-width: 100%; height: auto; min-height: 1.9rem; white-space: normal; overflow-wrap: anywhere; }
+.sr2e-sb .sr2e-wiz-foot > .hint { min-width: 8rem; }
+/* v0.99.4 (UI review): a kind of place's description in normal case (the card is a button, and buttons are upper case). */
+.sr2e-look .sr2e-sb .sr2e-sb-card > .hint, .sr2e-look .sr2e-sb .sr2e-sb-backdrop > .hint { text-transform: none; letter-spacing: normal; font-family: var(--sr2e-font-body, inherit); font-weight: 400; }
 .sr2e-sb .sr2e-wiz-foot > .hint { flex: 1 1 auto; text-align: center; }
 .sr2e-sb textarea { width: 100%; resize: vertical; }
 .sr2e-gm-panel .sr2e-gm-sb button { width: auto; flex: 0 0 auto; }
@@ -988,6 +1006,11 @@ body.sr2e-see-through .application.sr2e-look > .window-content { backdrop-filter
 .application.sr2e-look .sr2e-header > img { border-radius: 0; border-color: var(--sr2e-rule-strong); background: var(--sr2e-raised); }
 .application.sr2e-look .sr2e-header input[name="name"] { font-family: var(--sr2e-font-head); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--sr2e-ink); background: transparent; border-color: transparent; border-bottom-color: var(--sr2e-rule); }
 .application.sr2e-look .sr2e-header input[name="name"]:is(:hover, :focus) { background: var(--sr2e-sunk); border-color: var(--sr2e-rule-strong); }
+/* v0.99.4 (UI review): a long name shows whole: the font steps down with the name's length (the template gives it as
+   --sr2e-name-len) to fit the header, down to 0.85rem; a name longer still ends in "…", with the full name as the
+   tooltip. Still an ordinary field to edit. */
+.application.sr2e-look.sr2e.sheet .sr2e-header { container-type: inline-size; }
+.application.sr2e-look.sr2e.sheet .sr2e-header input[name="name"] { --sr2e-name-len: 20; min-width: 0; text-overflow: ellipsis; font-size: clamp(0.85rem, calc((100cqi - 7rem) / var(--sr2e-name-len) * 1.43), var(--sr2e-name-max, 1.35rem)); }
 .application.sr2e-look .sr2e-banner { font-family: var(--sr2e-font-head); }
 .application.sr2e-look .sr2e-add table.sr2e-add-list th, .application.sr2e-look .sr2e-add-foot, .sr2e-add.application.sr2e-look :is(table.sr2e-add-list th, .sr2e-add-foot) { background: var(--sr2e-window); }
 .application.sr2e-look .sr2e-wiz-totals, .application.sr2e-look .sr2e-help-topics { background: var(--sr2e-raised); border-color: var(--sr2e-rule); }
@@ -1078,6 +1101,9 @@ li.chat-message.sr2e-card .message-header { color: var(--sr2e-muted); }
 /* v0.99.3 (the owner: every chat card looks the same): other packages' and Foundry's own cards get the shell; their
    own light panels (Foundry's dice rolls, tables, journal links) follow it. */
 li.chat-message.sr2e-card-other .message-content :is(.dice-roll .dice-formula, .dice-roll .dice-total, .dice-tooltip, .dice-tooltip .dice, table, th, td, blockquote, code, pre) { background: var(--sr2e-sunk); color: var(--sr2e-ink); border-color: var(--sr2e-rule); box-shadow: none; }
+/* v0.99.4 (UI review): the formula and total bars stand out from the card (in Corp the field fill and the card were two
+   near-equal greys): the monitor boxes' outline colour (3:1 or more on the window in every theme), the text in ink. */
+li.chat-message.sr2e-card-other .message-content :is(.dice-roll .dice-formula, .dice-roll .dice-total) { border: 1px solid var(--sr2e-box-line); color: var(--sr2e-ink); font-weight: 600; }
 li.chat-message.sr2e-card-other .message-content :is(h1, h2, h3, h4) { font-family: var(--sr2e-font-head); color: var(--sr2e-ink); border-color: var(--sr2e-rule); }
 li.chat-message.sr2e-card-other .message-content a:not(.content-link):not(.inline-roll) { color: var(--sr2e-accent); }
 /* Whispers and blind rolls stay recognisable: a dashed (whisper) or dotted (blind) edge in the accent. */
@@ -1244,6 +1270,11 @@ body.sr2e-theme-contrast li.chat-message.sr2e-card { border-width: 2px; border-l
 .application.sr2e-look .sr2e-strip-weapon > a { color: var(--sr2e-ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .application.sr2e-look .sr2e-strip-weapon > a > i { color: var(--sr2e-combat-text); }
 .application.sr2e-look .sr2e-strip-weapon > a:hover { color: var(--sr2e-accent); }
+/* v0.99.4 (UI review): a long weapon name ends in "…" inside the strip (its full name is the link's tooltip); the
+   ammo and mode stay in view. */
+.application.sr2e-look .sr2e-strip-weapon { min-width: 0; }
+.application.sr2e-look .sr2e-strip-weapon > a { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.application.sr2e-look .sr2e-strip-weapon > :not(a) { flex: 0 0 auto; }
 .application.sr2e-look .sr2e-strip-weapon > b.low { color: var(--sr2e-street-text); }
 .application.sr2e-look .sr2e-strip-weapon.out > b { color: var(--sr2e-danger); }
 .application.sr2e-look .sr2e-strip-weapon > em { color: var(--sr2e-muted); }
@@ -1316,6 +1347,11 @@ body.sr2e-theme-contrast li.chat-message.sr2e-card { border-width: 2px; border-l
 .application.sr2e-look.sr2e-look .sr2e-stepper > button.sr2e-step { flex: 0 0 auto; width: 1.15rem; min-width: 0; height: auto; min-height: 0; padding: 0; margin: 0; font-family: var(--sr2e-font-num); font-size: 0.85rem; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: none; border-radius: 0; }
 .application.sr2e-look .sr2e-stepper:has(> input[readonly], > input:disabled) > button.sr2e-step { display: none; }
 .application.sr2e-look .sr2e-attributes .sr2e-stepper > input[type="number"] { width: 2.6rem; }
+/* v0.99.4 (UI review): an NPC's, spirit's or IC's stat box with − / + grows to hold the value and both buttons (the
+   2.85rem box clipped the value and hid +). */
+.application.sr2e-look .sr2e-statgrid .sr2e-stat:has(> .sr2e-stepper) { width: auto; min-width: 2.85rem; padding-inline: 0.2rem; }
+.application.sr2e-look .sr2e-statgrid .sr2e-stat > .sr2e-stepper { max-width: none; }
+.application.sr2e-look .sr2e-statgrid .sr2e-stat > .sr2e-stepper > input[type="number"] { width: 2.4rem; min-width: 2.4rem; }
 
 /* --- The monitor: − / + per track, the keyboard focus, and what a click would fill or clear. */
 .sr2e-cm .sr2e-cm-track:has(.sr2e-cm-steps) { width: 22.5rem; }
@@ -1333,6 +1369,8 @@ body.sr2e-theme-contrast li.chat-message.sr2e-card { border-width: 2px; border-l
 .application.sr2e-look .sr2e-roll-side { position: sticky; top: 0; min-width: 0; }
 .application.sr2e-look .sr2e-roll-side > .sr2e-preview { margin: 0; padding: 0.5rem 0.65rem; border-top: 2px solid var(--sr2e-accent); }
 .application.sr2e-look .sr2e-roll-side > .sr2e-preview .sr2e-tn { display: block; margin-bottom: 0.3rem; font-family: var(--sr2e-font-num); font-size: 1.5rem; line-height: 1.1; color: var(--sr2e-ink); }
+/* v0.99.4 (UI review): no orphaned "·" at the start of the dice line when the TN stands on its own line. */
+.application.sr2e-look .sr2e-roll-side > .sr2e-preview .sr2e-pv-sep { display: none; }
 .application.sr2e-look .sr2e-roll-side > .sr2e-preview ul { margin: 0.2rem 0 0; padding-left: 0; list-style: none; font-size: 0.78rem; }
 .application.sr2e-look .sr2e-roll-side > .sr2e-preview li { padding: 0.1rem 0; border-bottom: 1px solid var(--sr2e-rule); }
 .application.sr2e-look .form-group.sr2e-pool-field { padding: 0.25rem 0.45rem; background: var(--sr2e-raised); border-left: 3px solid var(--sr2e-accent); }
@@ -1356,6 +1394,22 @@ li.chat-message.sr2e-card .sr2e-gm-tools { padding-left: 0.45rem; border-left: 4
 .application.sr2e-look .sr2e-house-rules fieldset.sr2e-folded > :not(legend) { display: none; }
 .application.sr2e-look .sr2e-house-rules .sr2e-hr-hidden { display: none; }
 .application.sr2e-look .sr2e-house-rules .sr2e-hr-none { color: var(--sr2e-muted); }
+/* v0.99.4 (UI review): labels in normal line spacing (Foundry gives a label the input's line height, so a two-line
+   label stood twice as tall as its text). */
+.application.sr2e-look .sr2e-house-rules .form-group > label, .application.sr2e-look#sr2e-roll-privacy .form-group > label { line-height: 1.25; align-self: center; padding: 0.1rem 0; }
+/* v0.99.4 (UI review): the roll privacy window: the kind, your default and the table's default in three columns with
+   headings; each list as wide as its longest choice (no cut "Foundry's chat"), all on their own row when narrow. */
+.application.sr2e-look#sr2e-roll-privacy .sr2e-privacy { container-type: inline-size; }
+.application.sr2e-look#sr2e-roll-privacy .sr2e-privacy :is(.sr2e-privacy-head, .form-group.sr2e-privacy-row) { display: grid; grid-template-columns: minmax(6rem, 1fr) auto auto; gap: 0.25rem 0.5rem; align-items: center; margin: 0 0 0.35rem; }
+.application.sr2e-look#sr2e-roll-privacy .sr2e-privacy .form-group.sr2e-privacy-row > .form-fields { display: contents; }
+.application.sr2e-look#sr2e-roll-privacy .sr2e-privacy .form-group.sr2e-privacy-row select { width: auto; min-width: 0; max-width: 100%; flex: none; }
+.application.sr2e-look#sr2e-roll-privacy .sr2e-privacy .sr2e-privacy-head > span { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--sr2e-muted, inherit); }
+@container (max-width: 30rem) {
+  .application.sr2e-look#sr2e-roll-privacy .sr2e-privacy :is(.sr2e-privacy-head, .form-group.sr2e-privacy-row) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .application.sr2e-look#sr2e-roll-privacy .sr2e-privacy .form-group.sr2e-privacy-row > label { grid-column: 1 / -1; }
+  .application.sr2e-look#sr2e-roll-privacy .sr2e-privacy .sr2e-privacy-head > span:first-child { display: none; }
+  .application.sr2e-look#sr2e-roll-privacy .sr2e-privacy .form-group.sr2e-privacy-row select { width: 100%; }
+}
 
 /* v0.74.0: outcomes that read at a glance, coloured by how the roll went for whoever rolled it: good (a success,
    a dodge, damage resisted) or bad (a failure, a hit taken, damage taken). Solid banners (text on each fill checked
@@ -1423,6 +1477,9 @@ li.chat-message.sr2e-card.sr2e-card-note .message-content { font-size: 0.92em; }
 .application.sr2e-look .sr2e-bug-body { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; }
 .application.sr2e-look .sr2e-bug-text { flex: 1; min-height: 18rem; width: 100%; font-family: var(--sr2e-font-num); font-size: 0.8rem; white-space: pre; resize: vertical; }
 .application.sr2e-look .sr2e-bug-body .form-footer { display: flex; gap: 0.5rem; justify-content: flex-end; }
+/* v0.99.4 (UI review): the issues address wraps inside the window when it is narrow; the footer's buttons wrap too. */
+.application.sr2e-look .sr2e-bug-body p.hint > code { overflow-wrap: anywhere; word-break: break-word; }
+.application.sr2e-look .sr2e-bug-body .form-footer { flex-wrap: wrap; }
 .application.sr2e-look .sr2e-help-topics .sr2e-help-bug { width: 100%; margin: 0.3rem 0 0.5rem; }
 
 /* v0.89.8: the SR2e tools window (applications/tools.ts). */
@@ -1507,6 +1564,15 @@ li.chat-message.sr2e-card.sr2e-card-note .message-content { font-size: 0.92em; }
 .application.sr2e-look.sr2e-add .sr2e-add-info { margin-left: 0.2rem; font-size: 0.75rem; color: var(--sr2e-muted); cursor: pointer; }
 .application.sr2e-look.sr2e-add .sr2e-add-info:hover, .application.sr2e-look.sr2e-add .sr2e-add-info:focus-visible { color: var(--sr2e-accent); }
 @container (max-width: 640px) { .application.sr2e-look.sr2e-codex .sr2e-codex-main { grid-template-columns: 1fr; grid-template-rows: 45% 1fr; } .application.sr2e-look.sr2e-codex .sr2e-codex-browse { overflow-y: auto; border-right: none; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); } .application.sr2e-look.sr2e-codex .sr2e-codex-list { flex: none; overflow: visible; } }
+/* v0.99.4 (UI review): the list stopped mid-row with nothing to say it goes on: the list's last line fades out while
+   there is more below, scrolling stops on a whole row, and room at the end lets the last row clear the fade. */
+.application.sr2e-look.sr2e-codex :is(.sr2e-codex-list, .sr2e-codex-browse) { scroll-snap-type: y proximity; }
+.application.sr2e-look.sr2e-codex .sr2e-codex-row { scroll-snap-align: start; scroll-margin-top: 0.2rem; }
+.application.sr2e-look.sr2e-codex .sr2e-codex-list { padding-bottom: 1.4rem; mask-image: linear-gradient(to bottom, var(--sr2e-ink) calc(100% - 1.4rem), transparent); }
+@container (max-width: 640px) {
+  .application.sr2e-look.sr2e-codex .sr2e-codex-list { mask-image: none; padding-bottom: 0; }
+  .application.sr2e-look.sr2e-codex .sr2e-codex-browse { padding-bottom: 1.4rem; mask-image: linear-gradient(to bottom, var(--sr2e-ink) calc(100% - 1.4rem), transparent); }
+}
 .application.sr2e-look.sr2e-codex .sr2e-codex-sub { margin: 0.4rem 0 0.2rem; font-size: 0.85rem; border: none; color: var(--sr2e-muted); }
 .application.sr2e-look.sr2e-codex .sr2e-codex-desc img { max-width: 100%; height: auto; }
 .application.sr2e-look.sr2e-codex .sr2e-codex-summary { margin: 0 0 0.5rem; }
@@ -1754,7 +1820,7 @@ body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) .sr2e-cm-
   .sr2e-look.sr2e.sheet .sr2e-header { gap: 0.5rem; align-items: center; }
   .sr2e-look.sr2e.sheet .sr2e-header > img { width: 44px; height: 44px; }
   .sr2e-look.sr2e.sheet .sr2e-header-main { gap: 0.2rem; }
-  .sr2e-look.sr2e.sheet .sr2e-header input[name="name"] { height: 1.9rem; font-size: 1.1rem; }
+  .sr2e-look.sr2e.sheet .sr2e-header input[name="name"] { height: 1.9rem; font-size: 1.1rem; --sr2e-name-max: 1.1rem; }
   .sr2e-look.sr2e.sheet .sr2e-summary { gap: 0.25rem; padding: 0.3rem 0.45rem; margin: 0.25rem 0; }
   /* The metatype chip repeats the Metatype field above it (the chip is marked sr2e-chip-meta by the sheet). */
   .sr2e-look.sr2e.sheet .sr2e-summary .sr2e-chip-meta { display: none; }
@@ -1777,11 +1843,18 @@ body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) .sr2e-cm-
 .application.dialog.sr2e-dialog.sr2e-look > .window-content > form:has(> .form-footer) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; max-height: 100%; }
 .application.dialog.sr2e-dialog.sr2e-look :is(.window-content, .window-content > form) > .dialog-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.25rem; }
 .application.dialog.sr2e-dialog.sr2e-look :is(.window-content, .window-content > form) > .form-footer { flex: 0 0 auto; margin-top: 0.4rem; padding-top: 0.45rem; border-top: 1px solid var(--sr2e-rule); }
+/* v0.99.4 (UI review): a footer button whose text wraps ("Access the rigged system" in a narrow window) grows with it
+   instead of spilling over its border (Foundry gives buttons one line's height), as the chat cards' buttons do. */
+.application.dialog.sr2e-dialog.sr2e-look .form-footer > button { height: auto; min-height: var(--button-size, 2rem); line-height: 1.25; padding-block: 0.3rem; white-space: normal; overflow-wrap: anywhere; }
 /* Long labels: a wider label column and normal line spacing (Foundry gives labels the input's line height). */
 .application.dialog.sr2e-dialog.sr2e-look .form-group > label { flex: 1.25 1 0; min-width: 0; line-height: 1.25; align-self: center; padding: 0.15rem 0; }
 .application.dialog.sr2e-dialog.sr2e-look .form-group > :is(.form-fields, input:not([type="checkbox"], [type="radio"]), select, .sr2e-stepper) { flex: 1.6 1 0; min-width: 0; }
 .application.dialog.sr2e-dialog.sr2e-look .form-group > .hint, .application.dialog.sr2e-dialog.sr2e-look .form-group > p.hint { flex: 1 0 100%; margin: 0.1rem 0 0; }
 .application.dialog.sr2e-dialog.sr2e-look .form-group { flex-wrap: wrap; row-gap: 0.15rem; }
+/* v0.99.4 (UI review): a list with a long choice (marked by interface.ts markWideSelects) takes the row under its label,
+   so "Sight (light, smoke and weather count)" or a long name isn't cut. */
+.application.dialog.sr2e-dialog.sr2e-look .form-group.sr2e-wide-select > label { flex: 1 0 100%; }
+.application.dialog.sr2e-dialog.sr2e-look .form-group.sr2e-wide-select > :is(select, .form-fields) { flex: 1 1 100%; width: 100%; }
 
 /* ---------------------------------------------------------------- The creation wizard */
 /* Step tabs: not ready (grey, no mark), needs attention (warning), done (tick). */
@@ -1833,6 +1906,11 @@ body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) .sr2e-cm-
 .sr2e-look.sr2e.sheet .sr2e-mode-switch > button.sr2e-mode-btn { margin: 0; border: 0; border-radius: 0; min-height: 1.7rem; padding: 0 0.6rem; background: transparent; color: var(--sr2e-ink); font-size: 0.8rem; line-height: 1.7rem; box-shadow: none; }
 .sr2e-look.sr2e.sheet .sr2e-mode-switch > button.sr2e-mode-btn + button.sr2e-mode-btn { border-left: 1px solid var(--sr2e-accent); }
 .sr2e-look.sr2e.sheet .sr2e-mode-switch > button.sr2e-mode-btn.active { background: var(--sr2e-accent); color: var(--sr2e-accent-ink); font-weight: 700; }
+/* v0.99.4 (UI review): the selected half's text in the colour made for text on the accent fill (the tick's colour,
+   checked at 4.5:1 or more in every theme): accent-ink is for the accent tint and all but vanished on the fill in Corp
+   and High contrast. */
+.sr2e-look.sr2e.sheet .sr2e-mode-switch > button.sr2e-mode-btn.active { color: var(--sr2e-control-mark); --button-text-color: var(--sr2e-control-mark); }
+.sr2e-look.sr2e.sheet .sr2e-mode-switch > button.sr2e-mode-btn:not(.active) { color: var(--sr2e-ink); font-weight: 600; }
 .sr2e-look.sr2e.sheet .sr2e-mode-switch > button.sr2e-mode-btn:focus-visible { outline: 2px solid var(--sr2e-accent); outline-offset: -3px; }
 /* Inside the stuck strip the toolbar sits under the tabs. */
 .sr2e-look.sr2e.sheet .sr2e-stuck > .sr2e-sheet-tools { margin: 0.3rem 0 0.35rem; }
@@ -1945,6 +2023,8 @@ li.chat-message.sr2e-card .sr2e-banner ~ .sr2e-roll details.sr2e-fold .sr2e-sum-
   --button-background-color: var(--sr2e-accent); --button-text-color: var(--sr2e-accent-ink); --button-border-color: var(--sr2e-accent);
   background: var(--sr2e-accent); color: var(--sr2e-accent-ink); border-color: var(--sr2e-accent); font-weight: 700;
 }
+/* v0.99.4 (UI review): text on the accent fill in the colour checked for it (see the Edit/Play switch). */
+.application.sr2e-look.sr2e.sheet :is(button.sr2e-mode.active, button.sr2e-mode[aria-pressed="true"]) { --button-text-color: var(--sr2e-control-mark); color: var(--sr2e-control-mark); }
 .application.sr2e-look.sr2e.sheet button.sr2e-mode:focus-visible { outline: 2px solid var(--sr2e-accent); outline-offset: 1px; }
 
 /* --- Pins by dragging: each pin with its ✕; the empty bar shows only while a row is dragged. */
@@ -2049,6 +2129,8 @@ li.chat-message.sr2e-card .sr2e-banner ~ .sr2e-roll details.sr2e-fold .sr2e-sum-
 .application.sr2e-look li.sr2e-nest942-over { outline: 1px dashed var(--sr2e-accent); outline-offset: -1px; }
 .application.sr2e-look fieldset.sr2e-nest942-box { margin: 0.4rem 0; padding: 0.3rem 0.5rem; }
 .application.sr2e-look fieldset.sr2e-nest942-box h4 { margin: 0.3rem 0 0.15rem; }
+/* v0.99.4 (UI review): "Attached" / "Inside" at the size of the sheet's other section heads (Foundry's h4 is 24 px). */
+.application.sr2e-look fieldset.sr2e-nest942-box > h4 { font-size: 0.75rem; line-height: 1.3; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--sr2e-muted); }
 
 /* v0.94.2 (trade): give, stash and loot (applications/trade942.ts); the catalogue compendium row in the GM panel. */
 .application.sr2e-look :is(.sr2e-give942, .sr2e-givenuyen942) { cursor: pointer; margin: 0 0.15em; color: var(--sr2e-muted); }

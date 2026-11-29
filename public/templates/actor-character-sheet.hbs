@@ -2,7 +2,7 @@
   <header class="sr2e-header">
     <img src="{{actor.img}}" alt="" width="72" height="72" data-edit="img">
     <div class="sr2e-header-main">
-      <input type="text" name="name" value="{{actor.name}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
+      <input type="text" name="name" value="{{actor.name}}" title="{{actor.name}}" style="--sr2e-name-len: {{actor.name.length}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
       <div class="sr2e-header-meta">
       <label class="sr2e-inline">{{sr2eT "SR2E.UI.metatype"}}
         <select name="system.metatype">{{selectOptions metatypeChoices selected=system.metatype valueAttr="key" labelAttr="label"}}</select>
@@ -56,7 +56,7 @@
         {{#if system.derived.bodyIndex.used}}<span class="{{#if system.derived.bodyIndex.over}}sr2e-warning{{/if}}">{{sr2eT "SR2E.UI.bodyIndex"}} <strong>{{system.derived.bodyIndex.used}} / {{system.derived.bodyIndex.max}}</strong>{{#if system.derived.bodyIndex.magicLoss}} {{sr2eT "SR2E.UI.magic" magicLoss=system.derived.bodyIndex.magicLoss}}{{/if}}</span>{{/if}}
         <span>{{sr2eT "SR2E.UI.magic2"}} <strong>{{system.derived.magic}}</strong></span>
         <span>{{sr2eT "SR2E.UI.reaction"}} <strong>{{system.derived.reaction}}</strong></span>
-        <span>{{sr2eT "SR2E.UI.initiative"}} <strong>{{system.derived.reaction}} + {{system.derived.initiativeDice}}d6</strong></span>
+        <span>{{sr2eT "SR2E.UI.initiative"}} <strong>{{system.derived.reaction}} + {{system.derived.initiativeDice}}D6</strong></span>
         <span>{{sr2eT "SR2E.UI.combatPool"}} <strong>{{system.derived.combatPoolLeft}} / {{system.derived.combatPool}}</strong></span>
         <span>{{sr2eT "SR2E.UI.spellPool"}} <strong>{{system.derived.spellPoolLeft}} / {{system.derived.spellPool}}</strong></span>
         {{#if street.movement}}<span title="{{sr2eT "SR2E.UI.metresPerCombatTurn"}}">{{sr2eT "SR2E.UI.walk"}} <strong>{{street.movement.walk}} m</strong> {{sr2eT "SR2E.UI.run"}} <strong>{{street.movement.run}} m</strong></span>{{/if}}
@@ -73,7 +73,7 @@
         <label>{{sr2eT "SR2E.UI.astral"}}
           <select name="system.astral">{{selectOptions astralModes selected=system.astral valueAttr="key" labelAttr="label"}}</select>
         </label>
-        {{#if (eq system.derived.astralMode "projecting")}}<span>{{sr2eT "SR2E.UI.astralBodyQuicknessInit" body=system.derived.astral.body quickness=system.derived.astral.quickness}} <strong>{{system.derived.astral.initiativeBase}} + {{system.derived.astral.initiativeDice}}d6</strong></span>{{/if}}
+        {{#if (eq system.derived.astralMode "projecting")}}<span>{{sr2eT "SR2E.UI.astralBodyQuicknessInit" body=system.derived.astral.body quickness=system.derived.astral.quickness}} <strong>{{system.derived.astral.initiativeBase}} + {{system.derived.astral.initiativeDice}}D6</strong></span>{{/if}}
         {{#if (eq system.derived.astralMode "perceiving")}}<span>{{sr2eT "SR2E.UI.dualNaturedPhysicalAttacksTn" astralPerceivingMod=astralPerceivingMod}}</span>{{/if}}
         {{#if isAstral}}<button type="button" data-action="astralAttack">{{sr2eT "SR2E.UI.astralAttack"}}</button>{{/if}}
         {{#if canManifest}}<button type="button" data-action="manifest" title="{{sr2eT "SR2E.UI.beSeenAndHeardInThe"}}">{{#if manifesting}}{{sr2eT "SR2E.UI.stopManifesting"}}{{else}}{{sr2eT "SR2E.UI.manifest"}}{{/if}}</button>{{/if}}

@@ -2,7 +2,7 @@
   <header class="sr2e-header">
     <img src="{{actor.img}}" alt="" width="56" height="56" data-edit="img">
     <div class="sr2e-header-main">
-      <input type="text" name="name" value="{{actor.name}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
+      <input type="text" name="name" value="{{actor.name}}" title="{{actor.name}}" style="--sr2e-name-len: {{actor.name.length}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
     </div>
   </header>
   <div class="sr2e-row">
@@ -53,7 +53,7 @@
       <select name="system.hostUuid">{{selectOptions hosts selected=system.hostUuid valueAttr="key" labelAttr="label"}}</select>
     </label>
     <label>{{sr2eT "SR2E.UI.initiativeDice0ByCode"}}{{#if hostCode}}: {{hostCode}}{{/if}}) <input type="number" name="system.initiativeDice" value="{{system.initiativeDice}}" min="0"></label>
-    <span>{{sr2eT "SR2E.UI.initiative"}} <strong>{{#if initNote}}{{initNote}}{{else}}{{system.rating}} + {{initDice}}d6{{/if}}</strong></span>
+    <span>{{sr2eT "SR2E.UI.initiative"}} <strong>{{#if initNote}}{{initNote}}{{else}}{{system.rating}} + {{initDice}}D6{{/if}}</strong></span>
   </div>
   <div class="sr2e-cm sr2e-cm-matrix-row">
     {{> "systems/shadowrun2e_unified/templates/monitor-track.hbs" t=track action="setMatrixMonitor"}}

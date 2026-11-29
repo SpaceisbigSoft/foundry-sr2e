@@ -237,7 +237,8 @@ describe('v0.81.0 FX-SHEET: sheet handler fixes', () => {
     }
     const sum = fnSource('summaryContext');
     // v0.93.5: no metatype chip (it repeated the Metatype field).
-    assert.match(sum, /return \{ pools, chips, showRow: chips\.length > 0 \};/);
+    // v0.99.4 (UI review): the tags in title case, a state named twice shown once.
+    assert.match(sum, /return \{ pools, chips: tags, showRow: tags\.length > 0 \};/);
     assert.match(fnSource('#onSetPool'), /poolsOf\(actor\)/);
   });
 

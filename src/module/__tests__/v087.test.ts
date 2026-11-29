@@ -19,7 +19,7 @@ function sheet(over: Partial<PrintSheet> = {}): PrintSheet {
     kind: 'Character · Elf',
     facts: [['Player', 'Pat'], ['Lifestyle', ''], ['Nuyen', '1,000¥']],
     attributes: [{ label: 'Body', total: 5, base: 4 }, { label: 'Quickness', total: 6, base: 6 }],
-    derived: [['Essence', '5.8'], ['Magic', ''], ['Initiative', '5 + 1d6']],
+    derived: [['Essence', '5.8'], ['Magic', ''], ['Initiative', '5 + 1D6']],
     monitor: { physical: printTrack(cm.physical, 'Physical')!, stun: printTrack(cm.stun, 'Stun')!, overflow: printTrack(cm.overflow, 'Overflow'), woundNote: 'Wound modifier: +1 TN' },
     tables: [
       { title: 'Active skills', columns: ['Skill', 'Rating', 'Specialization', 'Attribute'], rows: [['Firearms', '5', 'Pistols (7)', 'Quickness']] },

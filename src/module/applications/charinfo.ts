@@ -73,7 +73,7 @@ export function currentContext(actor: any): any {
     essence: { value: r2(Number(d.essence ?? sys.essence ?? 6)), base: Number(sys.essence ?? 6), loss: r2(Number(d.essenceLoss ?? 0)), hole: r2(Number(d.essenceHole ?? 0)), since: since.essence },
     magic: Number(d.magic ?? 0) > 0 || Number(sys.magic ?? 0) > 0 ? { value: Number(d.magic ?? 0), base: Number(sys.magic ?? 0), tradition: cap(String(sys.tradition ?? 'none')), grade: Number(sys.initiateGrade ?? 0), since: since.magic } : null,
     armor: { ballistic: actor.armorRating?.('ballistic') ?? 0, impact: actor.armorRating?.('impact') ?? 0 },
-    condition: { physical: Number(sys.monitor?.physical ?? 0), stun: Number(sys.monitor?.stun ?? 0), boxes: RULES.MONITOR_BOXES, wound: Number(d.woundModifier ?? 0), status: cap(status) },
+    condition: { physical: Number(sys.monitor?.physical ?? 0), stun: Number(sys.monitor?.stun ?? 0), boxes: RULES.MONITOR_BOXES, wound: Number(d.woundModifier ?? 0), status: status === 'ok' ? tx('SR2E.Card.Status.ok') : cap(status) },
     karma: { good: Number(sys.karma?.good ?? 0), career: Number(sys.karma?.career ?? 0), pool: Number(sys.karma?.pool ?? 0), earnedSince: since.karmaEarned, goodSince: since.good },
     nuyen: { value: Number(sys.nuyen ?? 0).toLocaleString(), since: since.nuyen },
     lifestyle: life ? (life.days === null ? tx('SR2E.App.Charinfo.neverPaid', { label: life.label }) : life.days < 0 ? tCount(-life.days, 'SR2E.App.Charinfo.daysOverdue', { label: life.label }) : tCount(life.days, 'SR2E.App.Charinfo.daysPaid', { label: life.label })) : '',

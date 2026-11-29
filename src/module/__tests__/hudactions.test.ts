@@ -68,7 +68,7 @@ describe('v0.60.0 Token Action HUD actions', () => {
     assert.equal(body.kind, 'sheet');
     assert.deepEqual(body.payload, { action: 'rollAttribute', dataset: { attribute: 'body' } });
     assert.equal(byId(list, 'stat-reaction')!.kind, 'info');
-    assert.match(byId(list, 'stat-reaction')!.payload['text'], /5 \+ 1d6/);
+    assert.match(byId(list, 'stat-reaction')!.payload['text'], /5 \+ 1D6/);
     assert.equal(byId(list, 'stat-essence')!.info, '5.8');
     assert.equal(byId(list, 'stat-magic'), undefined);
   });

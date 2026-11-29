@@ -1,7 +1,7 @@
 <div class="sr2e-sheet">
   <header class="sr2e-header">
     <img src="{{item.img}}" alt="" width="48" height="48" data-edit="img">
-    <input type="text" name="name" value="{{item.name}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
+    <input type="text" name="name" value="{{item.name}}" title="{{item.name}}" style="--sr2e-name-len: {{item.name.length}}" placeholder="{{sr2eT "SR2E.UI.name"}}">
     <button type="button" data-action="postItem" title="{{sr2eT "SR2E.UI.postThisItemToChat"}}"><i class="fa-solid fa-comment"></i></button>
   </header>
   {{#if templates.length}}

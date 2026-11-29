@@ -53,7 +53,7 @@ describe('icons', () => {
 describe('the status strip', () => {
   const base = { wound: 0, status: 'ok', initiative: null, reaction: 5, initiativeDice: 2, pools: [], karmaPool: null, weapon: null, acting: false, actionsUsed: 0, enforce: 'warn' };
   test('initiative: this pass in combat, else Reaction + dice', () => {
-    assert.equal(statusStrip(base).init, '5 + 2d6');
+    assert.equal(statusStrip(base).init, '5 + 2D6');
     assert.equal(statusStrip({ ...base, initiative: 14 }).init, '14');
     assert.equal(statusStrip({ ...base, initiative: 0 }).init, '0');
   });

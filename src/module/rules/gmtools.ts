@@ -274,8 +274,19 @@ export function shortValue(v: unknown): string {
 }
 
 /** One change in words. */
+/**
+ * v0.99.4 (UI review): a card's title as a reader writes it: "Assault rifle [FA ×3] (Range: short, 11S)" is
+ * "Assault rifle (FA ×3; Range: short, 11S)" (the bracketed parts gathered into one bracket after the name).
+ */
+export function readableCardTitle(name: string): string {
+  const parts: string[] = [];
+  const head = String(name ?? '').replace(/\s*[[(]([^[\]()]*)[\])]/g, (_m, inner: string) => { if (inner.trim()) parts.push(inner.trim()); return ' '; }).replace(/\s+/g, ' ').trim();
+  return head && parts.length ? `${head} (${parts.join('; ')})` : String(name ?? '');
+}
+
 export function describeEntry(e: UndoEntry): string {
-  const what = e.name ? tx('SR2E.Text.Gmtools.docNamed', { doc: docWord(e.docName), name: e.name }).trim() : docWord(e.docName).trim();
+  const name = e.docName === 'ChatMessage' ? readableCardTitle(e.name) : e.name;
+  const what = name ? tx('SR2E.Text.Gmtools.docNamed', { doc: docWord(e.docName), name }).trim() : docWord(e.docName).trim();
   if (e.op === 'create' && e.settingKey === 'core.time') return tx('SR2E.Text.Gmtools.worldTimeStarted');
   if (e.op === 'create' && e.settingKey) return tx('SR2E.Text.Gmtools.settingFirstSaved', { name: e.name });
   if (e.op === 'create') return tx('SR2E.Text.Gmtools.created', { what });
@@ -302,7 +313,7 @@ const shortTime = (v: unknown) => {
 /** A step's name: its first card's title, else who and what changed. */
 export function stepLabel(step: UndoStep): string {
   const card = step.entries.find((e) => e.op === 'create' && e.docName === 'ChatMessage' && e.name);
-  if (card) return card.name;
+  if (card) return readableCardTitle(card.name);
   const time = step.entries.find((e) => e.settingKey === 'core.time' && e.op === 'update');
   if (time) return describeEntry(time);
   const names = [...new Set(step.entries.map((e) => e.name || docWord(e.docName)))];

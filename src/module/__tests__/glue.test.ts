@@ -2795,7 +2795,7 @@ describe("v0.20.0 combat additions", () => {
     await thrower().attackWith(g, { range: "medium", blastPoint: { x: 0, y: 0, elevation: 0 } });
     msg = chat.at(-1);
     assert.match(msg.content, /blastScatter/);                       // every thrown blast detonates via the card
-    assert.match(msg.content, /scatter 1d6 m − 2 m/);                // v0.79.0 (DOCS_V79.rangedScatter 'byType'): a standard grenade 1D6 (was 2D6 by range)
+    assert.match(msg.content, /scatter 1D6 m − 2 m/);                // v0.79.0 (DOCS_V79.rangedScatter 'byType'): a standard grenade 1D6 (was 2D6 by range)
     assert.equal(msg.flags.shadowrun2e_unified.blast.power, 10);
     assert.equal(msg.flags.shadowrun2e_unified.blast.successes, 1);
     assert.equal(msg.flags.shadowrun2e_unified.blast.range, "medium");
