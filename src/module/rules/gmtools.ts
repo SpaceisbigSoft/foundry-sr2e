@@ -281,6 +281,8 @@ export function shortValue(v: unknown): string {
 export function readableCardTitle(name: string): string {
   const parts: string[] = [];
   const head = String(name ?? '').replace(/\s*[[(]([^[\]()]*)[\])]/g, (_m, inner: string) => { if (inner.trim()) parts.push(inner.trim()); return ' '; }).replace(/\s+/g, ' ').trim();
+  // v0.99.4 (review): nested brackets would come out garbled: keep the original title then.
+  if (/[[\]()]/.test(head)) return String(name ?? '');
   return head && parts.length ? `${head} (${parts.join('; ')})` : String(name ?? '');
 }
 

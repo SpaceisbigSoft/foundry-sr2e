@@ -4719,7 +4719,7 @@ function matrixContext(actor: any) {
     suite: actor.programmingSuite?.() ?? 0,
     m: actor.system.derived.matrix,
     // v0.99.4 (UI review): a deck named "Cyberdeck (MPCP 6)" reads "Cyberdeck: MPCP 6", not "Cyberdeck (MPCP 6): MPCP 6".
-    deckLabel: String(actor.system.derived.matrix?.deckName ?? "").replace(/\s*\(\s*MPCP\s*\d+\s*\)\s*/i, " ").trim(),
+    deckLabel: String(actor.system.derived.matrix?.deckName ?? "").replace(/\s*\(\s*MPCP\s*\d+\s*\)\s*/i, " ").trim() || String(actor.system.derived.matrix?.deckName ?? ""),
     // v0.73.0 (O24): the code shows once the character has analyzed the host (the GM always).
     host: host ? { uuid: host.uuid, name: host.name, code: host.system.securityCode, value: host.system.securityValue, known: actor.hostKnowledgeOf ? actor.hostKnowledgeOf(host) === "analyzed" : true } : null,
     jackedIn: actor.isJackedIn?.() ?? false,

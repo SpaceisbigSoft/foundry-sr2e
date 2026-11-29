@@ -120,7 +120,7 @@ describe('v0.99.4 wrong text on screen', () => {
   test('the deck line, one "Jacked in" tag, title-case status tags, 1D6', () => {
     const sh = SRC('applications/sheets.ts');
     assert.ok(TPL('matrix-section.hbs').includes('{{sr2eT "SR2E.UI.mpcp2" deckName=matrix.deckLabel}}'));
-    assert.ok(sh.includes('deckLabel: String(actor.system.derived.matrix?.deckName ?? "").replace(/\\s*\\(\\s*MPCP\\s*\\d+\\s*\\)\\s*/i, " ").trim(),'));
+    assert.ok(sh.includes('deckLabel: String(actor.system.derived.matrix?.deckName ?? "").replace(/\\s*\\(\\s*MPCP\\s*\\d+\\s*\\)\\s*/i, " ").trim() || String(actor.system.derived.matrix?.deckName ?? ""),'));
     assert.ok(sh.includes('return { pools, chips: tags, showRow: tags.length > 0 };'));
     assert.ok(sh.includes('status: statusTitle(d.system.derived?.status ?? "ok")'));
     assert.ok(SRC('applications/charinfo.ts').includes("status: status === 'ok' ? tx('SR2E.Card.Status.ok') : cap(status)"));

@@ -166,10 +166,10 @@ describe('shutdown and book-value options', () => {
     });
   });
   test('icInitiative', () => {
-    assert.deepEqual(icInitiative({ rating: 6, securityValue: 8, code: 'orange', ownDice: 0 }), { base: 6, dice: 2, note: 'rating 6 + 2d6' });
+    assert.deepEqual(icInitiative({ rating: 6, securityValue: 8, code: 'orange', ownDice: 0 }), { base: 6, dice: 2, note: 'rating 6 + 2D6' });
     assert.equal(icInitiative({ rating: 6, securityValue: 8, code: 'orange', ownDice: 4 }).dice, 4);
     withRule(['icInitiative', 'from'], 'securityValue', () => {
-      assert.deepEqual(icInitiative({ rating: 6, securityValue: 8, code: 'orange', ownDice: 0 }), { base: 8, dice: 3, note: 'Security Value 8 + 3d6' });
+      assert.deepEqual(icInitiative({ rating: 6, securityValue: 8, code: 'orange', ownDice: 0 }), { base: 8, dice: 3, note: 'Security Value 8 + 3D6' });
       assert.equal(icInitiative({ rating: 6, securityValue: 8, code: 'nope', ownDice: 0 }).dice, 1);
     });
   });
