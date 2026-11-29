@@ -59,7 +59,7 @@
       {{#each skills}}<span class="sr2e-chip"><a data-action="rollSkill" data-item-id="{{id}}" title="{{sr2eT "SR2E.UI.roll"}}">{{name}} {{system.rating}}{{#if system.specializationRating}} ({{system.specialization}} {{system.specializationRating}}){{/if}}</a><a data-action="editItem" data-item-id="{{id}}" data-sr2e-edit-pencil title="{{sr2eT "SR2E.UI.edit"}}"><i class="fa-solid fa-pen"></i></a></span>{{else}}<em>{{sr2eT "SR2E.UI.nonePress"}} <i class="fa-solid fa-plus"></i>{{sr2eT "SR2E.UI.dragSkillsHereOrUseImport"}}</em>{{/each}}
       {{#each softSkills}}<span class="sr2e-chip"><a data-action="rollSkill" data-item-id="{{id}}" data-skill-name="{{name}}" title="{{sr2eT "SR2E.UI.rollSkillsoft" chipName=chipName}}">{{sr2eT "SR2E.UI.soft" name=name rating=system.rating}}</a></span>{{/each}}
     </p>
-    <h2 data-heading="Weapons">{{sr2eT "SR2E.UI.weapons"}} <a class="sr2e-add" data-action="addItem" data-type="weapon" title="{{sr2eT "SR2E.UI.addWeapons"}}"><i class="fa-solid fa-plus"></i></a></h2>
+    <h2 data-heading="Weapons" data-sr2e-area="combat">{{sr2eT "SR2E.UI.weapons"}} <a class="sr2e-add" data-action="addItem" data-type="weapon" title="{{sr2eT "SR2E.UI.addWeapons"}}"><i class="fa-solid fa-plus"></i></a></h2>
     <ul>
       {{#each weapons}}
       <li>
@@ -86,7 +86,7 @@
   </section>
 
   {{#if system.derived.magic}}
-  <section class="sr2e-magic">
+  <section class="sr2e-magic" data-sr2e-area="magic">
     <h2 data-heading="Magic">{{sr2eT "SR2E.UI.magic2"}}</h2>
     <div class="sr2e-row">
       <label>{{sr2eT "SR2E.UI.tradition"}}
@@ -194,7 +194,7 @@
   {{/if}}
 
   {{#if conjuring}}
-  <section class="sr2e-conjuring">
+  <section class="sr2e-conjuring" data-sr2e-area="magic">
     <h2 data-help="conjuring">{{sr2eT "SR2E.UI.conjuring" rating=conjuring.rating}}
       <button type="button" data-action="summonSpirit">{{sr2eT "SR2E.UI.summon"}}</button>
       <button type="button" data-action="banishSpirit">{{sr2eT "SR2E.UI.banish"}}</button></h2>
@@ -209,7 +209,7 @@
   {{/if}}
 
   {{!-- v0.68.0: the same order as the character sheet: skills, weapons, magic, conjuring, spells and powers, Matrix, rigging, gear. --}}
-  <section class="sr2e-items sr2e-npc-spells">
+  <section class="sr2e-items sr2e-npc-spells" data-sr2e-area="magic">
     {{#if (or spells.length system.derived.magic)}}
     <h2 data-heading="Spells">{{sr2eT "SR2E.UI.spells"}} <a class="sr2e-add" data-action="addItem" data-type="spell" title="{{sr2eT "SR2E.UI.addSpells"}}"><i class="fa-solid fa-plus"></i></a></h2>
     <ul>

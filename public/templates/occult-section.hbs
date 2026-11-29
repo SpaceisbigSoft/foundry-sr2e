@@ -1,5 +1,5 @@
 {{#if (or occult.any occult.canDesign occult.possessing occult.possessedBy occult.canAlly occult.familiar occult.pendingDeed)}}
-<div class="sr2e-row sr2e-occult">
+<div class="sr2e-row sr2e-occult" data-sr2e-area="magic">
   {{#if occult.knows.cleansing}}<button type="button" data-action="cleanse" title="{{sr2eT "SR2E.UI.lowerTheBackgroundCountHerePerceiving"}}">{{sr2eT "SR2E.UI.cleanse"}}</button>{{/if}}
   {{#if occult.knows.divining}}<button type="button" data-action="divine" title="{{sr2eT "SR2E.UI.askAQuestionOfTheFuture"}}">{{sr2eT "SR2E.UI.divine"}}</button>{{/if}}
   {{#if occult.knows.invoking}}<button type="button" data-action="invoke" title="{{sr2eT "SR2E.UI.makeOneOfYourSpiritsA"}}">{{sr2eT "SR2E.UI.invoke"}}</button>{{/if}}

@@ -935,12 +935,7 @@ body.sr2e-see-through .application.sr2e-look > .window-content { backdrop-filter
 .application.sr2e-look hr { border-color: var(--sr2e-rule); background: var(--sr2e-rule); }
 
 /* --- Area colours: the tabs and sheets of an area tint their headings. */
-.application.sr2e-look .sr2e-tab[data-tab="combat"] { --sr2e-area: var(--sr2e-combat); --sr2e-area-text: var(--sr2e-combat-text); }
-.application.sr2e-look .sr2e-tab[data-tab="magic"], .application.sr2e-look.spirit .sr2e-sheet, .application.sr2e-look.barrier .sr2e-sheet { --sr2e-area: var(--sr2e-magic); --sr2e-area-text: var(--sr2e-magic-text); }
-.application.sr2e-look .sr2e-tab[data-tab="matrix"], .application.sr2e-look.host .sr2e-sheet, .application.sr2e-look.ic .sr2e-sheet { --sr2e-area: var(--sr2e-matrix); --sr2e-area-text: var(--sr2e-matrix-text); }
-.application.sr2e-look .sr2e-tab[data-tab="rigging"], .application.sr2e-look.vehicle .sr2e-sheet { --sr2e-area: var(--sr2e-rigging); --sr2e-area-text: var(--sr2e-rigging-text); }
-.application.sr2e-look .sr2e-tab[data-tab="upkeep"], .application.sr2e-look.site .sr2e-sheet, .application.sr2e-look.safehouse .sr2e-sheet { --sr2e-area: var(--sr2e-street); --sr2e-area-text: var(--sr2e-street-text); }
-.application.sr2e-look .sr2e-tab[data-tab="effects"] { --sr2e-area: var(--sr2e-health); --sr2e-area-text: var(--sr2e-health-text); }
+/* v0.99.5 B: the area variables of tabs, sections, sheets, windows and test windows are set in the "v0.99.5 B" block at the end. */
 .application.sr2e-look .sr2e-tab[data-tab] h2:not(.sr2e-rich h2), .application.sr2e-look .sr2e-sheet > h3:not(.sr2e-subhead) { border-bottom-color: color-mix(in srgb, var(--sr2e-area, var(--sr2e-rule)) 55%, var(--sr2e-rule)); }
 
 /* --- Tabs (sheets, GM panel, Add window, wizard, help). */
@@ -2254,6 +2249,92 @@ body.sr2e-theme-contrast .application.sr2e-look.sr2e-look.sr2e-look.sr2e-look.sr
 /* (spacer between blocks: keep) */
 
 /* ==== v0.99.5 B: one colour per area ==== */
+/* One rule: an element of an area sets the four area variables; everything else (section headings and their rule, the
+   active tab's underline, card header strips, a test window's strip, tool icons, tab badges) reads only those four.
+   The area comes from `data-sr2e-area` (templates, item sheets and test windows: applications/look.ts), a sheet tab's
+   `data-tab`, an actor type's window class, a tool's id, or (chat cards) the class `sr2e-area-<area>`. The maps are
+   rules/look.ts TAB_AREA, GM_TAB_AREA, ACTOR_AREA, ITEM_AREA, TOOL_AREA (the v0995-areas test holds them together). */
+.application.sr2e-look[data-sr2e-area="combat"],
+.application.sr2e-look [data-sr2e-area="combat"],
+li.chat-message.sr2e-card [data-sr2e-area="combat"],
+.application.sr2e-look .sr2e-tab[data-tab="combat"],
+.application.sr2e-look .sr2e-tabs .item[data-tab="combat"],
+.application.sr2e-look .sr2e-gm-tabs a[data-tab="combat"],
+.application.sr2e-look .sr2e-tools-tool[data-tool="defend"],
+.application.sr2e-look .sr2e-tools-tool[data-tool="initiative"],
+.application.sr2e-look .sr2e-tools-tool[data-tool="endTurn"] {
+  --sr2e-area: var(--sr2e-combat); --sr2e-area-text: var(--sr2e-combat-text); --sr2e-area-tint: var(--sr2e-combat-tint); --sr2e-area-ink: var(--sr2e-combat-ink);
+}
+.application.sr2e-look[data-sr2e-area="magic"],
+.application.sr2e-look [data-sr2e-area="magic"],
+li.chat-message.sr2e-card [data-sr2e-area="magic"],
+.application.sr2e-look .sr2e-tab[data-tab="magic"],
+.application.sr2e-look .sr2e-tabs .item[data-tab="magic"],
+.application.sr2e-look.sheet.spirit,
+.application.sr2e-look.spirit .sr2e-sheet,
+.application.sr2e-look.sheet.barrier,
+.application.sr2e-look.barrier .sr2e-sheet,
+.application.sr2e-look .sr2e-tools-tool[data-tool="spirits96"] {
+  --sr2e-area: var(--sr2e-magic); --sr2e-area-text: var(--sr2e-magic-text); --sr2e-area-tint: var(--sr2e-magic-tint); --sr2e-area-ink: var(--sr2e-magic-ink);
+}
+.application.sr2e-look[data-sr2e-area="matrix"],
+.application.sr2e-look [data-sr2e-area="matrix"],
+li.chat-message.sr2e-card [data-sr2e-area="matrix"],
+.application.sr2e-look .sr2e-tab[data-tab="matrix"],
+.application.sr2e-look .sr2e-tabs .item[data-tab="matrix"],
+.application.sr2e-look.sheet.host,
+.application.sr2e-look.host .sr2e-sheet,
+.application.sr2e-look.sheet.ic,
+.application.sr2e-look.ic .sr2e-sheet {
+  --sr2e-area: var(--sr2e-matrix); --sr2e-area-text: var(--sr2e-matrix-text); --sr2e-area-tint: var(--sr2e-matrix-tint); --sr2e-area-ink: var(--sr2e-matrix-ink);
+}
+.application.sr2e-look[data-sr2e-area="rigging"],
+.application.sr2e-look [data-sr2e-area="rigging"],
+li.chat-message.sr2e-card [data-sr2e-area="rigging"],
+.application.sr2e-look .sr2e-tab[data-tab="rigging"],
+.application.sr2e-look .sr2e-tabs .item[data-tab="rigging"],
+.application.sr2e-look.sheet.vehicle,
+.application.sr2e-look.vehicle .sr2e-sheet,
+.application.sr2e-look .sr2e-tools-tool[data-tool="rigging98"],
+.application.sr2e-look .sr2e-tools-tool[data-tool="chase98"] {
+  --sr2e-area: var(--sr2e-rigging); --sr2e-area-text: var(--sr2e-rigging-text); --sr2e-area-tint: var(--sr2e-rigging-tint); --sr2e-area-ink: var(--sr2e-rigging-ink);
+}
+.application.sr2e-look[data-sr2e-area="street"],
+.application.sr2e-look [data-sr2e-area="street"],
+li.chat-message.sr2e-card [data-sr2e-area="street"],
+.application.sr2e-look .sr2e-tab[data-tab="upkeep"],
+.application.sr2e-look .sr2e-tabs .item[data-tab="upkeep"],
+.application.sr2e-look.sheet.site,
+.application.sr2e-look.site .sr2e-sheet,
+.application.sr2e-look.sheet.safehouse,
+.application.sr2e-look.safehouse .sr2e-sheet,
+.application.sr2e-look .sr2e-tools-tool[data-tool="vsec98"],
+.application.sr2e-look .sr2e-tools-tool[data-tool="kit99"],
+.application.sr2e-look .sr2e-tools-tool[data-tool="shop"],
+.application.sr2e-look .sr2e-tools-tool[data-tool="loot"] {
+  --sr2e-area: var(--sr2e-street); --sr2e-area-text: var(--sr2e-street-text); --sr2e-area-tint: var(--sr2e-street-tint); --sr2e-area-ink: var(--sr2e-street-ink);
+}
+.application.sr2e-look[data-sr2e-area="health"],
+.application.sr2e-look [data-sr2e-area="health"],
+li.chat-message.sr2e-card [data-sr2e-area="health"],
+.application.sr2e-look .sr2e-tab[data-tab="effects"],
+.application.sr2e-look .sr2e-tabs .item[data-tab="effects"],
+.application.sr2e-look .sr2e-tools-tool[data-tool="resist"],
+.application.sr2e-look .sr2e-tools-tool[data-tool="clinic99"] {
+  --sr2e-area: var(--sr2e-health); --sr2e-area-text: var(--sr2e-health-text); --sr2e-area-tint: var(--sr2e-health-tint); --sr2e-area-ink: var(--sr2e-health-ink);
+}
+/* The tab bar shows the area: the active tab's underline in its area colour (the accent on a tab of no area), an area
+   tab's icon in its area's text colour, its count badge in the area tint. */
+.application.sr2e-look :is(.sr2e-tabs .item.active, .sr2e-gm-tabs a.active) { border-bottom-color: var(--sr2e-area, var(--sr2e-accent)); }
+.application.sr2e-look :is(.sr2e-tabs .item, .sr2e-gm-tabs a)[data-tab] > i { color: var(--sr2e-area-text, currentColor); }
+.application.sr2e-look .sr2e-tabs .item[data-tab] .sr2e-tab-hits { background: var(--sr2e-area-tint, var(--sr2e-accent-tint)); color: var(--sr2e-area-ink, var(--sr2e-accent-ink)); border-color: var(--sr2e-area, var(--sr2e-accent)); }
+/* High contrast keeps the selected tab inverted; an area tab adds a 3 px underline in its area colour. */
+body.sr2e-theme-contrast .application.sr2e-look :is(.sr2e-tabs .item.active, .sr2e-gm-tabs a.active)[data-tab] { border-bottom: 3px solid var(--sr2e-area, var(--sr2e-ink)); }
+/* A window of an area (a test window, an item sheet, a spirit, host, vehicle or site sheet): a strip in its colour under the
+   title bar, as a chat card has under its header. */
+.application.sr2e-look:is([data-sr2e-area], .sheet:is(.spirit, .barrier, .host, .ic, .vehicle, .site, .safehouse)) > .window-content { border-top: 3px solid var(--sr2e-area); }
+/* The Tools window: a tool of an area shows its icon in that colour (the accent for the others). */
+.application.sr2e-look .sr2e-tools .sr2e-tools-tool > i { color: var(--sr2e-area-text, var(--sr2e-accent)); }
 /* ==== end v0.99.5 B ==== */
 
 /* (spacer between blocks: keep) */
