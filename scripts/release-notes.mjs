@@ -1,10 +1,10 @@
 // Writes the GitHub release notes to stdout: this version's CHANGELOG section, then how to install.
-// Run by .github/workflows/release.yml; GITHUB_REPOSITORY and GITHUB_REF_NAME come from GitHub Actions.
+// Run by .github/workflows/release.yml; GITHUB_REPOSITORY comes from GitHub Actions, RELEASE_TAG from the workflow (v0.99.4).
 import { readFileSync } from 'node:fs';
 
 const version = JSON.parse(readFileSync('public/system.json', 'utf8')).version;
 const repo = 'https://github.com/' + (process.env.GITHUB_REPOSITORY ?? 'SpaceisbigSoft/foundry-sr2e');
-const ref = process.env.GITHUB_REF_NAME ?? 'v' + version;
+const ref = process.env.RELEASE_TAG ?? process.env.GITHUB_REF_NAME ?? 'v' + version;
 const changelog = `${repo}/blob/${ref}/CHANGELOG.md`;
 
 const log = readFileSync('CHANGELOG.md', 'utf8');

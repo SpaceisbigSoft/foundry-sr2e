@@ -69,8 +69,12 @@ describe('v0.90.0 release polish', () => {
     const wf = read('.github', 'workflows', 'release.yml');
     for (const step of ['npm ci', 'npm run typecheck', 'npm test', 'npm run build']) assert.ok(wf.includes(`run: ${step}`), step);
     assert.match(wf, /releases\/latest\/download\/shadowrun2e_unified\.json/);
-    assert.match(wf, /releases\/download\/' \+ process\.env\.GITHUB_REF_NAME \+ '\/shadowrun2e_unified\.zip/);
+    assert.match(wf, /releases\/download\/' \+ process\.env\.RELEASE_TAG \+ '\/shadowrun2e_unified\.zip/);
     assert.match(wf, /test "v\$v" = "\$\{GITHUB_REF_NAME\}"/);
+    // v0.99.4: a push to main with a new version releases itself; an already released version does nothing.
+    assert.match(wf, /branches: \[main\]/);
+    assert.match(wf, /gh release view "\$tag"/);
+    assert.match(wf, /tag_name: \$\{\{ steps\.ver\.outputs\.tag \}\}/);
   });
 
   test('the Undo heading is one counted text', () => {

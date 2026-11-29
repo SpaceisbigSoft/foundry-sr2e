@@ -1,12 +1,19 @@
-# v0.90.0: builds the release. Push a tag named after the version in public/system.json (for example v0.92.0):
-#   git tag v0.92.0 && git push origin v0.92.0
+# v0.90.0: builds the release. v0.99.4 (the owner, 29 Nov 2026: releases without clicks on GitHub): a push to main whose
+# public/system.json carries a version with no release yet makes the tag v<version> and the release by itself; pushing a
+# tag v<version> by hand still works, and so does "Run workflow" on the Actions page. A push whose version is already
+# released does nothing (fixes are gathered and released together with one version bump).
 # The workflow runs the tests, builds the system, writes the manifest and download addresses for this repository into
 # system.json, and publishes a GitHub release with shadowrun2e_unified.json (the manifest) and shadowrun2e_unified.zip
 # (what Foundry installs). v0.93.1: the system id is shadowrun2e_unified (it was sr2e).
 name: Release
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  workflow_dispatch:
+concurrency:
+  group: release
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -14,21 +21,44 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The version to release
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./public/system.json').version")
+          tag="v$v"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            test "v$v" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match system.json version $v"; exit 1; }
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          elif gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Version $v is already released: nothing to do."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
+        if: steps.ver.outputs.go == 'yes'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: The tag matches the version
-        run: |
-          v=$(node -p "require('./public/system.json').version")
-          test "v$v" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match system.json version $v"; exit 1; }
+        if: steps.ver.outputs.go == 'yes'
       - run: npm run typecheck
+        if: steps.ver.outputs.go == 'yes'
       - run: npm test
+        if: steps.ver.outputs.go == 'yes'
       - run: npm run build
+        if: steps.ver.outputs.go == 'yes'
       # v0.93.1: the macro pack is rebuilt from scripts/build-packs.mjs, so it always carries the system id's flags.
       - run: npm run packs
+        if: steps.ver.outputs.go == 'yes'
       - name: Release addresses in system.json
+        if: steps.ver.outputs.go == 'yes'
         run: |
           node -e "
             const fs = require('fs');
@@ -37,24 +67,31 @@ jobs:
             const repo = 'https://github.com/' + process.env.GITHUB_REPOSITORY;
             s.url = repo;
             s.bugs = repo + '/issues';
-            s.changelog = repo + '/blob/' + process.env.GITHUB_REF_NAME + '/CHANGELOG.md';
-            s.readme = repo + '/blob/' + process.env.GITHUB_REF_NAME + '/README.md';
+            s.changelog = repo + '/blob/' + process.env.RELEASE_TAG + '/CHANGELOG.md';
+            s.readme = repo + '/blob/' + process.env.RELEASE_TAG + '/README.md';
             // v0.93.1: the manifest has its own file name, so installs of the old id (`sr2e`) find no update instead of one
             // with a different id (docs/MOVING.md).
             s.manifest = repo + '/releases/latest/download/shadowrun2e_unified.json';
-            s.download = repo + '/releases/download/' + process.env.GITHUB_REF_NAME + '/shadowrun2e_unified.zip';
+            s.download = repo + '/releases/download/' + process.env.RELEASE_TAG + '/shadowrun2e_unified.zip';
             fs.writeFileSync(p, JSON.stringify(s, null, 2) + '\n');
           "
       - name: The manifest under its own name
+        if: steps.ver.outputs.go == 'yes'
         run: cp public/system.json shadowrun2e_unified.json
       - name: Zip the system
+        if: steps.ver.outputs.go == 'yes'
         run: |
           cd public
           zip -r ../shadowrun2e_unified.zip . -x index.mjs.map
       - name: Release notes (this version's CHANGELOG section, then how to install)
+        if: steps.ver.outputs.go == 'yes'
         run: node scripts/release-notes.mjs > release-notes.md && cat release-notes.md
       - uses: softprops/action-gh-release@v2
+        if: steps.ver.outputs.go == 'yes'
         with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ steps.ver.outputs.tag }}
           files: |
             shadowrun2e_unified.json
             shadowrun2e_unified.zip
