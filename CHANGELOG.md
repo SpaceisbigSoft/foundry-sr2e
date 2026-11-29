@@ -4,6 +4,19 @@ This is the history of the unofficial Shadowrun 2nd Edition system for Foundry V
 
 ## v0.99.2 — Live-run fixes for vehicles, security and ware (29 Nov 2026)
 Fixes from the v0.98.0 and v0.99.0 live runs. No rules defaults change.
+
+**Since the last release (v0.92.5)**, in short (each version's own entry below has the details):
+- **A new system id, `shadowrun2e_unified`** (v0.93.1), because another Shadowrun 2e system for Foundry also uses `sr2e`; SR2e asks before it updates a world and never updates another system's world.
+- **Docs and policy** (v0.93.1–v0.93.2): which Foundry versions work, `docs/AUTOMATION.md`, `docs/TROUBLESHOOTING.md`, the data formats, a take-down statement, tests on every push.
+- **Table speed** (v0.93.3): the GM's Roll request card, Roll at once, Defend and Resist previews, Karma Pool dice in every roll window, coloured pool dice, the book's Skill Web, your own skill and attribute lists.
+- **Readability and polish** (v0.93.4–v0.93.5): the Follow Foundry theme, real High contrast, visible checkboxes, bigger targets, a 1024×768 fit, Edit | Play, sort and filter, the next step highlighted on cards, greyed actions with a reason, pins by dragging, a vehicle status strip, a party view.
+- **Imports** (v0.94.0): characters from Nullsheen and futurekill files, with a preview, and re-importing updates the same character.
+- **Hidden information and automation** (v0.94.1): roll-privacy defaults, secret roll links, NPC TNs kept from players, typed physical dice, re-rolls on the same card, one Automation window with Manual table, ruleset presets.
+- **Crowds and gear** (v0.94.2): accessories as items, containers, giving and looting without a module, the GM's catalogue in a world compendium, grunt groups in the tracker, crew stations, reverting an advancement.
+- **Rules completeness, about 155 book rules** (v0.95.0–v0.99.1), each with a house-rule switch back: core and combat (v0.95), health, sorcery and spirits (v0.96), the Matrix by VR2 (v0.97), vehicles and security by Rigger 2 and the Corporate Security Handbook (v0.98), gear, cyberware and bioware (v0.99).
+- **Live-run fixes** (v0.95.1–v0.96.5, v0.97.1, v0.99.1 and this version).
+
+**In this version:**
 - **Fixed (security):** a player can no longer command, drive or fire drones he doesn't own by adding them to his rigger's list: the GM gives him ownership of a drone to lend it (a foreign drone stays listed, marked, with its Unsubscribe button); a teammate's drone in a player's list no longer makes him its network rigger.
 - **Fixed (GM secrets):** the GM-only search, sniffer, police, motion-sensor and ED/ECD cards carry their dice in the text only, so no player's client receives the roll.
 - **Fixed:** the clinic tool's "Remove cyberware" and "Set a ware's damage level" work; the GM's Apply on a player's surgery card is no longer refused under the book rules, and its confirm names the real item; motion and vibration sensors count movement once (and show their TN rows); a damaged orthoskin no longer gets the "only the better armor counts" note; no Comprehension Test for the drone the rigger is jumped into; a fresh MIJI roll with the same faces as an earlier one applies; double clicks on Repair, the captain's chair and the Signal Monitor regeneration run once.
