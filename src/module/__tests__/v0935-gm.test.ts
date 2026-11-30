@@ -212,8 +212,10 @@ describe('v0.93.5 progress on long jobs', () => {
 
   test('wired into the catalogue load and the scene builder (with a bar in the builder window)', () => {
     const cat = src('catalogue.ts');
-    assert.match(cat, /startProgress\(tx\('SR2E\.Notify\.Catalogue\.loadingTheCatalogue'\), catalogueLoadSteps\(parsed, r\.fill\)\)/);
-    assert.match(cat, /finally \{ progress\.done\(\); \}/);
+    // v0.99.7 (audit DEAD-1): the load window is Import a file… (importfile.ts); catalogue.ts keeps the load and its ticks.
+    const imp = src('importfile.ts');
+    assert.match(imp, /startProgress\(tx\('SR2E\.Notify\.Catalogue\.loadingTheCatalogue'\), catalogueLoadSteps\(all\.parsed, choices\.fill\)\)/);
+    assert.match(imp, /finally \{ progress\.done\(\); \}/);
     assert.match(cat, /progress\?\.tick\(undefined, chunk\.length\)/);
     const sb = src('scenebuilder.ts');
     assert.equal((sb.match(/pr\?\.tick\(\);/g) ?? []).length, 11, 'nine fixed steps and one per people row (two places)');
