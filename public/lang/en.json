@@ -2185,7 +2185,7 @@
       "editHouseRules": "Edit house rules…",
       "initiativeMode": "Initiative",
       "houseRulesHint": "House rules change single rules (optional). Initiative sets how the Combat Turn is ordered; the combat tracker's header has the same choice.",
-      "createNewActorsHint": "A player who should make their own character needs Foundry's Create New Actors permission. Otherwise create the actor yourself (Actors sidebar, Create Actor) and assign it here.",
+      "createNewActorsHint": "A player who should make their own character needs Foundry's Create New Actors permission (Settings tab, Game Settings, User Permissions). Otherwise create the actor yourself (Actors sidebar, Create Actor) and assign it here.",
       "catalogueStartsEmpty": "A new world has only the system's generic templates and nothing to buy. Load a catalogue file with Import a file…, or type entries from the book with New entry….",
       "createCharacterBanner": "the wizard sets attributes, skills and gear step by step"
     },
@@ -18339,7 +18339,7 @@
             "i11": "<strong>Bio</strong>: edges and flaws, reputation, biography and notes."
           },
           "b5": "A new character starts with the <a href=\"#creation-wizard\">creation wizard</a>. A small <strong>?</strong> beside a heading on a sheet opens this guide at the topic for that part, and the book icon in a sheet's title bar (<strong>Guide</strong>) opens the whole guide. The guide window lists every topic on the left, and its search box finds words in all of them.",
-          "b6": "<strong>Tours.</strong> Three short tours point at each part of a window and say what it does: <em>SR2e: your character sheet</em>, <em>SR2e: adding things</em> (the Add window) and, for the GM, <em>SR2e: the GM panel</em>. Start one from the <strong>Tours</strong> button in this guide window, the <a href=\"#tools\">SR2e tools</a> window (<kbd>Alt</kbd>+<kbd>T</kbd>), or Foundry's <strong>Settings</strong> tab, then <strong>Tours</strong>. The GM also finds them at the top of the GM panel's <strong>Setup</strong>.",
+          "b6": "<strong>Tours.</strong> Three short tours point at each part of a window and say what it does: <em>SR2e: your character sheet</em>, <em>SR2e: adding things</em> (the Add window) and, for the GM, <em>SR2e: the GM panel</em>. Start one from the <strong>Tours</strong> button in this guide window, the <a href=\"#tools\">SR2e tools</a> window (<kbd>Alt</kbd>+<kbd>T</kbd>), or Foundry's <strong>Settings</strong> tab, then <strong>Tour Management</strong>. The GM also finds them at the top of the GM panel's <strong>Setup</strong>.",
           "b7": "New to the system? <a href=\"#first-session\">Your first session</a> lists the few things to know first."
         },
         "tools": {
@@ -21991,7 +21991,7 @@
         },
         "characters": {
           "title": "Characters",
-          "body": "Each player needs a character: you make one per player, or the players make their own (give them Foundry's Create New Actors permission in Configure Permissions, on the Settings tab of the sidebar). To make one, open the Actors tab of the sidebar on the right and press Create Actor, then press {wizard} on the sheet's {creation} tab."
+          "body": "Each player needs a character: you make one per player, or the players make their own (give them Foundry's Create New Actors permission: Settings tab of the sidebar, Game Settings, User Permissions). To make one, open the Actors tab of the sidebar on the right and press Create Actor, then press {wizard} on the sheet's {creation} tab."
         },
         "players": {
           "title": "Players and characters",
@@ -22026,7 +22026,7 @@
         "initiative": "Open the initiative choice",
         "catalogue": "Open the item catalogue",
         "createActor": "Create a character",
-        "permissions": "Configure Permissions",
+        "permissions": "User Permissions",
         "sheetTour": "The character-sheet tour",
         "players": "Open Players and characters",
         "tokens": "Open Token setup",
@@ -22043,7 +22043,7 @@
         "wizard": "A new character: on the sheet's {creation} tab, press {wizard}. It walks you through priorities, attributes, skills and gear, one step at a time.",
         "defend": "When you are attacked, the attack's chat card has {defend} and {resist}: press {defend} first, then {resist}.",
         "help": "Press {keys} for help on the window you are in.",
-        "tour": "For a guided tour of the sheet, open the Settings tab of the sidebar, then Tours, and pick {tour}."
+        "tour": "For a guided tour of the sheet, open the Settings tab of the sidebar, then Tour Management, and pick {tour}."
       }
     },
     "Welcome": {

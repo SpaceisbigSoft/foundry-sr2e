@@ -138,7 +138,7 @@ Open your character from the **Actors** sidebar. A character sheet has a header 
 
 A new character starts with the [creation wizard](#the-creation-wizard). A small **?** beside a heading on a sheet opens this guide at the topic for that part, and the book icon in a sheet's title bar (**Guide**) opens the whole guide. The guide window lists every topic on the left, and its search box finds words in all of them.
 
-**Tours.** Three short tours point at each part of a window and say what it does: *SR2e: your character sheet*, *SR2e: adding things* (the Add window) and, for the GM, *SR2e: the GM panel*. Start one from the **Tours** button in this guide window, the [SR2e tools](#all-the-tools) window (<kbd>Alt</kbd>+<kbd>T</kbd>), or Foundry's **Settings** tab, then **Tours**. The GM also finds them at the top of the GM panel's **Setup**.
+**Tours.** Three short tours point at each part of a window and say what it does: *SR2e: your character sheet*, *SR2e: adding things* (the Add window) and, for the GM, *SR2e: the GM panel*. Start one from the **Tours** button in this guide window, the [SR2e tools](#all-the-tools) window (<kbd>Alt</kbd>+<kbd>T</kbd>), or Foundry's **Settings** tab, then **Tour Management**. The GM also finds them at the top of the GM panel's **Setup**.
 
 New to the system? [Your first session](#your-first-session) lists the few things to know first.
 

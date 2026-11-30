@@ -190,6 +190,8 @@ function tourClass(): any {
         if (def.gmTab) SR2GmPanel.tab = def.gmTab;
         const p: any = SR2GmPanel.open();
         await p?.render?.({ force: true });
+        // Live check: the campaign journal opens after the panel and covered it; the step's window comes to the front.
+        try { p?.bringToFront?.(); } catch { /* older API */ }
         return (await waitFor(() => document.getElementById('sr2e-gm-panel'))) as HTMLElement | null;
       }
       if (kind === 'sidebar') {
@@ -206,6 +208,9 @@ function tourClass(): any {
       if (!sheet.rendered) await sheet.render({ force: true });
       if (kind === 'add') {
         const w: any = SR2AddWindow.show(actor, 'gear');
+        // Live check: show() renders without waiting; the tour marked a target the render then replaced.
+        try { await w?.render?.({ force: true }); } catch { /* not rendered */ }
+        try { w?.bringToFront?.(); } catch { /* older API */ }
         return (await waitFor(() => w?.element ?? null)) as HTMLElement | null;
       }
       if (def.tab) { try { sheet.changeTab?.(def.tab, 'primary', { force: true }); } catch { /* older sheets */ } }
@@ -243,19 +248,26 @@ function tourClass(): any {
       // H3: the first target that is on screen; else the step's tab section; else the whole window.
       const tries = [...(def.target ? def.target.split(',').map((s) => s.trim()).filter(Boolean) : []),
         ...(def.tab ? [`section.sr2e-tab[data-tab="${def.tab}"]`] : [])];
-      let sel = '';
-      let el: Element | null = null;
       // The first VISIBLE match (hidden copies, such as an inactive sidebar tab's buttons, come first in the DOM):
       // it is marked so Foundry's Tour, which takes the first match of the selector, finds the same element.
-      for (const m of document.querySelectorAll('[data-sr2e-tour-target]')) m.removeAttribute('data-sr2e-tour-target');
-      for (const t of tries) {
-        let found: Element | null = null;
-        try { found = [...root.querySelectorAll(t)].find((e) => shown(e)) ?? null; } catch { found = null; }
-        if (found) { found.setAttribute('data-sr2e-tour-target', ''); sel = '[data-sr2e-tour-target]'; el = found; break; }
-      }
-      if (!el) { sel = scope; el = root; }
-      step.selector = sel;
+      const aim = (): { sel: string; el: Element } => {
+        for (const m of document.querySelectorAll('[data-sr2e-tour-target]')) m.removeAttribute('data-sr2e-tour-target');
+        const within: Element = root!.isConnected ? root! : (document.querySelector(scope) ?? root!);
+        for (const t of tries) {
+          let found: Element | null = null;
+          try { found = [...within.querySelectorAll(t)].find((e) => shown(e)) ?? null; } catch { found = null; }
+          if (found) { found.setAttribute('data-sr2e-tour-target', ''); return { sel: '[data-sr2e-tour-target]', el: found }; }
+        }
+        return { sel: scope, el: within };
+      };
+      let { sel, el } = aim();
       try { el.scrollIntoView?.({ block: 'center', inline: 'nearest' }); } catch { /* no layout */ }
+      // Live check: a window that re-renders after opening (the Add window) replaces the marked element, and one that
+      // restores its own scroll (the GM panel) left the target under the tooltip: after a moment, aim and scroll again.
+      await new Promise((r) => setTimeout(r, 150));
+      if (!el.isConnected || !document.querySelector('[data-sr2e-tour-target]')) ({ sel, el } = aim());
+      try { el.scrollIntoView?.({ block: 'center', inline: 'nearest' }); } catch { /* no layout */ }
+      step.selector = sel;
       // L2: beside a big target, above or below a small one.
       if (def.tooltipDirection) step.tooltipDirection = def.tooltipDirection;
       else {

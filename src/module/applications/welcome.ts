@@ -49,7 +49,7 @@ export async function showWelcome(o: { force?: boolean } = {}): Promise<void> {
   const r = await D.wait({
     window: { title: tx('SR2E.Welcome.title'), icon: 'fa-solid fa-hand-sparkles' },
     classes: ['sr2e-dialog', 'sr2e-welcome'],
-    position: { width: 520 },
+    position: { width: 640 },
     content: welcomeHtml(),
     buttons: [
       { action: 'setup', label: tx('SR2E.Welcome.setup'), icon: 'fa-solid fa-flag-checkered', default: true },
