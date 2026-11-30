@@ -8,6 +8,7 @@ import { RULES, isBigJump, nextClock, undoesLast, describeSpan, wholeDays } from
 import { escHtml } from '../rules/html.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { CLOCK_SETTING, clockState } from '../helpers/clock.ts';
+import type { ClockState } from '../rules/clock.ts';
 import { isLeadGm } from './leader.ts';
 
 /** The GM's answer (closing the window keeps the date only: nothing comes due by surprise). */
@@ -34,7 +35,9 @@ export function needsClockQuestion(worldTime: number, dt: number, options: any):
   if (!(game as any).user?.isGM || !isLeadGm()) return false;
   const to = Number(worldTime ?? 0);
   const from = to - Number(dt ?? 0);
-  if (undoesLast(clockState(), from, to)) return false;
+  // Review 2 L2: against the clock state the questions already answered will leave (their settlement may not be stored
+  // yet), so the exact rewind of a jump still being settled is an undo too, not a second question.
+  if (undoesLast(pendingClock ?? clockState(), from, to)) return false;
   const inCombat = Boolean((game as any).combat?.started);
   return isBigJump(dt, { inCombat, marked: options?.sr2eTime === 'count' }, RULES.CLOCK_V922);
 }
@@ -45,6 +48,19 @@ export async function askClock(worldTime: number, dt: number, options: any): Pro
 }
 
 let asking: Promise<unknown> = Promise.resolve();
+/** Review 2 L2: the clock state once every answered, not yet settled change is settled (null when none is queued). */
+let pendingClock: ClockState | null = null;
+let queuedClock = 0;
+
+/** Review 2 L2: the clock state `settleClock` will store for this change and answer (as it decides). */
+function settledState(state: ClockState, worldTime: number, dt: number, options: any, asked: ClockAsked): ClockState {
+  const to = Number(worldTime ?? 0);
+  const from = to - Number(dt ?? 0);
+  if (undoesLast(state, from, to)) return nextClock(state, from, to, 'count');
+  const inCombat = Boolean((game as any).combat?.started);
+  if (!isBigJump(dt, { inCombat, marked: options?.sr2eTime === 'count' }, RULES.CLOCK_V922)) return state;
+  return nextClock(state, from, to, asked.answer ?? 'date');
+}
 
 /**
  * v0.99.7 (audit PRAC-2): ask first, then queue. Each change of world time is asked about in arrival order (a later
@@ -52,9 +68,11 @@ let asking: Promise<unknown> = Promise.resolve();
  * `serialTicks`) is called with the answer only once it is given. Other GM work runs while the dialog is open.
  */
 export function afterClockQuestion<T>(worldTime: number, dt: number, options: any, then: (asked: ClockAsked) => Promise<T> | T): Promise<T> {
-  const answered = asking.then(() => askClock(worldTime, dt, options)).catch((err) => { console.warn('sr2e | clock question', err); return {} as ClockAsked; });
+  queuedClock++;
+  const answered = asking.then(() => askClock(worldTime, dt, options)).catch((err) => { console.warn('sr2e | clock question', err); return {} as ClockAsked; })
+    .then((asked) => { try { pendingClock = settledState(pendingClock ?? clockState(), worldTime, dt, options, asked); } catch { /* the stored state then */ } return asked; });
   asking = answered;
-  return answered.then(then);
+  return answered.then(then).finally(() => { if (--queuedClock <= 0) { queuedClock = 0; pendingClock = null; } });
 }
 
 /**

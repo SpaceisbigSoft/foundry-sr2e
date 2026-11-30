@@ -65,6 +65,28 @@ describe('v0.99.7 audit PRAC-2: the big clock jump is asked before the GM lock',
   });
 });
 
+describe('v0.99.7 review 2 L2: the rewind of a jump still being asked about is an undo', () => {
+  test('a +10 days jump and its exact rewind queued behind the open dialog: one question; the days come off again', async () => {
+    const K = await import('../applications/clock.ts');
+    const L = await import('../applications/gmlock.ts');
+    dialogs.length = 0; chat.length = 0; settings.clear();
+    const ticks = (wt: number, dt: number) => (asked: any) => L.withGmLock(() => K.settleClock(wt, dt, {}, asked));
+    const fwd = K.afterClockQuestion(10 * DAY, 10 * DAY, {}, ticks(10 * DAY, 10 * DAY));
+    const back = K.afterClockQuestion(0, -10 * DAY, {}, ticks(0, -10 * DAY));
+    await tick(5);
+    assert.equal(dialogs.length, 1);
+    answerDialog('date');
+    await fwd; await back;
+    assert.equal(dialogs.length, 1, 'the rewind asks nothing');
+    assert.equal(settings.get('clock')?.offset, 0, 'the date-only days are taken off again');
+    // Nothing queued: a later big jump is asked about again.
+    const again = K.afterClockQuestion(10 * DAY, 10 * DAY, {}, ticks(10 * DAY, 10 * DAY));
+    await tick(5);
+    assert.equal(dialogs.length, 2);
+    answerDialog('count'); await again;
+  });
+});
+
 describe('v0.99.7 audit PRAC-5: one click at a time per sheet button', () => {
   test('a second click on the same button while the first runs is ignored; other buttons and windows are not', async () => {
     const B = await import('../applications/busy.ts');
