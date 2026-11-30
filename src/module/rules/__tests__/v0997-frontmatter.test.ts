@@ -212,12 +212,18 @@ describe('v0.99.7 frontmatter: lists and maps', () => {
 });
 
 describe('v0.99.7 frontmatter: bad lines and unsafe keys', () => {
-  test('__proto__, prototype and constructor keys are dropped', () => {
-    const r = fm('__proto__:\n  polluted: true\nprototype: 1\nconstructor: x\nsafe: 1');
-    assert.deepEqual(r.frontmatter, { safe: 1 });
+  test('__proto__, prototype and constructor keys are dropped inside a map; at the top they are own properties', () => {
+    // v0.99.7 (audit, SEC-B-4): a property named "constructor" is an unknown property like any other, never the prototype.
+    const r = fm('__proto__: 5\nprototype: 1\nconstructor: x\nsafe: 1\nnested:\n  __proto__:\n    polluted: true\n  constructor: y\n  ok: 2');
+    assert.deepEqual(Object.keys(r.frontmatter), ['__proto__', 'prototype', 'constructor', 'safe', 'nested']);
+    assert.equal(Object.getOwnPropertyDescriptor(r.frontmatter, '__proto__')?.value, 5);
+    assert.equal(r.frontmatter.prototype, 1);
+    assert.equal(r.frontmatter.constructor, 'x');
     assert.equal(Object.getPrototypeOf(r.frontmatter), Object.prototype);
+    assert.deepEqual({ ...(r.frontmatter.nested as object) }, { ok: 2 });
+    assert.equal(Object.getPrototypeOf(r.frontmatter.nested), Object.prototype);
     assert.equal(({} as Record<string, unknown>).polluted, undefined);
-    assert.equal(r.errors.length, 3);
+    assert.equal(r.errors.length, 2);
   });
 
   test('unreadable lines are reported with their line number and skipped', () => {

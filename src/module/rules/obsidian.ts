@@ -20,6 +20,8 @@ import {
 } from './catalogcsv.ts';
 import type { ItemTemplate } from './items.ts';
 import { escHtml } from './html.ts';
+import { addCount } from './importtable.ts';
+import { own } from './util.ts';
 import { parseStatBlock, statBlockItems } from './statblock.ts';
 
 /** One file of the folder or zip. */
@@ -106,13 +108,111 @@ export function weaponClassSkill(cls: string): { skill: string; specialization?:
 
 // ---------------------------------------------------------------- Values
 
-/** Obsidian links as their text: [[Note|shown]] → shown, [[Note#part]] → Note, ![[embed]] → ''. */
+/**
+ * Obsidian links as their text: [[Note|shown]] → shown, [[Note#part]] → Note, ![[embed]] → ''; Markdown links
+ * [text](url) → text, images ![alt](url) → ''. v0.99.7 (audit): each kind in one pass, as the regexes
+ * /!\[\[[^\]]*\]\]/g, /\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, /!\[[^\]]*\]\([^)]*\)/g and
+ * /\[([^\]]+)\]\([^)]*\)/g read them (they were quadratic on a cell of many "[[" or "[x](").
+ */
 export function unlink(text: string): string {
-  return String(text ?? '')
-    .replace(/!\[\[[^\]]*\]\]/g, '')
-    .replace(/\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_m, target: string, shown?: string) => (shown ?? target).trim())
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  let s = String(text ?? '');
+  if (s.indexOf('[') < 0) return s;
+  s = embedsOut(s);
+  s = wikiLinksOut(s);
+  s = mdLinksOut(s, true);
+  return mdLinksOut(s, false);
+}
+
+/** The first of `chars` at or after `from` (−1 when none). */
+function firstOf(s: string, chars: string, from: number): number {
+  for (let i = from; i < s.length; i++) if (chars.includes(s[i]!)) return i;
+  return -1;
+}
+
+/**
+ * A search for the first of `chars` from places that only move forward: a result is reused while it lies after the
+ * place, and "none" is final (so each character is looked at once).
+ */
+function forwardFinder(s: string, chars: string): (from: number) => number {
+  let at = -2;
+  return (from) => {
+    if (at === -1) return -1;
+    if (at < from) at = firstOf(s, chars, from);
+    return at;
+  };
+}
+
+/** ![[embed]] → '' (to the first "]", which must be "]]"). */
+function embedsOut(s: string): string {
+  let out = '';
+  let last = 0;
+  const bracket = forwardFinder(s, ']');
+  for (let i = s.indexOf('![['); i >= 0; i = s.indexOf('![[', i + 1)) {
+    const r = bracket(i + 3);
+    if (r < 0) break;
+    if (s[r + 1] !== ']') continue;
+    out += s.slice(last, i);
+    last = r + 2;
+    i = r + 1;
+  }
+  return out + s.slice(last);
+}
+
+/** [[target#part|shown]] → shown (else target), trimmed. */
+function wikiLinksOut(s: string): string {
+  let out = '';
+  let last = 0;
+  const stop = forwardFinder(s, ']|#');
+  const sectionEnd = forwardFinder(s, ']|');
+  const closing = forwardFinder(s, ']');
+  // Where a link's end is decided only by the stop after its target: one answer per stop.
+  let memoStop = -1;
+  let memo: { end: number; shownAt: number; shownEnd: number } | null = null;
+  for (let i = s.indexOf('[['); i >= 0; i = s.indexOf('[[', i + 1)) {
+    const k = i + 2;
+    const t = stop(k);
+    if (t < 0) break;
+    if (t !== memoStop) {
+      memoStop = t;
+      memo = null;
+      let u = t;
+      if (s[u] === '#') u = sectionEnd(u + 1);
+      if (u >= 0) {
+        if (s[u] === '|') {
+          const v = closing(u + 1);
+          if (v >= 0 && s[v + 1] === ']') memo = { end: v + 2, shownAt: u + 1, shownEnd: v };
+        } else if (s[u] === ']' && s[u + 1] === ']') memo = { end: u + 2, shownAt: -1, shownEnd: -1 };
+      }
+    }
+    if (!memo) continue;
+    const target = s.slice(k, t);
+    const shown = memo.shownAt >= 0 ? s.slice(memo.shownAt, memo.shownEnd) : null;
+    out += s.slice(last, i) + (shown ?? target).trim();
+    last = memo.end;
+    i = memo.end - 1;
+  }
+  return out + s.slice(last);
+}
+
+/** ![alt](url) → '' (`image`), or [text](url) → text; each bracket runs to the first "]", the url to the first ")". */
+function mdLinksOut(s: string, image: boolean): string {
+  let out = '';
+  let last = 0;
+  const bracket = forwardFinder(s, ']');
+  const paren = forwardFinder(s, ')');
+  const open = image ? '![' : '[';
+  for (let i = s.indexOf(open); i >= 0; i = s.indexOf(open, i + 1)) {
+    const start = i + open.length;
+    const r = bracket(start);
+    if (r < 0) break;
+    if ((!image && r === start) || s[r + 1] !== '(') continue;
+    const c = paren(r + 2);
+    if (c < 0) break;
+    out += s.slice(last, i) + (image ? '' : s.slice(start, r));
+    last = c + 1;
+    i = c;
+  }
+  return out + s.slice(last);
 }
 
 /** A property's value as one cell: lists joined with ", ", links as their text, yes/no for true/false. */
@@ -236,13 +336,27 @@ export function noteDescription(body: string, max = 4000): string {
   // Cut first: the clean-up below must never run over a huge note (a few times the kept length is plenty).
   let t = String(body ?? '').slice(0, Math.max(max * 3, 1000))
     .replace(/^\s*#[ \t]+[^\n]*\n?/, ''); // a title heading at the top (the note's name)
-  t = unlink(t)
-    .replace(/%%[\s\S]*?%%/g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
+  t = between(between(unlink(t), '%%', '%%'), '<!--', '-->')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   if (t.length > max) t = `${t.slice(0, max).trimEnd()}…`;
   return t;
+}
+
+/**
+ * Every `open … close` (the first close after each open) dropped, as /open[\s\S]*?close/g does, in one pass: once an
+ * open has no close after it, none after it has either.
+ */
+function between(s: string, open: string, close: string): string {
+  let out = '';
+  let last = 0;
+  for (let i = s.indexOf(open, 0); i >= 0; i = s.indexOf(open, last)) {
+    const e = s.indexOf(close, i + open.length);
+    if (e < 0) break;
+    out += s.slice(last, i);
+    last = e + close.length;
+  }
+  return out + s.slice(last);
 }
 
 /** Plain text as HTML for a description field: escaped, a paragraph per blank-line block, line breaks kept. */
@@ -321,14 +435,14 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
         continue;
       }
       if (AS_NOTE.has(k) && !LEGALITY_WORD.test(v)) { notes.push(`Legality: ${v}`); continue; }
-      const fix = FIXES[kind.type]?.[k];
+      const fix = own(FIXES[kind.type], k);
       if (fix) {
         const r = fix(v);
         for (const [h, c] of r.cells) set(h, c);
         if (r.note) notes.push(r.note);
         continue;
       }
-      set(KEY_ALIASES[k] ?? key, v);
+      set(own(KEY_ALIASES, k) ?? key, v);
     }
     rows.push({ cells, row: rows.length + 1 });
     rowPath.push(f.path);
@@ -351,7 +465,7 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
     res.warnings.push(...imp.warnings.filter((w) => !/ means nothing for a /.test(w)));
     for (const h of imp.unknownColumns) {
       const i = headers.indexOf(h);
-      res.unknownFields[h] = rows.filter((r) => r.cells[i]).length;
+      addCount(res.unknownFields, h, rows.filter((r) => r.cells[i]).length);
     }
     // Which row each template came from (the reader keeps the order; a repeated name replaces the earlier row).
     const byName = new Map<string, number>();
@@ -454,7 +568,7 @@ function vehicleActor(name: string, fm: Record<string, FmValue>, drone: boolean,
  */
 function critterActor(name: string, fm: Record<string, FmValue>, desc: string): CatalogueActor | { skip: string } {
   // One line each: a value on several lines must not add lines to the stat block.
-  const get = (k: string) => { for (const [key, v] of Object.entries(fm)) if (normHeader(key) === k) return cellOf(v).replace(/\s*\n\s*/g, ' '); return ''; };
+  const get = (k: string) => { for (const [key, v] of Object.entries(fm)) if (normHeader(key) === k) return cellOf(v).replace(/\s+/g, (w) => (w.includes('\n') ? ' ' : w)); return ''; };
   const vals: string[] = [];
   const notes: string[] = [];
   for (const a of ATTRS) {

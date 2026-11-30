@@ -64,8 +64,8 @@ export function decodeEntities(s: string): string {
       if (!n || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) return '�';
       return String.fromCodePoint(n);
     }
-    const v = NAMED[body];
-    return v === undefined ? all : v;
+    // v0.99.7 (audit): own names only ("&constructor;" is no entity).
+    return Object.hasOwn(NAMED, body) ? NAMED[body]! : all;
   });
 }
 
@@ -108,10 +108,14 @@ function readTag(s: string, i: number, close: boolean): { tag: Tag; end: number 
         value = s.slice(v, j);
       }
     }
-    if (!(key in tag.attrs)) tag.attrs[key] = decodeEntities(value);
+    // v0.99.7 (audit): an attribute named "constructor" or "__proto__" is an attribute like any other (never the prototype's).
+    if (!Object.hasOwn(tag.attrs, key)) Object.defineProperty(tag.attrs, key, { value: decodeEntities(value), writable: true, enumerable: true, configurable: true });
   }
   return { tag, end: n };
 }
+
+/** A tag's own attribute (undefined when it has none of that name). */
+const attrOf = (tag: Tag, key: string): string | undefined => (Object.hasOwn(tag.attrs, key) ? tag.attrs[key] : undefined);
 
 /** Find "</name" (any case) from `i`; the index of its "<", or -1. */
 function findClose(s: string, i: number, name: string): number {
@@ -367,7 +371,7 @@ export function htmlTables(html: string, source: string, opts: { sheet?: string 
           closeCell();
           if (close) return;
           if (!cur.row && !openRow()) return;
-          const colspan = spanOf(tag.attrs.colspan);
+          const colspan = spanOf(attrOf(tag, 'colspan'));
           if (cur.rowCols >= MAX_GRID_COLUMNS) { colsCut(); return; } // past the widest grid: never laid out
           if (++cellCount > MAX_HTML_CELLS) {
             errors.push(`${source}: the page has more than ${MAX_HTML_CELLS} table cells; only the first ${MAX_HTML_CELLS} were read.`);
@@ -375,7 +379,7 @@ export function htmlTables(html: string, source: string, opts: { sheet?: string 
             return;
           }
           cur.rowCols += colspan;
-          cur.cell = { parts: [], len: 0, colspan, rowspan: spanOf(tag.attrs.rowspan), th: name === 'th', cls: tag.attrs.class ?? '', id: tag.attrs.id ?? '' };
+          cur.cell = { parts: [], len: 0, colspan, rowspan: spanOf(attrOf(tag, 'rowspan')), th: name === 'th', cls: attrOf(tag, 'class') ?? '', id: attrOf(tag, 'id') ?? '' };
           cur.row!.cells.push(cur.cell);
           return;
         }
