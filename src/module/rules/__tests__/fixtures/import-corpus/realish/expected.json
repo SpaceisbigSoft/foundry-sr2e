@@ -1,0 +1,1145 @@
+{
+ "files": [
+  {
+   "file": "master-workbook.xlsx",
+   "about": "A GM's master workbook (Excel): seven tabs with 'Category, Subcategory, ...' headers (the name is in Subcategory), header rows repeated per section, NA/-, text cost formulas, typed 2/9 and 4/8 turned into dates, a Drone? 'D' column, a revised and an older vehicle tab, and a Totems tab that is no item list.",
+   "tables": {},
+   "expect": {
+    "counts": {
+     "weapon": 10,
+     "gear": 7,
+     "cyberware": 11,
+     "vehicle": 11
+    },
+    "items": [
+     {
+      "kind": "weapon",
+      "name": "Sallow Hatchet",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 1,
+       "strengthPower": true,
+       "damagePower": 3,
+       "damageLevel": "M",
+       "weight": 1.5,
+       "availability": "4/48 hrs",
+       "cost": 400,
+       "streetIndex": 1
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gravel Knuckles",
+      "fields": {
+       "melee": true,
+       "concealability": 9,
+       "reach": 0,
+       "strengthPower": true,
+       "damagePower": 0,
+       "damageLevel": "M",
+       "cost": 75
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Cinder Pike",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 2,
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "S",
+       "weight": 3,
+       "cost": 1000,
+       "streetIndex": 1.5,
+       "availability": "6/72 hrs"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Hush Dart Pistol",
+      "fields": {
+       "concealability": 6,
+       "ammoMax": 4,
+       "feed": "internal",
+       "modes": "SS",
+       "damagePower": 6,
+       "damageLevel": "L",
+       "cost": 750,
+       "streetIndex": 1.25
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gnash Stunner",
+      "fields": {
+       "ammoMax": 10,
+       "feed": "clip",
+       "modes": "SA",
+       "damagePower": 9,
+       "damageLevel": "S",
+       "damageType": "stun",
+       "cost": 1200
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Weave Netgun",
+      "fields": {
+       "concealability": 3,
+       "cost": 900,
+       "streetIndex": 2,
+       "availability": "6/7 days"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Thornwood Bow",
+      "fields": {
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "M",
+       "cost": 300
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Lark Crossbow",
+      "fields": {
+       "concealability": 3,
+       "damagePower": 5,
+       "damageLevel": "M",
+       "cost": 450
+      }
+     },
+     {
+      "kind": "gear",
+      "name": "Smoke Canister",
+      "fields": {
+       "cost": 50,
+       "weight": 0.5,
+       "availability": "4/48 hrs"
+      }
+     },
+     {
+      "kind": "gear",
+      "name": "Drover Rocket",
+      "fields": {
+       "cost": 2000,
+       "streetIndex": 3,
+       "availability": "18/14 days"
+      }
+     },
+     {
+      "kind": "gear",
+      "name": "Gelcore Rounds",
+      "fields": {
+       "cost": 30,
+       "weight": 0.25,
+       "availability": "3/36 hrs",
+       "streetIndex": 1
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Brightwire Datajack",
+      "fields": {
+       "essenceCost": 0.2,
+       "cost": 1000,
+       "availability": "2/24 hrs",
+       "streetIndex": 0.9
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Hollowbone Lacing",
+      "fields": {
+       "essenceCost": 1.5,
+       "cost": 60000,
+       "availability": "8/14 days",
+       "streetIndex": 1.75
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Quickstep Reflexes",
+      "fields": {
+       "essenceCost": 2,
+       "cost": 55000
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Tallyman Skillwire",
+      "fields": {
+       "availability": "6/7 days",
+       "streetIndex": 1.5
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Marrowspring Booster",
+      "fields": {
+       "bioware": true,
+       "bodyIndex": 0.4,
+       "cost": 22000,
+       "availability": "6/10 days",
+       "streetIndex": 1.5
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Stillnerve Glands",
+      "fields": {
+       "bioware": true,
+       "bodyIndex": 0.6,
+       "cost": 45000
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Thornmuscle Grafts",
+      "fields": {
+       "bioware": true,
+       "availability": "8/12 days"
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Larkspur Commuter",
+      "fields": {
+       "handling": 4,
+       "handlingOffroad": 8,
+       "speed": 105,
+       "accel": 7,
+       "body": 3,
+       "armor": 0,
+       "signature": 2,
+       "autonav": 1,
+       "sensor": 1,
+       "load": 150,
+       "seating": "1+3",
+       "cost": 19500
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Oxbow Freighter",
+      "fields": {
+       "handling": 5,
+       "handlingOffroad": 10,
+       "speed": 80,
+       "body": 5,
+       "armor": 3,
+       "load": 2000,
+       "cost": 52000
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Midge Spotter",
+      "fields": {
+       "drone": true,
+       "handling": 4,
+       "speed": 40,
+       "signature": 6,
+       "autonav": 2,
+       "pilot": 2,
+       "sensor": 3,
+       "cost": 3800
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Badger Crawler",
+      "fields": {
+       "drone": true,
+       "handling": 3,
+       "handlingOffroad": 5,
+       "armor": 2,
+       "pilot": 2,
+       "cost": 9200
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Rustback Pickup",
+      "fields": {
+       "handling": 4,
+       "handlingOffroad": 7,
+       "speed": 90,
+       "accel": 6,
+       "body": 3,
+       "load": 500,
+       "cost": 24000
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Pellet Drone",
+      "fields": {
+       "drone": true,
+       "handling": 3,
+       "speed": 50,
+       "signature": 6,
+       "pilot": 2,
+       "cost": 2900
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Ironmoth",
+      "fields": {
+       "drone": true,
+       "pilot": 3,
+       "armor": 1,
+       "cost": 12500
+      }
+     }
+    ],
+    "errors": false,
+    "notes": "Seven tabs. Weapons: 10 (see the Weapons export's notes). Ammunition: 7 gear; 'Smoke Canister' is under GRENADES and again under LAUNCHER AMMUNITION, and the later row wins (cost 50, weight 0.5); Drover Rocket's Weight '2.25/3.25' (bare/with launcher) is no single number, so the row imports with the weight left empty or as 2.25 (unsure which a person prefers) and the text kept; Intelligence, Damage and Blast have no gear field and are kept in the description at most. Cybertech: 7 cyberware (HEADWARE, BODYWARE are section headings); costs and Essence like 'Rating x 15000¥' or 'Mp / 300' can't be one number, so those rows still import with the cost/Essence left empty and the text kept, not refused. Biowear-Genetech: 4 bioware (bioware: true, the Body Index column, Base Price is the cost). Vehicle R2: 6 (3 drones): the name is 'Vehicle Name'; 'Drone?' holds 'D' for drones and is blank for the rest (not drones; the field may simply be left at its default); Handling typed '4/8' became date cells (8 Apr 2025, shown '8-Apr') must read as handling 4 / off-road 8 (a plain 4 for the Midge Spotter: both the same); '-' is none; Skill (Concentration), Template (Chassis), Cargo, Hardpoints, Firmpoints and Reference have no vehicle field. Vehicles RAW: a blank first row, the header on row 2 and again before the Drone section; 5 vehicles, the 2 with Category 'Drone' are drones; Handling here is text '4/7'. Totems (magic traditions, not items): nothing. Repeated header rows never become items. No name repeats across tabs. Weapons: Ten weapons in three sections; the header row repeated before SPECIAL WEAPONS and PROJECTILE WEAPONS is not an item. No column is called Name: the name is in Subcategory, and Category ('MELEE WEAPONS'...) is a section heading, not an item kind the system has (it does say melee). Reach/Ammo is one column meaning Reach for the MELEE WEAPONS rows and the Ammo shorthand ('4 (m)', '10 (c)') for the others; a person can't map one column to two fields, so expects the importer to split it by section. Sallow Hatchet's Concealability was typed '2/9' (2, or 9 with a folding haft) and Excel turned it into a date cell (9 Feb 2025, shown '9-Feb'): a person expects concealability 2 with the '2/9' kept in the description or a note, not a date or a refused row. 'NA' (the bow's Concealability and Reach/Ammo, the netgun's Damage) means none: the row still imports with that field left empty. Costs '1000¥' and plain 750 are both nuyen. '-' in Mode for melee weapons means no firing mode."
+   }
+  },
+  {
+   "file": "master-workbook.ods",
+   "about": "The same workbook saved as .ods by LibreOffice (the date cells stay dates).",
+   "tables": {},
+   "expect": {
+    "counts": {
+     "weapon": 10,
+     "gear": 7,
+     "cyberware": 11,
+     "vehicle": 11
+    },
+    "items": [
+     {
+      "kind": "weapon",
+      "name": "Sallow Hatchet",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 1,
+       "strengthPower": true,
+       "damagePower": 3,
+       "damageLevel": "M",
+       "weight": 1.5,
+       "availability": "4/48 hrs",
+       "cost": 400,
+       "streetIndex": 1
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gravel Knuckles",
+      "fields": {
+       "melee": true,
+       "concealability": 9,
+       "reach": 0,
+       "strengthPower": true,
+       "damagePower": 0,
+       "damageLevel": "M",
+       "cost": 75
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Cinder Pike",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 2,
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "S",
+       "weight": 3,
+       "cost": 1000,
+       "streetIndex": 1.5,
+       "availability": "6/72 hrs"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Hush Dart Pistol",
+      "fields": {
+       "concealability": 6,
+       "ammoMax": 4,
+       "feed": "internal",
+       "modes": "SS",
+       "damagePower": 6,
+       "damageLevel": "L",
+       "cost": 750,
+       "streetIndex": 1.25
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gnash Stunner",
+      "fields": {
+       "ammoMax": 10,
+       "feed": "clip",
+       "modes": "SA",
+       "damagePower": 9,
+       "damageLevel": "S",
+       "damageType": "stun",
+       "cost": 1200
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Weave Netgun",
+      "fields": {
+       "concealability": 3,
+       "cost": 900,
+       "streetIndex": 2,
+       "availability": "6/7 days"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Thornwood Bow",
+      "fields": {
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "M",
+       "cost": 300
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Lark Crossbow",
+      "fields": {
+       "concealability": 3,
+       "damagePower": 5,
+       "damageLevel": "M",
+       "cost": 450
+      }
+     },
+     {
+      "kind": "gear",
+      "name": "Smoke Canister",
+      "fields": {
+       "cost": 50,
+       "weight": 0.5,
+       "availability": "4/48 hrs"
+      }
+     },
+     {
+      "kind": "gear",
+      "name": "Drover Rocket",
+      "fields": {
+       "cost": 2000,
+       "streetIndex": 3,
+       "availability": "18/14 days"
+      }
+     },
+     {
+      "kind": "gear",
+      "name": "Gelcore Rounds",
+      "fields": {
+       "cost": 30,
+       "weight": 0.25,
+       "availability": "3/36 hrs",
+       "streetIndex": 1
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Brightwire Datajack",
+      "fields": {
+       "essenceCost": 0.2,
+       "cost": 1000,
+       "availability": "2/24 hrs",
+       "streetIndex": 0.9
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Hollowbone Lacing",
+      "fields": {
+       "essenceCost": 1.5,
+       "cost": 60000,
+       "availability": "8/14 days",
+       "streetIndex": 1.75
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Quickstep Reflexes",
+      "fields": {
+       "essenceCost": 2,
+       "cost": 55000
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Tallyman Skillwire",
+      "fields": {
+       "availability": "6/7 days",
+       "streetIndex": 1.5
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Marrowspring Booster",
+      "fields": {
+       "bioware": true,
+       "bodyIndex": 0.4,
+       "cost": 22000,
+       "availability": "6/10 days",
+       "streetIndex": 1.5
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Stillnerve Glands",
+      "fields": {
+       "bioware": true,
+       "bodyIndex": 0.6,
+       "cost": 45000
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Thornmuscle Grafts",
+      "fields": {
+       "bioware": true,
+       "availability": "8/12 days"
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Larkspur Commuter",
+      "fields": {
+       "handling": 4,
+       "handlingOffroad": 8,
+       "speed": 105,
+       "accel": 7,
+       "body": 3,
+       "armor": 0,
+       "signature": 2,
+       "autonav": 1,
+       "sensor": 1,
+       "load": 150,
+       "seating": "1+3",
+       "cost": 19500
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Oxbow Freighter",
+      "fields": {
+       "handling": 5,
+       "handlingOffroad": 10,
+       "speed": 80,
+       "body": 5,
+       "armor": 3,
+       "load": 2000,
+       "cost": 52000
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Midge Spotter",
+      "fields": {
+       "drone": true,
+       "handling": 4,
+       "speed": 40,
+       "signature": 6,
+       "autonav": 2,
+       "pilot": 2,
+       "sensor": 3,
+       "cost": 3800
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Badger Crawler",
+      "fields": {
+       "drone": true,
+       "handling": 3,
+       "handlingOffroad": 5,
+       "armor": 2,
+       "pilot": 2,
+       "cost": 9200
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Rustback Pickup",
+      "fields": {
+       "handling": 4,
+       "handlingOffroad": 7,
+       "speed": 90,
+       "accel": 6,
+       "body": 3,
+       "load": 500,
+       "cost": 24000
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Pellet Drone",
+      "fields": {
+       "drone": true,
+       "handling": 3,
+       "speed": 50,
+       "signature": 6,
+       "pilot": 2,
+       "cost": 2900
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Ironmoth",
+      "fields": {
+       "drone": true,
+       "pilot": 3,
+       "armor": 1,
+       "cost": 12500
+      }
+     }
+    ],
+    "errors": false,
+    "notes": "Exactly as master-workbook.xlsx. Seven tabs. Weapons: 10 (see the Weapons export's notes). Ammunition: 7 gear; 'Smoke Canister' is under GRENADES and again under LAUNCHER AMMUNITION, and the later row wins (cost 50, weight 0.5); Drover Rocket's Weight '2.25/3.25' (bare/with launcher) is no single number, so the row imports with the weight left empty or as 2.25 (unsure which a person prefers) and the text kept; Intelligence, Damage and Blast have no gear field and are kept in the description at most. Cybertech: 7 cyberware (HEADWARE, BODYWARE are section headings); costs and Essence like 'Rating x 15000¥' or 'Mp / 300' can't be one number, so those rows still import with the cost/Essence left empty and the text kept, not refused. Biowear-Genetech: 4 bioware (bioware: true, the Body Index column, Base Price is the cost). Vehicle R2: 6 (3 drones): the name is 'Vehicle Name'; 'Drone?' holds 'D' for drones and is blank for the rest (not drones; the field may simply be left at its default); Handling typed '4/8' is a date cell (2025-04-08) must read as handling 4 / off-road 8 (a plain 4 for the Midge Spotter: both the same); '-' is none; Skill (Concentration), Template (Chassis), Cargo, Hardpoints, Firmpoints and Reference have no vehicle field. Vehicles RAW: a blank first row, the header on row 2 and again before the Drone section; 5 vehicles, the 2 with Category 'Drone' are drones; Handling here is text '4/7'. Totems (magic traditions, not items): nothing. Repeated header rows never become items. No name repeats across tabs. Weapons: Ten weapons in three sections; the header row repeated before SPECIAL WEAPONS and PROJECTILE WEAPONS is not an item. No column is called Name: the name is in Subcategory, and Category ('MELEE WEAPONS'...) is a section heading, not an item kind the system has (it does say melee). Reach/Ammo is one column meaning Reach for the MELEE WEAPONS rows and the Ammo shorthand ('4 (m)', '10 (c)') for the others; a person can't map one column to two fields, so expects the importer to split it by section. Sallow Hatchet's Concealability was typed '2/9' (2, or 9 with a folding haft) and Excel turned it into a date cell (9 Feb 2025, shown '9-Feb'): a person expects concealability 2 with the '2/9' kept in the description or a note, not a date or a refused row. 'NA' (the bow's Concealability and Reach/Ammo, the netgun's Damage) means none: the row still imports with that field left empty. Costs '1000¥' and plain 750 are both nuyen. '-' in Mode for melee weapons means no firing mode."
+   }
+  },
+  {
+   "file": "master-workbook - Weapons.csv",
+   "about": "The weapons tab exported by Excel as 'CSV UTF-8' (BOM, CRLF): Category/Subcategory headers, header repeated per section, the Concealability '2/9' as text.",
+   "tables": {},
+   "expect": {
+    "counts": {
+     "weapon": 10
+    },
+    "items": [
+     {
+      "kind": "weapon",
+      "name": "Sallow Hatchet",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 1,
+       "strengthPower": true,
+       "damagePower": 3,
+       "damageLevel": "M",
+       "weight": 1.5,
+       "availability": "4/48 hrs",
+       "cost": 400,
+       "streetIndex": 1
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gravel Knuckles",
+      "fields": {
+       "melee": true,
+       "concealability": 9,
+       "reach": 0,
+       "strengthPower": true,
+       "damagePower": 0,
+       "damageLevel": "M",
+       "cost": 75
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Cinder Pike",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 2,
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "S",
+       "weight": 3,
+       "cost": 1000,
+       "streetIndex": 1.5,
+       "availability": "6/72 hrs"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Hush Dart Pistol",
+      "fields": {
+       "concealability": 6,
+       "ammoMax": 4,
+       "feed": "internal",
+       "modes": "SS",
+       "damagePower": 6,
+       "damageLevel": "L",
+       "cost": 750,
+       "streetIndex": 1.25
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gnash Stunner",
+      "fields": {
+       "ammoMax": 10,
+       "feed": "clip",
+       "modes": "SA",
+       "damagePower": 9,
+       "damageLevel": "S",
+       "damageType": "stun",
+       "cost": 1200
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Weave Netgun",
+      "fields": {
+       "concealability": 3,
+       "cost": 900,
+       "streetIndex": 2,
+       "availability": "6/7 days"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Thornwood Bow",
+      "fields": {
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "M",
+       "cost": 300
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Lark Crossbow",
+      "fields": {
+       "concealability": 3,
+       "damagePower": 5,
+       "damageLevel": "M",
+       "cost": 450
+      }
+     }
+    ],
+    "errors": false,
+    "notes": "The kind comes from the file name ('... - Weapons'). Ten weapons in three sections; the header row repeated before SPECIAL WEAPONS and PROJECTILE WEAPONS is not an item. No column is called Name: the name is in Subcategory, and Category ('MELEE WEAPONS'...) is a section heading, not an item kind the system has (it does say melee). Reach/Ammo is one column meaning Reach for the MELEE WEAPONS rows and the Ammo shorthand ('4 (m)', '10 (c)') for the others; a person can't map one column to two fields, so expects the importer to split it by section. Sallow Hatchet's Concealability was typed '2/9' (2, or 9 with a folding haft) and the export has the text '2/9': a person expects concealability 2 with the '2/9' kept in the description or a note, not a date or a refused row. 'NA' (the bow's Concealability and Reach/Ammo, the netgun's Damage) means none: the row still imports with that field left empty. Costs '1000¥' and plain 750 are both nuyen. '-' in Mode for melee weapons means no firing mode."
+   }
+  },
+  {
+   "file": "master-workbook - Weapons.tsv",
+   "about": "The weapons tab downloaded from Google Sheets as .tsv (LF, no final newline).",
+   "tables": {},
+   "expect": {
+    "counts": {
+     "weapon": 10
+    },
+    "items": [
+     {
+      "kind": "weapon",
+      "name": "Sallow Hatchet",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 1,
+       "strengthPower": true,
+       "damagePower": 3,
+       "damageLevel": "M",
+       "weight": 1.5,
+       "availability": "4/48 hrs",
+       "cost": 400,
+       "streetIndex": 1
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gravel Knuckles",
+      "fields": {
+       "melee": true,
+       "concealability": 9,
+       "reach": 0,
+       "strengthPower": true,
+       "damagePower": 0,
+       "damageLevel": "M",
+       "cost": 75
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Cinder Pike",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 2,
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "S",
+       "weight": 3,
+       "cost": 1000,
+       "streetIndex": 1.5,
+       "availability": "6/72 hrs"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Hush Dart Pistol",
+      "fields": {
+       "concealability": 6,
+       "ammoMax": 4,
+       "feed": "internal",
+       "modes": "SS",
+       "damagePower": 6,
+       "damageLevel": "L",
+       "cost": 750,
+       "streetIndex": 1.25
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gnash Stunner",
+      "fields": {
+       "ammoMax": 10,
+       "feed": "clip",
+       "modes": "SA",
+       "damagePower": 9,
+       "damageLevel": "S",
+       "damageType": "stun",
+       "cost": 1200
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Weave Netgun",
+      "fields": {
+       "concealability": 3,
+       "cost": 900,
+       "streetIndex": 2,
+       "availability": "6/7 days"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Thornwood Bow",
+      "fields": {
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "M",
+       "cost": 300
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Lark Crossbow",
+      "fields": {
+       "concealability": 3,
+       "damagePower": 5,
+       "damageLevel": "M",
+       "cost": 450
+      }
+     }
+    ],
+    "errors": false,
+    "notes": "As the .csv. Ten weapons in three sections; the header row repeated before SPECIAL WEAPONS and PROJECTILE WEAPONS is not an item. No column is called Name: the name is in Subcategory, and Category ('MELEE WEAPONS'...) is a section heading, not an item kind the system has (it does say melee). Reach/Ammo is one column meaning Reach for the MELEE WEAPONS rows and the Ammo shorthand ('4 (m)', '10 (c)') for the others; a person can't map one column to two fields, so expects the importer to split it by section. Sallow Hatchet's Concealability was typed '2/9' (2, or 9 with a folding haft) and the export has the text '2/9': a person expects concealability 2 with the '2/9' kept in the description or a note, not a date or a refused row. 'NA' (the bow's Concealability and Reach/Ammo, the netgun's Damage) means none: the row still imports with that field left empty. Costs '1000¥' and plain 750 are both nuyen. '-' in Mode for melee weapons means no firing mode."
+   }
+  },
+  {
+   "file": "master-workbook.zip",
+   "about": "The workbook downloaded from Google Sheets as 'Web page (.html, zipped)': one <Tab>.html per tab (a column-letter header row, a row-number th before each row, softmerge divs for long text) plus resources/sheet.css.",
+   "tables": {},
+   "expect": {
+    "counts": {
+     "weapon": 10,
+     "gear": 7,
+     "cyberware": 11,
+     "vehicle": 11
+    },
+    "items": [
+     {
+      "kind": "weapon",
+      "name": "Sallow Hatchet",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 1,
+       "strengthPower": true,
+       "damagePower": 3,
+       "damageLevel": "M",
+       "weight": 1.5,
+       "availability": "4/48 hrs",
+       "cost": 400,
+       "streetIndex": 1
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gravel Knuckles",
+      "fields": {
+       "melee": true,
+       "concealability": 9,
+       "reach": 0,
+       "strengthPower": true,
+       "damagePower": 0,
+       "damageLevel": "M",
+       "cost": 75
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Cinder Pike",
+      "fields": {
+       "melee": true,
+       "concealability": 2,
+       "reach": 2,
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "S",
+       "weight": 3,
+       "cost": 1000,
+       "streetIndex": 1.5,
+       "availability": "6/72 hrs"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Hush Dart Pistol",
+      "fields": {
+       "concealability": 6,
+       "ammoMax": 4,
+       "feed": "internal",
+       "modes": "SS",
+       "damagePower": 6,
+       "damageLevel": "L",
+       "cost": 750,
+       "streetIndex": 1.25
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Gnash Stunner",
+      "fields": {
+       "ammoMax": 10,
+       "feed": "clip",
+       "modes": "SA",
+       "damagePower": 9,
+       "damageLevel": "S",
+       "damageType": "stun",
+       "cost": 1200
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Weave Netgun",
+      "fields": {
+       "concealability": 3,
+       "cost": 900,
+       "streetIndex": 2,
+       "availability": "6/7 days"
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Thornwood Bow",
+      "fields": {
+       "strengthPower": true,
+       "damagePower": 2,
+       "damageLevel": "M",
+       "cost": 300
+      }
+     },
+     {
+      "kind": "weapon",
+      "name": "Lark Crossbow",
+      "fields": {
+       "concealability": 3,
+       "damagePower": 5,
+       "damageLevel": "M",
+       "cost": 450
+      }
+     },
+     {
+      "kind": "gear",
+      "name": "Smoke Canister",
+      "fields": {
+       "cost": 50,
+       "weight": 0.5,
+       "availability": "4/48 hrs"
+      }
+     },
+     {
+      "kind": "gear",
+      "name": "Drover Rocket",
+      "fields": {
+       "cost": 2000,
+       "streetIndex": 3,
+       "availability": "18/14 days"
+      }
+     },
+     {
+      "kind": "gear",
+      "name": "Gelcore Rounds",
+      "fields": {
+       "cost": 30,
+       "weight": 0.25,
+       "availability": "3/36 hrs",
+       "streetIndex": 1
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Brightwire Datajack",
+      "fields": {
+       "essenceCost": 0.2,
+       "cost": 1000,
+       "availability": "2/24 hrs",
+       "streetIndex": 0.9
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Hollowbone Lacing",
+      "fields": {
+       "essenceCost": 1.5,
+       "cost": 60000,
+       "availability": "8/14 days",
+       "streetIndex": 1.75
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Quickstep Reflexes",
+      "fields": {
+       "essenceCost": 2,
+       "cost": 55000
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Tallyman Skillwire",
+      "fields": {
+       "availability": "6/7 days",
+       "streetIndex": 1.5
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Marrowspring Booster",
+      "fields": {
+       "bioware": true,
+       "bodyIndex": 0.4,
+       "cost": 22000,
+       "availability": "6/10 days",
+       "streetIndex": 1.5
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Stillnerve Glands",
+      "fields": {
+       "bioware": true,
+       "bodyIndex": 0.6,
+       "cost": 45000
+      }
+     },
+     {
+      "kind": "cyberware",
+      "name": "Thornmuscle Grafts",
+      "fields": {
+       "bioware": true,
+       "availability": "8/12 days"
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Larkspur Commuter",
+      "fields": {
+       "handling": 4,
+       "handlingOffroad": 8,
+       "speed": 105,
+       "accel": 7,
+       "body": 3,
+       "armor": 0,
+       "signature": 2,
+       "autonav": 1,
+       "sensor": 1,
+       "load": 150,
+       "seating": "1+3",
+       "cost": 19500
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Oxbow Freighter",
+      "fields": {
+       "handling": 5,
+       "handlingOffroad": 10,
+       "speed": 80,
+       "body": 5,
+       "armor": 3,
+       "load": 2000,
+       "cost": 52000
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Midge Spotter",
+      "fields": {
+       "drone": true,
+       "handling": 4,
+       "speed": 40,
+       "signature": 6,
+       "autonav": 2,
+       "pilot": 2,
+       "sensor": 3,
+       "cost": 3800
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Badger Crawler",
+      "fields": {
+       "drone": true,
+       "handling": 3,
+       "handlingOffroad": 5,
+       "armor": 2,
+       "pilot": 2,
+       "cost": 9200
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Rustback Pickup",
+      "fields": {
+       "handling": 4,
+       "handlingOffroad": 7,
+       "speed": 90,
+       "accel": 6,
+       "body": 3,
+       "load": 500,
+       "cost": 24000
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Pellet Drone",
+      "fields": {
+       "drone": true,
+       "handling": 3,
+       "speed": 50,
+       "signature": 6,
+       "pilot": 2,
+       "cost": 2900
+      }
+     },
+     {
+      "kind": "vehicle",
+      "name": "Ironmoth",
+      "fields": {
+       "drone": true,
+       "pilot": 3,
+       "armor": 1,
+       "cost": 12500
+      }
+     }
+    ],
+    "errors": false,
+    "notes": "A person expects the same as master-workbook.xlsx: each <Tab>.html is that tab (named after the file), the column letters A, B, C... and the row numbers are not data, the first body row is the header (Vehicles RAW: the second, after an empty row), resources/sheet.css is no table and gives no error. Google shows the Excel dates as text: Handling '4/8/2025' must still read as 4 / off-road 8 (unsure: a person sees '4/8/2025' and knows it meant 4/8). Long cells sit in a <div class=\"softmerge-inner\"> inside the td. Seven tabs. Weapons: 10 (see the Weapons export's notes). Ammunition: 7 gear; 'Smoke Canister' is under GRENADES and again under LAUNCHER AMMUNITION, and the later row wins (cost 50, weight 0.5); Drover Rocket's Weight '2.25/3.25' (bare/with launcher) is no single number, so the row imports with the weight left empty or as 2.25 (unsure which a person prefers) and the text kept; Intelligence, Damage and Blast have no gear field and are kept in the description at most. Cybertech: 7 cyberware (HEADWARE, BODYWARE are section headings); costs and Essence like 'Rating x 15000¥' or 'Mp / 300' can't be one number, so those rows still import with the cost/Essence left empty and the text kept, not refused. Biowear-Genetech: 4 bioware (bioware: true, the Body Index column, Base Price is the cost). Vehicle R2: 6 (3 drones): the name is 'Vehicle Name'; 'Drone?' holds 'D' for drones and is blank for the rest (not drones; the field may simply be left at its default); Handling typed '4/8' shows as '4/8/2025' must read as handling 4 / off-road 8 (a plain 4 for the Midge Spotter: both the same); '-' is none; Skill (Concentration), Template (Chassis), Cargo, Hardpoints, Firmpoints and Reference have no vehicle field. Vehicles RAW: a blank first row, the header on row 2 and again before the Drone section; 5 vehicles, the 2 with Category 'Drone' are drones; Handling here is text '4/7'. Totems (magic traditions, not items): nothing. Repeated header rows never become items. No name repeats across tabs. Weapons: Ten weapons in three sections; the header row repeated before SPECIAL WEAPONS and PROJECTILE WEAPONS is not an item. No column is called Name: the name is in Subcategory, and Category ('MELEE WEAPONS'...) is a section heading, not an item kind the system has (it does say melee). Reach/Ammo is one column meaning Reach for the MELEE WEAPONS rows and the Ammo shorthand ('4 (m)', '10 (c)') for the others; a person can't map one column to two fields, so expects the importer to split it by section. Sallow Hatchet's Concealability was typed '2/9' (2, or 9 with a folding haft) and Google shows the Excel date as '2/9/2025': a person expects concealability 2 with the '2/9' kept in the description or a note, not a date or a refused row. 'NA' (the bow's Concealability and Reach/Ammo, the netgun's Damage) means none: the row still imports with that field left empty. Costs '1000¥' and plain 750 are both nuyen. '-' in Mode for melee weapons means no firing mode."
+   }
+  }
+ ]
+}

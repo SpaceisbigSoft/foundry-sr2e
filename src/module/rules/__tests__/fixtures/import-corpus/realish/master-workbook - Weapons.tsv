@@ -1,0 +1,13 @@
+Category	Subcategory	Concealability	Reach/Ammo	Mode	Damage	Weight	Availability	Cost	Street Index
+MELEE WEAPONS	Gravel Knuckles	9	0	-	(STR)M	0.2	3/24 hrs	75¥	1
+MELEE WEAPONS	Tidebreaker Club	5	1	-	(STR+1)M	1	2/24 hrs	30	1
+MELEE WEAPONS	Sallow Hatchet	2/9	1	-	(STR+3)M	1.5	4/48 hrs	400¥	1
+MELEE WEAPONS	Cinder Pike	2	2	-	(STR+2)S	3	6/72 hrs	1000¥	1.5
+Category	Subcategory	Concealability	Reach/Ammo	Mode	Damage	Weight	Availability	Cost	Street Index
+SPECIAL WEAPONS	Hush Dart Pistol	6	4 (m)	SS	6L	1	4/48 hrs	750	1.25
+SPECIAL WEAPONS	Gnash Stunner	4	10 (c)	SA	9S Stun	1.5	5/48 hrs	1200¥	1
+SPECIAL WEAPONS	Weave Netgun	3	1 (m)	SS	NA	4	6/7 days	900¥	2
+Category	Subcategory	Concealability	Reach/Ammo	Mode	Damage	Weight	Availability	Cost	Street Index
+PROJECTILE WEAPONS	Thornwood Bow	NA	NA	SS	(STR+2)M	1	3/24 hrs	300¥	1
+PROJECTILE WEAPONS	Lark Crossbow	3	1 (m)	SS	5M	3	4/48 hrs	450	1
+PROJECTILE WEAPONS	Skipping Stars	8	NA	SS	(STR)L	0.5	2/24 hrs	30¥	1
