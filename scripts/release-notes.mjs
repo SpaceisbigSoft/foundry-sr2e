@@ -10,6 +10,12 @@ const changelog = `${repo}/blob/${ref}/CHANGELOG.md`;
 const log = readFileSync('CHANGELOG.md', 'utf8');
 const start = log.indexOf(`## v${version} `);
 let section = `See the [CHANGELOG](${changelog}) for what changed.`;
+// v0.99.7 (audit): a release without its CHANGELOG section fails (a missing or misspelt `## v<version> ` heading used to
+// give generic notes without a word). RELEASE_NOTES_ALLOW_MISSING=1 lets it through with the generic line.
+if (start < 0 && process.env.RELEASE_NOTES_ALLOW_MISSING !== '1') {
+  process.stderr.write(`CHANGELOG.md has no section "## v${version} " for the version in public/system.json.\n`);
+  process.exit(1);
+}
 if (start >= 0) {
   const rest = log.slice(start);
   const next = rest.indexOf('\n## ', 3);
