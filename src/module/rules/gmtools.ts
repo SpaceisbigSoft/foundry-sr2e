@@ -325,9 +325,15 @@ export function stepLabel(step: UndoStep): string {
   return tCount(step.entries.length, 'SR2E.Text.Gmtools.stepChanges', { head });
 }
 
-/** A card's title from its HTML: the first heading, else the first words. */
+/**
+ * A card's title from its HTML: the first heading, else the first words. Plain text (the GM panel and the undo log
+ * escape it when they show it). Review 2 L3: a name written with escName (`<span>&#91;</span>` for `[`) reads as the
+ * plain character, with no space around it; numeric entities are decoded, and `&amp;` last (so `&amp;lt;` stays `&lt;`).
+ */
 export function cardTitle(html: string, flavor = ''): string {
-  const strip = (s: string) => s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+  const strip = (s: string) => s.replace(/<span>(&#\d+;)<\/span>/g, '$1').replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_m, n: string) => { const c = Number(n); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : ''; })
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   const f = strip(flavor);
   if (f) return f.length > 70 ? `${f.slice(0, 69)}…` : f;
   const h = /<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i.exec(html);

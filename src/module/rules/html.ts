@@ -23,6 +23,9 @@ const NAME_CHARS: Record<string, string> = { '[': '&#91;', ']': '&#93;', '{': '&
  * decoded: the span puts each of these characters in a text node of its own, so no enricher pattern can form across
  * them (a weapon named `Knife} [[1d1+49]] {` stays text). It reads the same. Element content only: in an attribute
  * value use `escHtml` (enrichers never look at attributes).
+ * Only in chat-card HTML: a notification, a window, a label or a title takes `escHtml` (plain names), and escName
+ * output is never escaped again (it would show the span tags as text); text taken back from a card goes through a reader that
+ * knows the spans (rules/gmtools.ts cardTitle).
  */
 export function escName(value: unknown): string {
   return escHtml(value).replace(/[[\]{}@]/g, (c) => `<span>${NAME_CHARS[c] as string}</span>`);

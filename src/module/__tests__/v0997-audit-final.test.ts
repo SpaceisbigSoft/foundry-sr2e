@@ -52,3 +52,20 @@ describe('M3: GM-only cards still count as rolls', () => {
     assert.equal(count('applications/vsec98.ts'), 1);
   });
 });
+
+describe('L3: names written with escName read plainly in labels', () => {
+  test('cardTitle (the GM panel\'s recent rolls and the undo log) gives the plain name', async () => {
+    const { cardTitle } = await import('../rules/gmtools.ts');
+    const { escName } = await import('../rules/html.ts');
+    assert.equal(cardTitle(`<div class="sr2e-roll"><h3>Attack: ${escName('Knife [Mono] {x} @y')}</h3></div>`), 'Attack: Knife [Mono] {x} @y');
+    assert.equal(cardTitle(`<p><strong>${escName('A & <b>')}</strong> dives for cover</p>`), 'A & <b> dives for cover');
+    assert.equal(cardTitle('<h3>&amp;lt;not a tag&amp;gt;</h3>'), '&lt;not a tag&gt;');
+  });
+
+  test('a notification takes escHtml, not escName', () => {
+    const src = readFileSync('src/module/documents/index.ts', 'utf8');
+    const fn = src.slice(src.indexOf('export function actingRefused('), src.indexOf('/** The document kinds whose writes'));
+    assert.ok(!/escText\(|escName\(/.test(fn));
+    assert.match(fn, /escHtml\(String\(actingAuthor/);
+  });
+});

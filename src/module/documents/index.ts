@@ -384,8 +384,9 @@ export function actingAuthorFor(data: any, userId: string): string | null {
  * document and why. Returns false (the hook's "cancel").
  */
 export function actingRefused(doc: any, documentName: string): false {
-  const who = escText(String(actingAuthor?.name ?? tx('SR2E.Card.Actor.aPlayer')));
-  const what = escText(String(doc?.name ?? documentName));
+  // Review 2 L3: a notification, not chat-card HTML: escHtml (escName's spans are for cards only).
+  const who = escHtml(String(actingAuthor?.name ?? tx('SR2E.Card.Actor.aPlayer')));
+  const what = escHtml(String(doc?.name ?? documentName));
   ui.notifications?.warn?.(tx('SR2E.Notify.Actor.notChangedIsnTSAnd', { what, who }));
   return false;
 }
