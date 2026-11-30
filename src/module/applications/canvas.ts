@@ -1,4 +1,5 @@
 import { blastRadius } from "../rules/weapons.ts";
+import { gasDeviceRadius, gasDevicesToRelease } from "../rules/lockdown.ts";
 import { RULES, metresPerUnit, withElevation, nearest, coverFromSightLines, lightFromDarkness, lightFromSource, brighter, inShotgunCone, smokeOnLine, worseSmoke, type LightLevel, type AreaSweepCause } from "../rules/index.ts";
 import { sysNow } from '../helpers/clock.ts';
 import { isForeignWorld } from '../helpers/foreign.ts';
@@ -515,8 +516,10 @@ export async function drawArea(point: { x: number; y: number }, radiusMetres: nu
     // player's write guard would cancel a region made inside the re-run; the relay queues it for afterwards).
     if (acting || !(user?.isGM || user?.hasPermission?.('REGION_CREATE'))) {
       // v0.99.7 (audit SEC-A-3): the request names the asker's own blast card, which the GM checks.
-      const source = recentBlastCard(user?.id);
-      void requestGm('drawArea', { sceneId: scene.id, x: point.x, y: point.y, radius: radiusMetres, name: String(name).slice(0, 60), ...(more.turns ? { turns: more.turns } : {}), ...(more.smoke ? { smoke: more.smoke } : {}), ...(source ? { source } : {}) });
+      // A smoke cloud may come from the asker's gas device instead (a site of theirs in lockdown).
+      const gas = more.smoke ? recentGasDevice(user, point, String(scene.id ?? '')) : null;
+      const source = gas ? '' : recentBlastCard(user?.id);
+      void requestGm('drawArea', { sceneId: scene.id, x: point.x, y: point.y, radius: radiusMetres, name: String(name).slice(0, 60), ...(more.turns ? { turns: more.turns } : {}), ...(more.smoke ? { smoke: more.smoke } : {}), ...(source ? { source } : {}), ...(gas ? { gas } : {}) });
       return null;
     }
     return await drawAreaNow(scene, point, radiusMetres, name, seconds, more);
@@ -525,8 +528,8 @@ export async function drawArea(point: { x: number; y: number }, radiusMetres: nu
 
 /**
  * v0.99.7 (audit SEC-A-3): a player's area request is tied to a blast card the player posted (a grenade's attack card,
- * flag `blast`, or the card of one that landed, `pendingBlast`), at most `AREA_SOURCE_MAX_AGE_MS` old; each card draws
- * at most `AREA_PER_SOURCE` areas (the blast and its cloud), each user at most `AREA_PER_USER_PER_MIN` a minute, and
+ * flag `blast`, or the card of one that landed, `pendingBlast`), at most `AREA_SOURCE_MAX_AGE_MS` old, or to a gas
+ * device of a site the player owns (gasDeviceProof); each source draws at most `AREA_PER_SOURCE` areas in that time (the blast and its cloud), each user at most `AREA_PER_USER_PER_MIN` a minute, and
  * the radius and duration stay within what the rules give such a blast (`areaRequestCaps`).
  */
 export const AREA_SOURCE_MAX_AGE_MS = 10 * 60_000;
@@ -573,7 +576,7 @@ export function areaRequestCaps(blast: any, smoke: boolean): { radius: number; t
   return { radius: Math.min(AREA_HARD_RADIUS, Number.isFinite(reach) ? reach : AREA_HARD_RADIUS), turns };
 }
 
-const areasBySource = new Map<string, number>();
+const areasBySource = new Map<string, number[]>();
 const areasByUser = new Map<string, number[]>();
 
 /**
@@ -586,19 +589,82 @@ export function checkAreaRequest(d: Record<string, any>, user: any, nowMs = Date
   const smoke = d.smoke === 'smoke' || d.smoke === 'thermal';
   const askedTurns = Math.max(0, Math.floor(Number(d.turns ?? 0)) || 0);
   if (user?.isGM) return { ok: true, radius: Math.min(AREA_HARD_RADIUS, r), turns: Math.min(200, askedTurns) };
-  const id = typeof d.source === 'string' ? d.source : '';
-  const msg: any = id ? (game as any).messages?.get?.(id) : null;
-  const author = String(msg?.author?.id ?? msg?.author ?? '');
-  const blast = msg ? blastOfCard(msg) : null;
-  if (!msg || !blast || !user?.id || author !== user.id || nowMs - Number(msg.timestamp ?? 0) > AREA_SOURCE_MAX_AGE_MS) return { ok: false, note: tx('SR2E.App.Canvas.areaNoBlastCard') };
-  const caps = areaRequestCaps(blast, smoke);
-  if (!(r <= caps.radius + 0.5)) return { ok: false, note: tx('SR2E.App.Canvas.badArea') };
+  if (!user?.id) return { ok: false, note: tx('SR2E.App.Canvas.areaNoBlastCard') };
+  let key = '';
+  let caps: { radius: number; turns: number };
+  if (d.gas && typeof d.gas === 'object') {
+    // A gas device's cloud: the second proof (a site the asker owns, in lockdown, whose gas device stands at the spot).
+    const dev = gasDeviceProof(d.gas, user, { x: Number(d.x), y: Number(d.y) }, String(d.sceneId ?? ''));
+    if (!dev || !smoke) return { ok: false, note: tx('SR2E.App.Canvas.areaNoBlastCard') };
+    key = `gas:${dev.key}`;
+    caps = { radius: Math.min(AREA_HARD_RADIUS, dev.radius), turns: areaRequestCaps(null, true).turns };
+  } else {
+    const id = typeof d.source === 'string' ? d.source : '';
+    const msg: any = id ? (game as any).messages?.get?.(id) : null;
+    const author = String(msg?.author?.id ?? msg?.author ?? '');
+    const blast = msg ? blastOfCard(msg) : null;
+    if (!msg || !blast || author !== user.id || nowMs - Number(msg.timestamp ?? 0) > AREA_SOURCE_MAX_AGE_MS) return { ok: false, note: tx('SR2E.App.Canvas.areaNoBlastCard') };
+    key = `card:${id}`;
+    caps = areaRequestCaps(blast, smoke);
+  }
+  if (!(r > 0 && r <= caps.radius + 0.5)) return { ok: false, note: tx('SR2E.App.Canvas.badArea') };
   const recent = (areasByUser.get(user.id) ?? []).filter((t) => nowMs - t < 60_000);
-  if ((areasBySource.get(id) ?? 0) >= AREA_PER_SOURCE || recent.length >= AREA_PER_USER_PER_MIN) return { ok: false, note: tx('SR2E.App.Canvas.areaTooMany') };
-  areasBySource.set(id, (areasBySource.get(id) ?? 0) + 1);
+  const bySource = (areasBySource.get(key) ?? []).filter((t) => nowMs - t < AREA_SOURCE_MAX_AGE_MS);
+  if (bySource.length >= AREA_PER_SOURCE || recent.length >= AREA_PER_USER_PER_MIN) return { ok: false, note: tx('SR2E.App.Canvas.areaTooMany') };
+  areasBySource.set(key, [...bySource, nowMs]);
   areasByUser.set(user.id, [...recent, nowMs]);
   if (areasBySource.size > 500) areasBySource.delete(areasBySource.keys().next().value as string);
   return { ok: true, radius: r, turns: Math.min(caps.turns, askedTurns) };
+}
+
+/** A gas device's token centre on the map (as documents/index.ts #releaseGas computes it), or null. */
+function gasDevicePoint(device: any, scene: any): { x: number; y: number; sceneId: string } | null {
+  if (typeof device?.tokenUuid !== 'string' || !device.tokenUuid) return null;
+  let tok: any = null;
+  try { tok = (globalThis as any).fromUuidSync?.(device.tokenUuid) ?? null; } catch { tok = null; }
+  if (!tok) return null;
+  const sc = tok.parent ?? scene;
+  const size = Number(sc?.grid?.size ?? 100) || 100;
+  return { x: Number(tok.x ?? 0) + (Number(tok.width ?? 1) * size) / 2, y: Number(tok.y ?? 0) + (Number(tok.height ?? 1) * size) / 2, sceneId: String(sc?.id ?? '') };
+}
+
+/**
+ * v0.99.7 (audit SEC-A-3, the lead's second proof): a gas device's cloud. The request names a site actor and one of
+ * its devices (`system.devices`, kind 'gas'); the GM checks the asker owns that site, it is in lockdown, the device
+ * goes off on lockdown (active, not bypassed), and its token stands where the cloud is drawn (half a grid square).
+ * The radius is the device's own (gasDeviceRadius). Exported for the tests.
+ */
+export function gasDeviceProof(gas: any, user: any, at: { x: number; y: number }, sceneId: string): { key: string; radius: number } | null {
+  const siteUuid = typeof gas?.siteUuid === 'string' ? gas.siteUuid : '';
+  const deviceId = typeof gas?.deviceId === 'string' ? gas.deviceId : '';
+  if (!siteUuid || !deviceId || siteUuid.length > 400 || deviceId.length > 100) return null;
+  let site: any = null;
+  try { site = (globalThis as any).fromUuidSync?.(siteUuid) ?? null; } catch { site = null; }
+  if (!site || site.type !== 'site' || !site.testUserPermission?.(user, 'OWNER')) return null;
+  if (String(site.system?.alert ?? '') !== 'lockdown') return null;
+  const devices: any[] = Array.isArray(site.system?.devices) ? site.system.devices : [];
+  if (!gasDevicesToRelease(devices).includes(deviceId)) return null;
+  const device = devices.find((x: any) => x?.id === deviceId);
+  const p = gasDevicePoint(device, (game as any).scenes?.get?.(sceneId));
+  if (!p || (p.sceneId && sceneId && p.sceneId !== sceneId)) return null;
+  const scene: any = (game as any).scenes?.get?.(sceneId);
+  const tol = (Number(scene?.grid?.size ?? 100) || 100) / 2;
+  if (!(Math.abs(p.x - at.x) <= tol && Math.abs(p.y - at.y) <= tol)) return null;
+  return { key: `${siteUuid}#${deviceId}`, radius: Math.max(0, gasDeviceRadius(device)) };
+}
+
+/** The player's client: the gas device of a site they own, in lockdown, whose token stands at `at` (the request's proof). */
+export function recentGasDevice(user: any, at: { x: number; y: number }, sceneId: string): { siteUuid: string; deviceId: string } | null {
+  if (!user?.id) return null;
+  for (const a of [...(((game as any).actors ?? []) as any[])]) {
+    if (a?.type !== 'site' || String(a.system?.alert ?? '') !== 'lockdown') continue;
+    const devices: any[] = Array.isArray(a.system?.devices) ? a.system.devices : [];
+    for (const id of gasDevicesToRelease(devices)) {
+      const proof = { siteUuid: String(a.uuid), deviceId: id };
+      if (gasDeviceProof(proof, user, at, sceneId)) return proof;
+    }
+  }
+  return null;
 }
 
 /** Tests only: forget the area counts. */

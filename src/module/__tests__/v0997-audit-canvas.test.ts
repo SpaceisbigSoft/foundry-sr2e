@@ -79,6 +79,49 @@ describe('v0.99.7 audit SEC-A-3: drawArea requests', () => {
   });
 });
 
+describe('v0.99.7 audit SEC-A-3: a gas device\'s cloud (the second proof)', () => {
+  const uuids = new Map<string, any>();
+  const scene = { id: 'sc1', grid: { size: 100 } };
+  const site = (o: any = {}) => ({ uuid: 'Actor.site', type: 'site', system: { alert: 'lockdown', devices: [{ id: 'gas1', kind: 'gas', active: true, bypassed: false, radius: 6, tokenUuid: 'Scene.sc1.Token.dev' }], ...o },
+    testUserPermission: (u: any, lvl: string) => lvl === 'OWNER' && u?.id === 'p1' });
+  const setup = (s: any) => {
+    uuids.clear(); uuids.set('Actor.site', s); uuids.set('Scene.sc1.Token.dev', { x: 1000, y: 500, width: 1, height: 1, parent: scene });
+    g.fromUuidSync = (u: string) => uuids.get(u) ?? null;
+    g.game.scenes = { get: (id: string) => (id === 'sc1' ? scene : null) };
+    g.game.actors = [s];
+  };
+  const req = (o: any = {}) => ({ sceneId: 'sc1', x: 1050, y: 550, radius: 6, smoke: 'smoke', turns: 999, gas: { siteUuid: 'Actor.site', deviceId: 'gas1' }, ...o });
+
+  test('the owner\'s site in lockdown, its gas device at the spot: allowed, the device\'s radius, the rules\' linger time', async () => {
+    const C = await import('../applications/canvas.ts');
+    const { RULES } = await import('../rules/index.ts');
+    C.resetAreaCountsForTests(); setup(site());
+    assert.deepEqual(C.recentGasDevice(P1, { x: 1050, y: 550 }, 'sc1'), { siteUuid: 'Actor.site', deviceId: 'gas1' }, 'the client finds its proof');
+    const r = C.checkAreaRequest(req(), P1);
+    assert.ok(r.ok);
+    assert.equal(r.ok && r.turns, (RULES as any).COMBAT_V61.smoke.lingerTurns);
+    assert.equal(C.checkAreaRequest(req({ radius: 7 }), P1).ok, false, 'past the device\'s radius');
+    assert.equal(C.checkAreaRequest(req(), P1).ok, true);
+    assert.equal(C.checkAreaRequest(req(), P1).ok, false, 'at most twice per device');
+  });
+
+  test('refused: another player, no lockdown, a bypassed device, the wrong spot, no smoke', async () => {
+    const C = await import('../applications/canvas.ts');
+    C.resetAreaCountsForTests();
+    setup(site());
+    assert.equal(C.checkAreaRequest(req(), { id: 'p2', isGM: false }).ok, false);
+    assert.equal(C.checkAreaRequest(req({ x: 3000 }), P1).ok, false);
+    assert.equal(C.checkAreaRequest(req({ smoke: '' }), P1).ok, false);
+    assert.equal(C.checkAreaRequest(req({ gas: { siteUuid: 'Actor.site', deviceId: 'nope' } }), P1).ok, false);
+    setup(site({ alert: 'active' }));
+    assert.equal(C.checkAreaRequest(req(), P1).ok, false);
+    assert.equal(C.recentGasDevice(P1, { x: 1050, y: 550 }, 'sc1'), null);
+    setup(site({ devices: [{ id: 'gas1', kind: 'gas', active: true, bypassed: true, tokenUuid: 'Scene.sc1.Token.dev' }] }));
+    assert.equal(C.checkAreaRequest(req(), P1).ok, false);
+    delete g.fromUuidSync; delete g.game.actors;
+  });
+});
+
 describe('v0.99.7 audit PRAC-9: GM sweeps', () => {
   test('a sweep runs in the GM lock, never two at once; one asked for meanwhile runs once after; errors are logged', async () => {
     const C = await import('../applications/canvas.ts');
