@@ -7139,7 +7139,7 @@ export class SR2Actor extends Actor {
       if (!a) return { cost: 0, from: 0, to: 0, ok: false, reason: tx('SR2E.Text.Actor.noSuchAttribute'), label: key };
       const from = a.natural ?? a.base;
       // v0.73.0 (O38): Exceptional Attribute raises the maximum; raising above the racial maximum costs the dearer band
-      // (RULES.CHARACTERS_V73.qualities / karmaAboveRacial; attributeKarmaCost = attributeCost with that switch off).
+      // (RULES.CHARACTERS_V73.qualities / karmaAboveRacial; attributeKarmaCost with that switch off).
       const mx = this.usesMetatypeSafe() ? attributeMaximumsWith(this.sys.metatype, key as any, this.sys.qualities ?? []) : { natural: 99, augmented: 99 };
       const c = attributeKarmaCost({ to: from + 1, max: mx.natural, augmented: mx.augmented });
       return { cost: c.cost, ok: c.ok, reason: c.reason, from, to: from + 1, label: key.charAt(0).toUpperCase() + key.slice(1) + (c.band === 'aboveRacial' ? tx('SR2E.Text.Actor.aboveTheRacialMaximum') : '') };

@@ -1162,7 +1162,7 @@ export class SR2CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       content: `<div class="form-group"><label>${tx('SR2E.Dialog.Sheet.whatOptional')}</label><input name="what" type="text" placeholder="${tx('SR2E.Dialog.Sheet.aTripwireAVoiceBehindThe')}"></div>
         ${RULES.DOCS_V79.perceptionSightBook === "book" ? `<fieldset><legend>${tx('SR2E.Dialog.Sheet.sightSr2PerceptionTestModifiers')}</legend>${perceptionSightRows().filter((o) => o.value).map((o) => `<label class="sr2e-check"><input type="checkbox" name="obv-${escHtml(o.id)}"> ${escHtml(o.label)} (${o.value > 0 ? "+" : ""}${o.value})</label>`).join("")}</fieldset>`
           : `<div class="form-group"><label>${tx('SR2E.Dialog.Sheet.howObvious')}</label><select name="obv">${n.obviousness.map((o) => `<option value="${escHtml(o.id)}" ${o.id === "normal" ? "selected" : ""}>${escHtml(o.label)}${o.value ? ` (${o.value > 0 ? "+" : ""}${o.value})` : ""}</option>`).join("")}</select></div>`}
-        <div class="form-group"><label>${tx('SR2E.Dialog.Sheet.by')}</label><select name="sense"><option value="sight">${tx('SR2E.Dialog.Sheet.sightLightSmokeAndWeatherCount')}</option><option value="hearing">${tx('SR2E.Dialog.Sheet.hearingTheyDonT')}</option></select></div>
+        <div class="form-group"><label>${tx('SR2E.Dialog.Sheet.by')}</label><select name="sense"><option value="sight">${tx('SR2E.Dialog.Sheet.sightLightSmokeAndWeatherCount')}</option><option value="hearing">${tx('SR2E.Dialog.Sheet.hearingTheyDonT')}</option><option value="hearing-high">${tx('SR2E.Dialog.Sheet.hearingHigh')}</option><option value="hearing-low">${tx('SR2E.Dialog.Sheet.hearingLow')}</option></select></div>
         ${targeted?.actor ? `<label class="sr2e-check"><input type="checkbox" name="at" checked> ${tx('SR2E.Dialog.Sheet.atItsLightWallsAndDistance', { targetedName: escHtml(targeted.name) })}</label>` : ""}
         ${senseChecksHtml(CO923.perceptionRows(), "per")}
         <div class="form-group"><label>${tx('SR2E.Dialog.Sheet.otherTnModifier')}</label><input name="mod" type="number" value="0"></div>
@@ -1176,15 +1176,16 @@ export class SR2CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         // v0.79.0: the book's sight rows stack (RULES.DOCS_V79.perceptionSightBook).
         const sightRows = perceptionSightModifiers(perceptionSightRows().filter((o) => el[`obv-${o.id}`]?.checked).map((o) => o.id));
         const manual = [...(sightRows ?? (obv?.value ? [{ label: tx('SR2E.Card.Mod.obviousness', { obvLabel: obv.label }), value: obv.value }] : [])), ...tableModifiers(CO923.perceptionRows(), checkedIds(form, "per")), ...(Number(el.mod?.value) ? [{ id: 'other', label: tx('SR2E.Card.Mod.other'), value: Number(el.mod.value) }] : [])];
-        const auto = [...actor.noticeModifiers({ sense: el.sense?.value === "hearing" ? "hearing" : "sight", targetUuid: el.at?.checked ? targeted?.actor?.uuid ?? null : null }), ...actor.previewModifiers({ sightHandled: true })];
+        const auto = [...actor.noticeModifiers({ sense: String(el.sense?.value ?? "").startsWith("hearing") ? "hearing" : "sight", targetUuid: el.at?.checked ? targeted?.actor?.uuid ?? null : null }), ...actor.previewModifiers({ sightHandled: true })];
         return tnPreviewHtml({ base: n.baseTn, baseLabel: tx('SR2E.Dialog.Sheet.perception'), auto, manual, excluded });
       }),
-      ok: { label: tx('SR2E.Dialog.Sheet.roll'), callback: (_e: Event, b: any) => { const el = b.form.elements; return { what: String(el.what.value ?? "").trim(), obv: el.obv ? String(el.obv.value) : perceptionSightRows().filter((o) => el[`obv-${o.id}`]?.checked).map((o) => o.id), sense: el.sense.value === "hearing" ? "hearing" : "sight", at: Boolean(el.at?.checked), mod: Number(el.mod.value) || 0, per: checkedIds(b.form, "per"), time: Number(el.time.value) || 0, unit: String(el.unit.value), whisper: Boolean(el.whisper.checked), exclude: excludedOf(b.form) }; } },
+      ok: { label: tx('SR2E.Dialog.Sheet.roll'), callback: (_e: Event, b: any) => { const el = b.form.elements; return { what: String(el.what.value ?? "").trim(), obv: el.obv ? String(el.obv.value) : perceptionSightRows().filter((o) => el[`obv-${o.id}`]?.checked).map((o) => o.id), sense: String(el.sense.value).startsWith("hearing") ? "hearing" : "sight", range: el.sense.value === "hearing-high" ? "high" : el.sense.value === "hearing-low" ? "low" : "normal", at: Boolean(el.at?.checked), mod: Number(el.mod.value) || 0, per: checkedIds(b.form, "per"), time: Number(el.time.value) || 0, unit: String(el.unit.value), whisper: Boolean(el.whisper.checked), exclude: excludedOf(b.form) }; } },
       rejectClose: false,
     }) as any;
     if (!r) return;
     if (!(await actor.useAction("perceive", tx('SR2E.Card.Sheet.aPerceptionTest')))) return;
-    await actor.notice({ obviousness: r.obv, sense: r.sense, what: r.what, targetUuid: r.at ? targeted?.actor?.uuid ?? null : null, whisper: r.whisper, exclude: r.exclude,
+    // Audit 0.99.7 (DEAD-3): a sound above or below human range needs high or low frequency cyberears (actor.notice).
+    await actor.notice({ obviousness: r.obv, sense: r.sense, ...(r.sense === "hearing" ? { range: r.range } : {}), what: r.what, targetUuid: r.at ? targeted?.actor?.uuid ?? null : null, whisper: r.whisper, exclude: r.exclude,
       modifiers: [...tableModifiers(CO923.perceptionRows(), r.per), ...(r.mod ? [{ id: 'other', label: tx('SR2E.Card.Mod.other'), value: r.mod }] : [])], ...(r.time > 0 ? { baseTime: { value: r.time, unit: r.unit } } : {}) });
   }
 

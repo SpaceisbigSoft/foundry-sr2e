@@ -1309,6 +1309,13 @@ export function sourceChangedRules(source: RulesSource = rulesSourceNow): string
 }
 
 /**
+ * Audit 0.99.7 (PRAC-8): rule paths that no longer exist. A world that stored a house-rule value for one keeps it in
+ * its setting, but it is skipped quietly (no "not a rule" problem shown): the rule it changed is now read elsewhere.
+ * - `MAGIC_V56.healing.woundLevels`: the wound level by boxes is RULES.BOXES_PER_LEVEL (rules/wounds.ts).
+ */
+export const REMOVED_RULE_PATHS: readonly string[] = ['MAGIC_V56.healing.woundLevels'];
+
+/**
  * Reset RULES to the shipped values, lay the rules source's patch over them, then apply the house rules.
  * Returns problems (unknown paths, wrong types).
  */
@@ -1321,6 +1328,7 @@ export function applyHouseRules(stored: HouseRules | null | undefined, source: R
   }
   const all = { ...(stored?.advanced ?? {}), ...(stored?.values ?? {}) };
   for (const [path, raw] of Object.entries(all)) {
+    if (REMOVED_RULE_PATHS.includes(path)) continue;
     const c = coerceRule(path, raw);
     // v0.99.7 (audit PRAC-1): a copy, as for the source patch above. RULES must never share an object with the stored
     // setting: the next apply's restoreDefaults writes the defaults into RULES's objects in place, which wiped an

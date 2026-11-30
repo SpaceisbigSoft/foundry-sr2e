@@ -3949,6 +3949,8 @@
         "setUp": "Set up"
       },
       "Sheet": {
+        "hearingLow": "Hearing, a sound below human range (needs low-frequency cyberears)",
+        "hearingHigh": "Hearing, a sound above human range (needs high-frequency cyberears)",
         "vehicle": "Vehicle",
         "drone": ", drone",
         "how": "How",
