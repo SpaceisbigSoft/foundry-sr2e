@@ -3,7 +3,7 @@ import { isForeignWorld } from '../helpers/foreign.ts';
 import { needsMove } from '../helpers/move.ts';
 import type { AttackState, DamageState, SpellState, TestSnapshot, PoolKind, BlastContext, Contest } from '../documents/index.ts';
 import { opposedMelee, SR2Actor, serialTicks, postingTyped, notSaved } from '../documents/index.ts';
-import { settleClock } from './clock.ts';
+import { settleClock, afterClockQuestion } from './clock.ts';
 import { nextInitiationGrade } from '../rules/sorcery923.ts';
 import { sysNow, toSysTime } from '../helpers/clock.ts';
 import * as G96 from './sorcery96.ts';
@@ -3588,10 +3588,12 @@ export function registerChatHandlers(): void {
   });
   Hooks.on('updateWorldTime', (worldTimeIn: number, dt: number, options: any) => {
     const cls: any = CONFIG.Actor.documentClass;
-    void serialTicks(async () => {
+    // v0.99.7 (audit PRAC-2): a big jump is asked about before the GM lock is taken (clock.ts afterClockQuestion), so
+    // other GM work isn't held up while the dialog is open.
+    void afterClockQuestion(worldTimeIn, dt, options, (asked) => serialTicks(async () => {
       // v0.92.2 (RULES.CLOCK_V922): a big jump is settled first (the GM may say it only changes the date), and the
       // ticks run on the system's clock.
-      await settleClock(worldTimeIn, dt, options);
+      await settleClock(worldTimeIn, dt, options, asked);
       const worldTime = toSysTime(worldTimeIn);
       await cls.securityResponses?.({ worldTime });
       // Matrix traces that complete as world time passes (outside combat).
@@ -3600,7 +3602,7 @@ export function registerChatHandlers(): void {
       await cls.timedEffects?.({ worldTime });
       // Elementals' sustaining limit, Essence loss, regeneration (v0.39.0).
       await cls.magicTicks?.({ worldTime });
-    });
+    }));
   });
   // v0.81.0 (SEC1-18): each step runs on its own, per message: a card with flags of an odd shape (anyone can post
   // one) can't stop the rest, or another card, from working.

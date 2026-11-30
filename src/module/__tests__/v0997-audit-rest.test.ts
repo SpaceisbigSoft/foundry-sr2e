@@ -174,3 +174,12 @@ describe('v0.99.7 audit SEC-B-6: the codex text is cleaned after the secrets com
     } finally { g.foundry.utils.cleanHTML = before; delete g.DOMParser; }
   });
 });
+
+// v0.99.7 (audit PRAC-2, review H2): the world-time hook asks the clock question before it takes the GM lock.
+import { readFileSync as readSrc997 } from 'node:fs';
+test('PRAC-2: chat.ts asks the clock question outside serialTicks and passes the answer in', () => {
+  const src = readSrc997(new URL('../applications/chat.ts', import.meta.url), 'utf8');
+  const hook = src.slice(src.indexOf("Hooks.on('updateWorldTime'"), src.indexOf("Hooks.on('updateWorldTime'") + 900);
+  assert.match(hook, /afterClockQuestion\(worldTimeIn, dt, options, \(asked\) => serialTicks\(/);
+  assert.match(hook, /settleClock\(worldTimeIn, dt, options, asked\)/);
+});
