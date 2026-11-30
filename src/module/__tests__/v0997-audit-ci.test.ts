@@ -93,6 +93,20 @@ describe('v0.99.7 audit: the workflows (BLD-1, BLD-2, BLD-13, BLD-16)', () => {
   });
 });
 
+describe('v0.99.7 audit: the type-check scope (BLD-12)', () => {
+  /** A tsconfig without its // comments. */
+  const cfg = (f: string) => JSON.parse(read(f).replace(/^\s*\/\/.*$/gm, ''));
+  test('the scripts are type-checked, and the shipped code is checked without Node\'s types', () => {
+    const main = cfg('tsconfig.json');
+    for (const inc of ['src/**/*', 'scripts/**/*.ts', 'scripts/**/*.mts', 'vite.config.ts']) assert.ok(main.include.includes(inc), inc);
+    const browser = cfg('tsconfig.browser.json');
+    assert.equal(browser.extends, './tsconfig.json');
+    assert.deepEqual(browser.compilerOptions.types, []);
+    assert.ok(browser.exclude.includes('src/**/__tests__/**') && browser.exclude.includes('src/art/**'));
+    assert.equal(JSON.parse(read('package.json')).scripts.typecheck, 'tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.browser.json');
+  });
+});
+
 describe('v0.99.7 audit: the release notes need the version\'s CHANGELOG section (BLD-13)', () => {
   let dir = '';
   afterEach(() => { if (dir) rmSync(dir, { recursive: true, force: true }); dir = ''; });
@@ -162,7 +176,7 @@ describe('v0.99.7 audit: the Quench batches register whenever the chunk arrives 
     const { registerQuenchBatches } = await import('../../quench/sr2e-quench.ts');
     const s = setup(false, true);
     registerQuenchBatches(await deps());
-    assert.deepEqual(s.batches, []);
+    assert.equal(s.batches.length, 0);
     assert.equal(typeof s.once.quenchReady, 'function');
     assert.equal(typeof s.once.ready, 'function');
     s.once.quenchReady!(s.quench);

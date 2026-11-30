@@ -9,7 +9,7 @@
   "scripts": {
     "build": "vite build --outDir public --emptyOutDir false && node scripts/minify.mjs",
     "dev": "vite build --outDir public --emptyOutDir false --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.browser.json",
     "test": "tsx --import ./src/module/__tests__/helpers/english-lang.ts --test \"src/**/__tests__/*.test.ts\"",
     "packs": "node scripts/build-packs.mjs",
     "tokens": "tsx scripts/build-tokens.ts",
