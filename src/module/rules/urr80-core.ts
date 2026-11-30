@@ -72,19 +72,6 @@ export function urrCoreOpposed(initiator: number, defender: number): { winner: '
 
 // ---------------------------------------------------------------- Karma Pool
 
-/** Karma Pool dice bought for a test (coreKarmaDice): at most what is left; 0 when off. */
-export function urrCoreKarmaDice(wanted: number | undefined, left: number): number {
-  if (!V().coreKarmaDice) return 0;
-  return Math.min(whole(wanted), whole(left));
-}
-
-/** A roll dialog's Karma dice row ('' when off, no pool left, or the skill isn't rated). */
-export function urrCoreKarmaDiceRow(left: number, rated = true): string {
-  const l = whole(left);
-  if (!V().coreKarmaDice || !rated || l <= 0) return '';
-  return `<div class="form-group"><label title="${tx('SR2E.Text.Urr80Core.karmaPoolPointADie')}">${tx('SR2E.Text.Urr80Core.karmaPoolDiceLeft', { l })}</label><input name="karmaDice" type="number" min="0" max="${l}" value="0"></div>`;
-}
-
 /** The starting Karma Pool when the creation wizard finishes (coreStartPoolByMeta): an update, or {} (human, or off). */
 export function urrCoreStartPool(metatype: string | null | undefined, pool: number): Record<string, unknown> {
   if (!V().coreStartPoolByMeta) return {};

@@ -7,7 +7,6 @@
 
 /** This user's Fold dice choice: follow the table's default, or always fold, or never. */
 export type FoldDiceChoice = 'default' | 'on' | 'off';
-export const FOLD_DICE_CHOICES: readonly FoldDiceChoice[] = ['default', 'on', 'off'];
 /** The client setting's key. */
 export const FOLD_DICE_KEY = 'foldDice';
 

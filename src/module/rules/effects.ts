@@ -25,7 +25,6 @@ export interface EffectBundle {
 }
 
 export const EFFECT_NUMBER_KEYS = ['reaction', 'initiativeDice', 'ballistic', 'impact', 'testsTn', 'perceivedTn', 'attackedTn'] as const;
-export type EffectNumberKey = (typeof EFFECT_NUMBER_KEYS)[number];
 
 export function emptyBundle(): EffectBundle {
   return { attributes: {}, reaction: 0, initiativeDice: 0, ballistic: 0, impact: 0, testsTn: 0, perceivedTn: 0, attackedTn: 0, movementFactor: 1 };

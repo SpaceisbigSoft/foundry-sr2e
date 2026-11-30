@@ -547,5 +547,3 @@ export function describeRequest(r: ApprovalRequest, have: { karma: number; nuyen
   const short = r.karma > num(have.karma) || r.nuyen > num(have.nuyen);
   return { text: `${r.userName}: ${r.label}`, cost, short };
 }
-
-export const _advancementInternals = { said };

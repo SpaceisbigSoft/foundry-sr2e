@@ -16,14 +16,11 @@ export const UTILITY_KINDS = [
   // v0.97.0: the Disinfect operation's utility (VR2 p. 96).
   'disinfect',
 ] as const;
-export type UtilityKind = (typeof UTILITY_KINDS)[number];
 
 /** IC categories: white and gray IC attack the persona; black IC attack the decker. */
 export const IC_CATEGORIES = ['white', 'gray', 'black'] as const;
-export type IcCategory = (typeof IC_CATEGORIES)[number];
 
 export type Subsystem = 'access' | 'control' | 'index' | 'files' | 'slave';
-export type SecurityCode = 'blue' | 'green' | 'orange' | 'red' | 'black';
 export type AlertLevel = 'none' | 'passive' | 'active' | 'shutdown';
 
 export interface Deck {
@@ -164,7 +161,6 @@ export const IC_BEHAVIOR_LABELS: Record<IcBehavior, string> = {
   tarBaby: 'Tar baby', tarPit: 'Tar pit', crippler: 'Crippler', ripper: 'Ripper', barrier: 'Barrier', scramble: 'Scramble', other: 'Other',
 };
 export const TRACE_MODES = ['dump', 'report', 'burn'] as const;
-export type TraceMode = (typeof TRACE_MODES)[number];
 export const PERSONA_ATTRIBUTES = ['bod', 'evasion', 'masking', 'sensors'] as const;
 export type PersonaAttribute = (typeof PERSONA_ATTRIBUTES)[number];
 

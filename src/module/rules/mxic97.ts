@@ -85,17 +85,6 @@ export function improvisedLevel(successes: number): DamageLevel | null {
   return s >= 4 ? 'D' : s === 3 ? 'S' : s === 2 ? 'M' : s === 1 ? 'L' : null;
 }
 
-/** An improvised attack waiting to be used, as stored on the decker. */
-export interface Improvised { power: number; level: DamageLevel | ''; evasion: number; bod: number; hostUuid: string }
-
-/** The stored improvised attack (null when none or malformed). */
-export function improvisedOf(raw: unknown): Improvised | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const r: any = raw;
-  const level = ['L', 'M', 'S', 'D'].includes(r.level) ? r.level as DamageLevel : '';
-  return { power: Math.min(30, whole(r.power)), level, evasion: Math.min(30, whole(r.evasion)), bod: Math.min(30, whole(r.bod)), hostUuid: str(r.hostUuid) };
-}
-
 /** The persona's crippled points after giving back an improvised attack's points (never below 0). */
 export function giveBack(crippled: Record<string, number>, imp: { evasion: number; bod: number }): Record<string, number> {
   const c = { bod: 0, evasion: 0, masking: 0, sensors: 0, ...(crippled ?? {}) };
@@ -105,10 +94,9 @@ export function giveBack(crippled: Record<string, number>, imp: { evasion: numbe
 // ---------------------------------------------------------------- Combat maneuvers (VR2 pp. 121–122)
 
 /** A book maneuver in force (on the decker who made it): `vs` the opponent. */
-export interface MxEntry { id: string; vs: string; net: number; hostUuid: string }
+interface MxEntry { id: string; vs: string; net: number; hostUuid: string }
 /** A decker's book maneuvers: their parries and positions, and the opponents' positions won against them. */
 export interface MxState { parry: MxEntry[]; pos: MxEntry[]; exposed: MxEntry[]; evade: Array<{ vs: string; tallyAt: number; hostUuid: string }> }
-export const NO_MX: MxState = { parry: [], pos: [], exposed: [], evade: [] };
 
 const entries = (raw: unknown): MxEntry[] => (Array.isArray(raw) ? raw : [])
   .filter((x) => x && typeof x === 'object' && str((x as any).id) && str((x as any).vs))
@@ -116,7 +104,7 @@ const entries = (raw: unknown): MxEntry[] => (Array.isArray(raw) ? raw : [])
   .map((x: any) => ({ id: str(x.id, 60), vs: str(x.vs), net: Math.min(30, whole(x.net)), hostUuid: str(x.hostUuid) }));
 
 /** The stored maneuver state (anything malformed is dropped). */
-export function mxState(raw: unknown): MxState {
+function mxState(raw: unknown): MxState {
   const r: any = raw && typeof raw === 'object' ? raw : {};
   const evade = (Array.isArray(r.evade) ? r.evade : []).filter((x: any) => x && typeof x === 'object' && str(x.vs)).slice(0, LIST_CAP)
     .map((x: any) => ({ vs: str(x.vs), tallyAt: Math.min(9999, whole(x.tallyAt)), hostUuid: str(x.hostUuid) }));
@@ -124,7 +112,7 @@ export function mxState(raw: unknown): MxState {
 }
 
 /** Which side a maneuver favours (VR2p. 121: more successes; a tie fails), and by how much. */
-export function maneuverWinner(mine: number, theirs: number): { who: 'me' | 'them' | null; net: number } {
+function maneuverWinner(mine: number, theirs: number): { who: 'me' | 'them' | null; net: number } {
   const d = whole(mine) - whole(theirs);
   return d > 0 ? { who: 'me', net: d } : d < 0 ? { who: 'them', net: -d } : { who: null, net: 0 };
 }
@@ -150,12 +138,6 @@ export function maneuverAfter(raw: unknown, o: { kind: 'position' | 'parry' | 'e
     st.evade = [...st.evade, { vs: o.vs, tallyAt: whole(o.tally), hostUuid: o.hostUuid }].slice(-LIST_CAP);
   }
   return { state: st, entryId, who: w.who, net: w.net };
-}
-
-/** The best entry of a list against `vs` in this host that the opponent has not used up yet (`used`: their ids). */
-export function bestEntry(list: readonly MxEntry[], vs: string, hostUuid: string, used: readonly string[] = []): MxEntry | null {
-  return list.filter((e) => e.vs === vs && e.hostUuid === hostUuid && e.net > 0 && !used.includes(e.id))
-    .reduce<MxEntry | null>((b, e) => (!b || e.net > b.net ? e : b), null);
 }
 
 /** An attacker's used-up entry ids after this attack (newest kept). */
@@ -209,7 +191,7 @@ export function ripperChipLoss(successes: number, chipLeft: number): number {
 // ---------------------------------------------------------------- Tar baby and tar pit (VR2 pp. 42–43)
 
 /** Utilities tar IC leaves alone (VR2 p. 42: completely passive ones such as armor and sleaze). */
-export const TAR_PASSIVE = ['armor', 'sleaze'] as const;
+const TAR_PASSIVE = ['armor', 'sleaze'] as const;
 
 /** Whether tar IC may go after a utility of this kind. */
 export function tarTargets(kind: string): boolean {
@@ -245,11 +227,6 @@ export function poisonTest(rating: number, computer: number): { dice: number; tn
 
 // ---------------------------------------------------------------- Data bombs and Defuse (VR2 pp. 41, 96)
 
-/** The subsystem whose rating is the defuse test's TN (VR2 p. 41): the file's (Files) or the bomb's own. */
-export function defuseSubsystem(o: { fileBomb: boolean; bombSubsystem?: string | null }): string {
-  return o.fileBomb ? 'files' : String(o.bombSubsystem || 'files');
-}
-
 /** Whether a failed defuse sets the bomb off (VR2 p. 41: all the dice came up 1). */
 export function defuseBlows(dice: ReadonlyArray<{ total?: number; result?: number }>): boolean {
   const d = (dice ?? []).map((x) => num(x?.total ?? x?.result));
@@ -259,10 +236,10 @@ export function defuseBlows(dice: ReadonlyArray<{ total?: number; result?: numbe
 // ---------------------------------------------------------------- Persona speed (VR2 pp. 84–87; Mapping Matrices p. 69)
 
 /** The absolute Response Increase limit with a reality filter and hot DNI (VR2 p. 87). */
-export const MAX_RESPONSE = 5;
+const MAX_RESPONSE = 5;
 
 /** Running a hot deck cool (VR2 p. 85, `hotCool`: a hot ASIST deck run cool): 1D6 less (at least 1D6, VERIFY). */
-export function coolDice(dice: number, hotCool: boolean): number {
+function coolDice(dice: number, hotCool: boolean): number {
   if (!on('coolInit') || !hotCool) return dice;
   return Math.max(1, Math.floor(num(dice)) - 1);
 }
@@ -357,7 +334,7 @@ export function hostMx(raw: unknown): HostMx {
 /** A decker's request to the GM side (the `mx97` key of a host change): what to record, never how much is trusted. */
 export interface Mx97Change { op: typeof MX97_OPS[number]; deckerUuid: string; vs?: string; id?: string; net?: number; cardId?: string; seq?: number }
 /** The largest request sequence kept (a millisecond time stamp fits). */
-export const SEQ_MAX = 9e15;
+const SEQ_MAX = 9e15;
 
 /**
  * Whether a maneuver request is not older than the newest already applied for the same kind, decker and opponent (a

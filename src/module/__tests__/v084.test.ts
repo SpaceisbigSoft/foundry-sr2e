@@ -191,10 +191,11 @@ describe('v0.84.0 loading a catalogue file', () => {
     assert.match(p.errors.join(' '), /Only the GM/);
   });
   test('the dialog asks with a preview before loading, and offers the fill-in choice', () => {
-    const src = readFileSync(join(process.cwd(), 'src', 'module', 'applications', 'catalogue.ts'), 'utf8');
+    // v0.99.7 (audit DEAD-1): the load window is Import a file… (importfile.ts), which asks with its own preview.
+    const src = readFileSync(join(process.cwd(), 'src', 'module', 'applications', 'importfile.ts'), 'utf8');
     assert.match(src, /name="fill" checked/);
-    assert.match(src, /catalogueLoadPreview\(parsed\)/);
-    assert.match(src, /DialogV2\.confirm/);
+    assert.match(src, /catalogueLoadPreview\(all\.parsed\)/);
+    assert.match(src, /DialogV2\.wait/);
   });
 });
 

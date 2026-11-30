@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import {
   AUTOMATION_GROUPS, AUTOMATION_SETTINGS, AUTOMATION_DEFAULTS, MANUAL_SETTINGS, MANUAL_RULES, RULESET_PRESETS, CLIENT_SETTINGS,
-  effectiveSetting, effectiveRule, manualChanges, manualAffects, setManualTable, manualTableNow, ruleAuto,
+  effectiveSetting, effectiveRule, manualAffects, setManualTable, manualTableNow, ruleAuto,
   presetPlan, matchingPresets, presetById, houseRuleCount, automationKeys, type PresetState,
 } from '../rules/automation941.ts';
 import { RULES } from '../rules/config.ts';
@@ -83,8 +83,6 @@ describe('v0.94.1 Manual table: an effective-value layer', () => {
       assert.equal(effectiveSetting(k, true, true), true, k);
       assert.equal(manualAffects(k), false, k);
     }
-    assert.equal(manualChanges('defendPrompt', 'notify'), false);
-    assert.equal(manualChanges('autoApplyGm', true), true);
   });
 
   test('on: the rules-side automation (refusals become warnings; visible TN modifiers stay)', () => {

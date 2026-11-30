@@ -1,5 +1,5 @@
 /**
- * v0.70.0: the fixes from the v0.69.0 review (docs/REVIEW-v0.69.md, section 1). Values are house-rule
+ * v0.70.0: the fixes from the v0.69.0 review (docs/archive/REVIEW-v0.69.md, section 1). Values are house-rule
  * switches so the GM can put the old behaviour back; numbers from memory are marked VERIFY.
  *
  * - helplessStatuses: token statuses that leave a defender helpless (no dodge, no opposed melee defense,

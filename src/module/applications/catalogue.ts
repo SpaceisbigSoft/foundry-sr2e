@@ -11,7 +11,7 @@ import { SYSTEM } from '../config/system.ts';
 import { sysNow } from '../helpers/clock.ts';
 import {
   catalogueFolderPath, CATALOGUE_FOLDER_NAMES,
-  rowsToTemplates, templatesToCsv, catalogueToJson, parseCatalogueJson, mergeTemplates, missingValues, fillablePaths, MAX_CATALOGUE_CHARS, CATALOGUE_TYPES, typeLabel, normalizeKit, mergeKits,
+  rowsToTemplates, templatesToCsv, catalogueToJson, parseCatalogueJson, mergeTemplates, missingValues, fillablePaths, CATALOGUE_TYPES, typeLabel, normalizeKit, mergeKits,
   parseCharacterSheet, characterImportPlan,
   type ItemTemplate, type StarterKit, type CatalogueActor,
 } from '../rules/index.ts';
@@ -22,12 +22,10 @@ import { creationRecordOf, approvalNeeded } from './approvals.ts';
 import { escHtml } from '../rules/html.ts';
 import { itemTypeProblem } from './drops.ts';
 import { t as tx, tKey, tCount, tNoun, type CountNoun } from '../helpers/i18n.ts';
-import { startProgress, type Progress } from './progress.ts';
+import type { Progress } from './progress.ts';
 // v0.94.0: Nullsheen and futurekill files are turned into a write-up first (rules/imports094.ts).
 import { catalogueTemplates, saveCatalogueTemplates, openCataloguePack, removeOldCatalogueCopy } from './catalogue942.ts';
 import { importInput, sameImport, MAX_IMPORT_JSON, type ImportInput } from '../rules/imports094.ts';
-import { notesToCatalogue, OBSIDIAN_KINDS, DEFAULT_SKIP_STATUS, MAX_NOTES, type NoteFile } from '../rules/obsidian.ts';
-import { readZip, decodeText } from '../rules/zipread.ts';
 // v0.99.7: "Import a file…" (its window uses this file's load and save helpers; only called from a click).
 import { importFileDialog } from './importfile.ts';
 
@@ -459,44 +457,6 @@ async function fillWorldItems(templates: readonly ItemTemplate[], res: Catalogue
   }
 }
 
-async function importCatalogueDialog(): Promise<void> {
-  const r = await DialogV2.prompt({
-    window: { title: tx('SR2E.Dialog.Catalogue.loadACatalogueFile') },
-    content: `<div class="form-group"><label>${tx('SR2E.Dialog.Catalogue.file')}</label><input type="file" name="file" accept=".json,application/json"></div>
-      <div class="form-group"><label>${tx('SR2E.Dialog.Catalogue.sameNameAlreadyHere')}</label><select name="mode">
-        <option value="replace">${tx('SR2E.Dialog.Catalogue.replaceIt')}</option><option value="skip">${tx('SR2E.Dialog.Catalogue.keepMine')}</option><option value="copy">${tx('SR2E.Dialog.Catalogue.keepBothTemplatesGet2Kits')}</option></select></div>
-      <label class="sr2e-check"><input type="checkbox" name="fill" checked> ${tx('SR2E.Dialog.Catalogue.fillInMissingValuesOfMatching')}</label>
-      <p class="hint">${tx('SR2E.Dialog.Catalogue.templatesAndKitsFollowTheChoice')}</p>`,
-    ok: { label: tx('SR2E.Dialog.Catalogue.next'), callback: (_e: Event, b: any) => ({ file: b.form.elements.file.files?.[0] ?? null, mode: String(b.form.elements.mode.value), fill: Boolean(b.form.elements.fill.checked) }) },
-    rejectClose: false,
-  });
-  if (!r?.file) return;
-  if (Number(r.file.size ?? 0) > MAX_CATALOGUE_CHARS) return void ui.notifications.warn(tx('SR2E.Notify.Catalogue.thatFileIsTooLargeFor'));
-  const text = await r.file.text();
-  const parsed = parseCatalogueJson(text);
-  if (!parsed.templates.length && !parsed.kits.length && !parsed.actors.length) {
-    for (const e of parsed.errors.slice(0, 5)) ui.notifications.warn(tx('SR2E.Notify.Catalogue.catalogueFile', { e: esc(e) }));
-    if (!parsed.errors.length) ui.notifications.info(tx('SR2E.Notify.Catalogue.theFileHasNothingToLoad'));
-    return;
-  }
-  const pv = catalogueLoadPreview(parsed);
-  const ok = await DialogV2.confirm({
-    window: { title: tx('SR2E.Dialog.Catalogue.loadACatalogueFile') }, classes: ['sr2e-dialog'],
-    content: `<p>${tx('SR2E.Dialog.Catalogue.thisFileHas')}</p><ul>
-      <li>${esc(plural(pv.templates, 'item template'))}${pv.worldItems && r.fill ? tCount(pv.worldItems, 'SR2E.Card.Catalogue.inTheWorldMissingValues') : ''}</li>
-      <li>${esc(plural(pv.kits, 'starter kit'))}</li>
-      <li>${esc(plural(pv.actorsNew, 'new actor'))}${pv.actorsExisting ? tx('SR2E.Dialog.Catalogue.alreadyInTheWorld', { plural: esc(plural(pv.actorsExisting, 'actor')), part: r.fill ? tx('SR2E.Dialog.Catalogue.theirItemsMissingValuesFilledIn') : tx('SR2E.Dialog.Catalogue.leftAsTheyAre') }) : ''}${pv.actorsKept ? tx('SR2E.Dialog.Catalogue.fromAStatBlockAlreadyIn', { plural: esc(plural(pv.actorsKept, 'NPC')) }) : ''}</li></ul>
-      ${parsed.errors.length ? `<p class="hint">${tx('SR2E.Dialog.Catalogue.canTBeReadAndWill', { plural: esc(plural(parsed.errors.length, 'entry')) })}</p>` : ''}
-      <p>${tx('SR2E.Dialog.Catalogue.loadItABigFileTakes')}</p>`,
-  });
-  if (!ok) return;
-  // v0.93.5 (UI-13.6): a progress bar ("Loading the catalogue: 12 of 40") instead of a plain note.
-  const progress = startProgress(tx('SR2E.Notify.Catalogue.loadingTheCatalogue'), catalogueLoadSteps(parsed, r.fill));
-  let res: CatalogueLoadResult;
-  try { res = await loadCatalogue(text, r.mode as any, { fill: r.fill, parsed, progress }); } finally { progress.done(); }
-  reportCatalogueLoad(res);
-}
-
 /** The notes after a catalogue load (a file's, or v0.99.7 the Obsidian notes'): its problems and what it made. */
 export function reportCatalogueLoad(res: CatalogueLoadResult): void {
   for (const e of res.errors.slice(0, 5)) ui.notifications.warn(tx('SR2E.Notify.Catalogue.catalogueFile', { e: esc(e) }));
@@ -511,38 +471,9 @@ export function reportCatalogueLoad(res: CatalogueLoadResult): void {
 
 // ---------------------------------------------------------------- v0.99.7: Obsidian notes
 
-/** The most bytes of files one Obsidian import reads. */
-const OBSIDIAN_MAX_BYTES = 200 * 1024 * 1024;
-/** The most of one note read (a note is a few kilobytes; anything past this is cut). */
-const OBSIDIAN_MAX_NOTE = 1024 * 1024;
-
 /** A kind's label in the window ('weapon' → Weapons, 'critter' → Critters). */
 export function obsidianKindLabel(kind: string): string {
   return kind === 'critter' ? tx('SR2E.Obsidian997.critters') : typeLabel(kind);
-}
-
-/** The Markdown notes in the chosen files: .md files as they are, and the .md files inside a .zip. */
-export async function readNoteFiles(files: readonly File[]): Promise<{ notes: NoteFile[]; errors: string[] }> {
-  const notes: NoteFile[] = [];
-  const errors: string[] = [];
-  let total = 0;
-  for (const f of files) {
-    const path = String((f as any).webkitRelativePath || f.name || '').replace(/\\/g, '/');
-    const isZip = /\.zip$/i.test(path);
-    if (!isZip && !/\.md$/i.test(path)) continue;
-    if (total + Number(f.size ?? 0) > OBSIDIAN_MAX_BYTES) { errors.push(tx('SR2E.Obsidian997.tooMuch')); break; }
-    if (isZip) {
-      // The limit counts what the zips unpack to, across every zip chosen (not each zip on its own).
-      const z = await readZip(await f.arrayBuffer(), { accept: (p) => /\.md$/i.test(p), maxTotalBytes: OBSIDIAN_MAX_BYTES - total, maxEntries: MAX_NOTES * 2 });
-      for (const e of z.errors.slice(0, 20)) errors.push(`${path}: ${e}`);
-      for (const e of z.entries) { total += e.bytes.length; notes.push({ path: `${path}/${e.path}`, text: decodeText(e.bytes.subarray(0, OBSIDIAN_MAX_NOTE)) }); }
-    } else {
-      total += Number(f.size ?? 0);
-      notes.push({ path, text: Number(f.size ?? 0) > OBSIDIAN_MAX_NOTE ? await f.slice(0, OBSIDIAN_MAX_NOTE).text() : await f.text() });
-    }
-    if (notes.length > MAX_NOTES) break;
-  }
-  return { notes, errors };
 }
 
 /** How many notes were left out for each reason, most first. */
@@ -550,81 +481,6 @@ export function skippedByReason(list: ReadonlyArray<{ reason: string }>): Array<
   const m = new Map<string, number>();
   for (const s of list) m.set(s.reason, (m.get(s.reason) ?? 0) + 1);
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
-}
-
-async function importObsidianDialog(): Promise<void> {
-  const kinds = OBSIDIAN_KINDS.map((k) => `<label class="sr2e-check"><input type="checkbox" name="kind" value="${esc(k)}" checked> ${esc(obsidianKindLabel(k))}</label>`).join('');
-  const r = await DialogV2.prompt({
-    window: { title: tx('SR2E.Obsidian997.title'), icon: 'fa-solid fa-book-open' }, classes: ['sr2e-dialog'], position: { width: 580 },
-    content: `<p class="hint">${tx('SR2E.Obsidian997.intro')}</p>
-      <div class="form-group"><label>${tx('SR2E.Obsidian997.folder')}</label><input type="file" name="folder" webkitdirectory multiple></div>
-      <div class="form-group"><label>${tx('SR2E.Obsidian997.files')}</label><input type="file" name="files" multiple accept=".md,.zip,text/markdown,application/zip"></div>
-      <div class="form-group"><label>${tx('SR2E.Dialog.Catalogue.sameNameAlreadyHere')}</label><select name="mode">
-        <option value="replace">${tx('SR2E.Dialog.Catalogue.replaceIt')}</option><option value="skip">${tx('SR2E.Dialog.Catalogue.keepMine')}</option><option value="copy">${tx('SR2E.Dialog.Catalogue.keepBothTemplatesGet2Kits')}</option></select></div>
-      <label class="sr2e-check"><input type="checkbox" name="fill" checked> ${tx('SR2E.Dialog.Catalogue.fillInMissingValuesOfMatching')}</label>
-      <label class="sr2e-check"><input type="checkbox" name="desc" checked> ${tx('SR2E.Obsidian997.desc')}</label>
-      <div class="form-group"><label>${tx('SR2E.Obsidian997.skipStatus')}</label><input type="text" name="skip" value="${esc(DEFAULT_SKIP_STATUS.join(', '))}"></div>
-      <fieldset class="sr2e-pick-list"><legend>${tx('SR2E.Obsidian997.kinds')}</legend>${kinds}</fieldset>
-      <p class="hint">${tx('SR2E.Obsidian997.formatHint')}</p>`,
-    ok: {
-      label: tx('SR2E.Dialog.Catalogue.next'),
-      callback: (_e: Event, b: any) => {
-        const el = b.form.elements;
-        return {
-          files: [...(el.folder?.files ?? []), ...(el.files?.files ?? [])] as File[], mode: String(el.mode.value), fill: Boolean(el.fill.checked), desc: Boolean(el.desc.checked),
-          skip: String(el.skip.value ?? ''), kinds: [...b.form.querySelectorAll('input[name="kind"]:checked')].map((i: any) => String(i.value)),
-        };
-      },
-    },
-    rejectClose: false,
-  });
-  if (!r) return;
-  if (!r.files.length) return void ui.notifications.warn(tx('SR2E.Obsidian997.noFiles'));
-  if (!r.kinds.length) return void ui.notifications.warn(tx('SR2E.Obsidian997.noKinds'));
-  const read = await readNoteFiles(r.files);
-  const out = notesToCatalogue(read.notes, {
-    existing: worldTemplates(), makeId: randomId, description: r.desc,
-    skipStatus: r.skip.split(/[,;]/).map((x: string) => x.trim()).filter(Boolean),
-    only: r.kinds.length === OBSIDIAN_KINDS.length ? [] : r.kinds,
-  });
-  out.parsed.errors.push(...read.errors);
-  if (out.skipped.length) console.warn('sr2e | Obsidian import, notes left out:', out.skipped);
-  if (out.warnings.length) console.warn('sr2e | Obsidian import, values not read:', out.warnings);
-  if (!out.parsed.templates.length && !out.parsed.actors.length) {
-    for (const e of read.errors.slice(0, 3)) ui.notifications.warn(esc(e));
-    return void ui.notifications.warn(tx('SR2E.Obsidian997.nothing', { notes: out.notes, skipped: out.skipped.length }));
-  }
-  const pv = catalogueLoadPreview(out.parsed);
-  const counts = Object.entries(out.counts).map(([k, n]) => `<li>${esc(obsidianKindLabel(k))}: ${n}</li>`).join('');
-  const reasons = skippedByReason(out.skipped).slice(0, 8).map(([why, n]) => `<li>${esc(why)}: ${n}</li>`).join('');
-  const unknown = Object.entries(out.unknownFields).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${esc(k)} (${n})`).join(', ');
-  const choice = await DialogV2.wait({
-    window: { title: tx('SR2E.Obsidian997.title') }, classes: ['sr2e-dialog'], position: { width: 580 },
-    content: `<p>${tx('SR2E.Obsidian997.read', { notes: out.notes })}</p><ul>${counts}</ul>
-      ${pv.actorsExisting ? `<p class="hint">${tx('SR2E.Dialog.Catalogue.alreadyInTheWorld', { plural: esc(plural(pv.actorsExisting, 'actor')), part: r.fill ? tx('SR2E.Dialog.Catalogue.theirItemsMissingValuesFilledIn') : tx('SR2E.Dialog.Catalogue.leftAsTheyAre') })}</p>` : ''}
-      ${reasons ? `<p>${tx('SR2E.Obsidian997.leftOut', { n: out.skipped.length })}</p><ul>${reasons}</ul>` : ''}
-      ${out.warnings.length ? `<p class="hint">${tx('SR2E.Obsidian997.notRead', { n: out.warnings.length })}</p>` : ''}
-      ${unknown ? `<p class="hint">${tx('SR2E.Obsidian997.unknown', { fields: unknown })}</p>` : ''}
-      ${read.errors.length ? `<p class="hint">${tx('SR2E.Obsidian997.fileProblems', { n: read.errors.length })}</p>` : ''}
-      <p class="hint">${tx('SR2E.Obsidian997.consoleHint')}</p>`,
-    buttons: [
-      { action: 'load', label: tx('SR2E.Obsidian997.load'), icon: 'fa-solid fa-file-arrow-up', default: true },
-      { action: 'save', label: tx('SR2E.Obsidian997.save'), icon: 'fa-solid fa-file-arrow-down' },
-      { action: 'cancel', label: tx('SR2E.Obsidian997.cancel') },
-    ],
-    rejectClose: false,
-  });
-  if (choice === 'save') {
-    download(catalogueToJson({ templates: out.parsed.templates, kits: [], actors: out.parsed.actors, exportedAt: new Date().toISOString(), systemVersion: String((game as any).system?.version ?? '') }),
-      'application/json', `sr2e-catalogue-notes-${(game as any).world?.id ?? 'world'}.json`);
-    ui.notifications.info(tx('SR2E.Notify.Catalogue.bookTextWarning'), { permanent: true });
-    return;
-  }
-  if (choice !== 'load') return;
-  const progress = startProgress(tx('SR2E.Notify.Catalogue.loadingTheCatalogue'), catalogueLoadSteps(out.parsed, r.fill));
-  let res: CatalogueLoadResult;
-  try { res = await loadCatalogue('', r.mode as any, { fill: r.fill, parsed: out.parsed, progress }); } finally { progress.done(); }
-  reportCatalogueLoad(res);
 }
 
 async function manageTemplates(): Promise<void> {
@@ -820,11 +676,8 @@ export const CATALOGUE_ACTIONS: Record<string, (this: any, ev: Event, t: HTMLEle
   catPaste: () => once('catPaste', () => pasteCatalogueRows()),
   catCsv: () => exportCsv(),
   catExport: () => exportCatalogue(),
-  catImport: () => once('catImport', importCatalogueDialog),
-  // v0.99.7: a folder or zip of Obsidian notes (rules/obsidian.ts).
-  catObsidian: () => once('catObsidian', importObsidianDialog),
-  // v0.99.7: one window for any file (CSV, TSV, Excel, LibreOffice, JSON, Markdown, catalogue files, zips), with a
-  // column-matching step (applications/importfile.ts). The two above stay for macros and older links.
+  // v0.99.7: one window for any file (CSV, TSV, Excel, LibreOffice, JSON, Markdown, catalogue files, zips, Obsidian
+  // notes), with a column-matching step (applications/importfile.ts).
   catImportFile: () => once('catImportFile', importFileDialog),
   catList: () => manageTemplates(),
   // v0.94.2 (item 32): the catalogue compendium, and removing the old setting's copy once it has moved.

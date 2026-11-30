@@ -102,8 +102,6 @@ describe('improvised attacks (VR2 p. 123)', () => {
   });
   test('the points come back, never below 0', () => {
     assert.deepEqual(X.giveBack({ bod: 1, evasion: 3, masking: 0, sensors: 0 }, { evasion: 2, bod: 2 }), { bod: 0, evasion: 1, masking: 0, sensors: 0 });
-    assert.equal(X.improvisedOf({ power: 4, level: 'Q' })!.level, '');
-    assert.equal(X.improvisedOf(null), null);
   });
   test('v965: none', (t) => { t.after(oldWay({ 'MXIC_V97.improvised': 'v965' })); assert.equal(X.improvisedPlan({ evasion: 5, bod: 4, fromEvasion: 1, fromBod: 0, mpcp: 6 }).why, 'SR2E.MxIc97.Why.improviseOff'); });
 });
@@ -121,9 +119,6 @@ describe('combat maneuvers (VR2 pp. 121–122)', () => {
   });
   test('parry: until the opponent\'s attack uses it up (no cap); an evade drops it; a re-roll replaces the card\'s entry', () => {
     const p = X.maneuverAfter(null, { ...base, kind: 'parry', mine: 7, theirs: 1 });
-    assert.equal(X.bestEntry(p.state.parry, 'IC', 'H')!.net, 6, 'no cap of 4');
-    assert.equal(X.bestEntry(p.state.parry, 'IC', 'H', ['e1']), null, 'used up by that attacker');
-    assert.equal(X.bestEntry(p.state.parry, 'IC', 'H2'), null, 'another host');
     const ev = X.maneuverAfter(p.state, { ...base, id: 'e2', kind: 'evade', mine: 3, theirs: 1, tally: 7 });
     assert.equal(ev.state.parry.length, 0);
     assert.deepEqual(ev.state.evade, [{ vs: 'IC', tallyAt: 7, hostUuid: 'H' }]);
@@ -170,7 +165,6 @@ describe('ripper, tar, scramble, data bombs (VR2 pp. 41–43)', () => {
     assert.equal(X.defuseBlows([{ total: 1 }, { total: 2 }]), false);
     assert.equal(X.defuseBlows([]), false);
     assert.equal(matrixOperations().find((o) => o.id === 'defuseBomb')!.utility, 'defuse');
-    assert.equal(X.defuseSubsystem({ fileBomb: false, bombSubsystem: 'slave' }), 'slave');
   });
   test('data bombs v965: Decrypt, never set off by the dice', (t) => {
     t.after(oldWay({ 'MXIC_V97.dataBomb': 'v965' }));

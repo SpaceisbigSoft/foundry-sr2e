@@ -1,5 +1,5 @@
 /**
- * v0.72.0: the occasional and rare items from the v0.69.0 review (docs/REVIEW-v0.69.md, section 3, O1–O21), the
+ * v0.72.0: the occasional and rare items from the v0.69.0 review (docs/archive/REVIEW-v0.69.md, section 3, O1–O21), the
  * Foundry glue side (documents/index.ts, models, helpers/initiative.ts, applications/regions.ts). The pure rules
  * are in rules/__tests__/v072combat.test.ts, v072health.test.ts and v072magic.test.ts. The stubs are a copy of
  * v071.test.ts's (scripted dice, a chat log of message objects with getFlag, warnings). These check OUR wiring,

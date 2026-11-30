@@ -53,8 +53,6 @@ describe('v0.95.0 no actions (Core pp. 86, 112)', () => {
     assert.equal(M.noActionsWhy({ inFight: true, reactionOut: false, surprised: false }), '');
     set({ totalSurprise: 'off', reactionOut: 'off' });
     assert.equal(M.noActionsWhy({ inFight: true, reactionOut: true, surprised: true }), '');
-    assert.equal(M.isNoActionsWhy(M.NO_ACTIONS.reaction), true);
-    assert.equal(M.isNoActionsWhy('SR2E.App.Sheets.whyNoSpells'), false);
   });
   test('the action bar greys everything but Initiative, with the reason', () => {
     const f: ActionFacts = {

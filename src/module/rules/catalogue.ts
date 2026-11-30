@@ -386,12 +386,6 @@ export function pinAction(type: string): { action: string; verb: string; icon: s
   } as Record<string, { action: string; verb: string; icon: string }>)[type] ?? null;
 }
 
-/** A pin list with gone items and duplicates dropped (at most 12). */
-export function cleanPins(pins: unknown, exists: (id: string) => boolean): string[] {
-  const list = Array.isArray(pins) ? pins.map(String) : [];
-  return [...new Set(list)].filter(exists).slice(0, 12);
-}
-
 /** Turn a pin on or off. */
 export function togglePin(pins: unknown, id: string): string[] {
   const list = Array.isArray(pins) ? pins.map(String) : [];

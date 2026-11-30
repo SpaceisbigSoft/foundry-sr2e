@@ -4,7 +4,7 @@ Two tabs: **GM** (GM AI) and **PL** (ZZ Testplayer). Drive the UI with JavaScrip
 
 Each check: **steps** → *expected*. Write down anything that differs, plus the console errors seen during the check. "Forced click" means: set `b.disabled = false` on the dead button, then `b.click()`. This tests the click-time guard, not only the greyed DOM.
 
-The changes are in section 2 of `docs/REVIEW-v0.69.md` (R1–R21), plus the code-review fixes F1–F13 (marked "v0.71.0 review (F…)" in the source). The switches are `RULES.FIXES_V71` (`rules/config71.ts`) and the house-rule rows at the end of `HOUSE_RULES` (`settings.ts`). R4 (Athletics) and R14 (the your-turn helper) are plain fixes; R17 turns `RIGGING.needsAdaptation` on.
+The changes are in section 2 of `docs/archive/REVIEW-v0.69.md` (R1–R21), plus the code-review fixes F1–F13 (marked "v0.71.0 review (F…)" in the source). The switches are `RULES.FIXES_V71` (`rules/config71.ts`) and the house-rule rows at the end of `HOUSE_RULES` (`settings.ts`). R4 (Athletics) and R14 (the your-turn helper) are plain fixes; R17 turns `RIGGING.needsAdaptation` on.
 
 ## How to drive it
 

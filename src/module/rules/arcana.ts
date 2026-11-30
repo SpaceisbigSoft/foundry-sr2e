@@ -192,7 +192,6 @@ export function adeptArmor(powers: readonly AdeptPower[], kind: 'ballistic' | 'i
 }
 
 export const METAMAGIC = ['centering', 'shielding', 'quickening', 'dispelling', 'masking', 'anchoring', 'cleansing', 'divining', 'invoking', 'possessing', 'reflecting'] as const;
-export type Metamagic = (typeof METAMAGIC)[number];
 
 /** Magic after initiation: each grade adds RULES.MAGIC.magicPerGrade (only for the magically active). VERIFY */
 export function initiateMagic(magic: number, grade: number): number {

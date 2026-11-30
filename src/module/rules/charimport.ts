@@ -36,15 +36,15 @@ import { t as tx, tCount } from '../helpers/i18n.ts';
  */
 
 type AttributeKey = AttrKey;
-export type CharSkillKind = 'active' | 'knowledge' | 'language' | 'buildRepair';
+type CharSkillKind = 'active' | 'knowledge' | 'language' | 'buildRepair';
 
-export interface CharSkill extends ParsedSkill {
+interface CharSkill extends ParsedSkill {
   kind: CharSkillKind;
   /** A native language. */
   native?: boolean;
 }
 
-export interface CharWeapon extends ParsedWeapon {
+interface CharWeapon extends ParsedWeapon {
   /** Firing modes, e.g. "SA/BF". */
   modes?: string;
   /** Magazine size, e.g. 15 for "15 (c)". */
@@ -55,7 +55,7 @@ export interface CharWeapon extends ParsedWeapon {
   quantity?: number;
 }
 
-export interface ParsedGear {
+interface ParsedGear {
   name: string;
   kind: 'gear' | 'armor' | 'focus';
   quantity: number;
@@ -75,7 +75,7 @@ export interface ParsedGear {
   notes: string;
 }
 
-export interface ParsedContact {
+interface ParsedContact {
   name: string;
   role: string;
   /** 1 contact, 2 buddy, 3 friend for life. */
@@ -84,7 +84,7 @@ export interface ParsedContact {
   notes: string;
 }
 
-export interface ParsedQuality {
+interface ParsedQuality {
   name: string;
   kind: 'edge' | 'flaw';
   points: number;
@@ -135,7 +135,7 @@ export interface CharacterImportCurrent {
   makeId?: () => string;
 }
 
-export interface CharacterImportItem {
+interface CharacterImportItem {
   type: string;
   name: string;
   system: Record<string, unknown>;

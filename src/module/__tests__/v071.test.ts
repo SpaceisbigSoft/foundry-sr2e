@@ -1,5 +1,5 @@
 /**
- * v0.71.0: the common rules holes from the v0.69.0 review (docs/REVIEW-v0.69.md, section 2, R1–R21), the Foundry
+ * v0.71.0: the common rules holes from the v0.69.0 review (docs/archive/REVIEW-v0.69.md, section 2, R1–R21), the Foundry
  * glue side (documents/index.ts and applications/*). The pure rules (R3, R4, R7, R8, R9, R21) are in
  * rules/__tests__/v071creation.test.ts and v071matrix.test.ts. The stubs are a copy of v070.test.ts's (scripted
  * dice, a chat log of message objects with getFlag, warnings). These check OUR wiring, not that Foundry behaves

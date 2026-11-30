@@ -62,7 +62,7 @@ Known gaps: 4 entries under "Not built" in `docs/VERIFY.md`, *Core mechanics and
 | GM re-scores a card with another TN | **Partly** | Right-click the card; cards that followed from it are not changed. |
 | Dice and TN calculator | **Automatic** | Chances of each number of successes and of a disaster. |
 
-Known gaps: see `docs/REVIEW-v0.92.3.md`, Known limits (2 of its entries: pool refresh timing, Karma Pool in attack and spell dialogs).
+Known gaps: see `docs/archive/REVIEW-v0.92.3.md`, Known limits (2 of its entries: pool refresh timing, Karma Pool in attack and spell dialogs).
 
 ## Combat
 

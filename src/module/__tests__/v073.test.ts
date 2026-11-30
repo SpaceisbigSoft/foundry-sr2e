@@ -1,5 +1,5 @@
 /**
- * v0.73.0: the occasional and rare items from the v0.69.0 review (docs/REVIEW-v0.69.md, section 3, O22–O43), the
+ * v0.73.0: the occasional and rare items from the v0.69.0 review (docs/archive/REVIEW-v0.69.md, section 3, O22–O43), the
  * Foundry glue side: documents/index.ts, models/index.ts, the applications (chat, undo, canvas, tokens, advancement,
  * sheets, adding, creation) and the rules files that now call the v0.73.0 helpers (creation.ts buildCheck,
  * npcgen.ts, charimport.ts). The pure rules (gridwork.ts, dronelink.ts, charfix.ts, bookkeeping.ts) are in

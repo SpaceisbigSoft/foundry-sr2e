@@ -11,7 +11,7 @@
 - autoApplyGm set to false in the test world (owner's decision).
 - Recheck after round 3 (24 Oct 2026): a player's attack on a GM NPC → the GM's Defend and Resist open their usual dialogs with no extra confirm (the routine rule), damage applied. PASS
 
-Console probes used: see docs/REVIEW-v0.81.md.
+Console probes used: see docs/archive/REVIEW-v0.81.md.
 
 ## v0.81.1 live run (24 Oct 2026, Foundry 14.369, GM AI + ZZ Testplayer)
 ZZ documents only: ZZ P1 (player-owned), ZZ P2 (GM-only) and ZZ Enemy (GM-only NPC), all deleted afterwards.

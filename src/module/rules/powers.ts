@@ -11,7 +11,6 @@ export type PowerTnSource = (typeof POWER_TN_SOURCES)[number];
 
 /** How the target resists: not at all, or with an attribute vs the power's potency. */
 export const POWER_RESIST = ['none', 'body', 'quickness', 'strength', 'charisma', 'intelligence', 'willpower'] as const;
-export type PowerResist = (typeof POWER_RESIST)[number];
 
 export interface PowerUser {
   attributes: Attributes;

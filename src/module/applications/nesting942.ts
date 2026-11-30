@@ -43,12 +43,12 @@ export function nestOnDrop(): boolean {
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** An item's children whose link holds (on its own actor). */
-export function listChildren(item: any, kind?: LinkKind): any[] {
+function listChildren(item: any, kind?: LinkKind): any[] {
   return item?.parent ? childrenOf(item.id, itemsOf(item.parent), kind) : [];
 }
 
 /** An item and everything under it (children, their children...), parent first. */
-export function familyOf(item: any): any[] {
+function familyOf(item: any): any[] {
   return item?.parent ? [item, ...descendantsOf(item.id, itemsOf(item.parent))] : item ? [item] : [];
 }
 
@@ -58,19 +58,19 @@ export function parentOf(item: any): { parent: any; kind: LinkKind } | null {
 }
 
 /** The update entries that clear an item's link (merge into a larger update). */
-export function detachUpdate(item: any): Record<string, unknown> {
+function detachUpdate(item: any): Record<string, unknown> {
   return clearFlagUpdate(item, NEST_FLAG);
 }
 
 /** Make an item free again. */
-export async function detach(item: any): Promise<boolean> {
+async function detach(item: any): Promise<boolean> {
   if (!item?.isOwner || !readLink(item)) return false;
   await item.update(detachUpdate(item));
   return true;
 }
 
 /** Detach everything linked to an item (valid or dangling links). Returns how many. */
-export async function detachAll(item: any): Promise<number> {
+async function detachAll(item: any): Promise<number> {
   const actor = item?.parent;
   if (!actor?.isOwner) return 0;
   const kids = linkedTo(item.id, itemsOf(actor)).filter((c: any) => actor.items.has(c.id));
@@ -103,7 +103,7 @@ export async function attach(child: any, parent: any, o: { quiet?: boolean } = {
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** Load a clip into a gun (the sheet's Reload with that clip: its action, the jam cleared, one clip used). */
-export async function loadClip(actor: any, weapon: any, clip: any): Promise<boolean> {
+async function loadClip(actor: any, weapon: any, clip: any): Promise<boolean> {
   if (!actor?.isOwner || weapon?.type !== 'weapon' || !isAmmoClip(clip)) return false;
   const ws = weapon.system ?? {};
   if (!(Number(ws.ammoMax) > 0)) { notify('warn', tx('SR2E.Gear942.noMagazine', { name: weapon.name })); return false; }
@@ -196,7 +196,7 @@ function weaponsOf(actors?: any[] | null): any[] {
 }
 
 /** Convert many weapons (GM): `game.sr2e.api.nesting.convertAccessories(actors?)`. Returns { weapons, items }. */
-export async function convertAccessories(actors?: any[] | null): Promise<{ weapons: number; items: number }> {
+async function convertAccessories(actors?: any[] | null): Promise<{ weapons: number; items: number }> {
   if (!(game as any).user?.isGM) { notify('warn', tx('SR2E.Gear942.gmOnly')); return { weapons: 0, items: 0 }; }
   let weapons = 0; let items = 0;
   for (const w of weaponsOf(actors)) {
@@ -208,7 +208,7 @@ export async function convertAccessories(actors?: any[] | null): Promise<{ weapo
 }
 
 /** The conversion's undo for many weapons (GM): `game.sr2e.api.nesting.revertAccessories(actors?)`. */
-export async function revertAccessories(actors?: any[] | null): Promise<{ weapons: number; items: number }> {
+async function revertAccessories(actors?: any[] | null): Promise<{ weapons: number; items: number }> {
   if (!(game as any).user?.isGM) { notify('warn', tx('SR2E.Gear942.gmOnly')); return { weapons: 0, items: 0 }; }
   let weapons = 0; let items = 0;
   for (const w of weaponsOf(actors)) {
@@ -248,7 +248,7 @@ export async function openConversionTool(): Promise<void> {
  * copies are made on `target` under `newParentId` (ids kept where free) and the originals removed from `source`.
  * Returns how many moved.
  */
-export async function carryChildren(source: any, oldParentId: string, target: any, newParentId: string, reset?: (type: string, system: any) => Record<string, unknown>): Promise<number> {
+async function carryChildren(source: any, oldParentId: string, target: any, newParentId: string, reset?: (type: string, system: any) => Record<string, unknown>): Promise<number> {
   const c = await copyChildren(source, oldParentId, target, newParentId, reset);
   // v0.94.2 review (finding 1): only the children whose copies were made leave the giver (a refused one stays, and is
   // detached when its parent goes).
@@ -349,7 +349,7 @@ async function dropOnItemSheet(parent: any, event: DragEvent): Promise<void> {
 }
 
 /** The "Put in… / Mount on…" picker for an item (or take it out). */
-export async function putInDialog(item: any): Promise<void> {
+async function putInDialog(item: any): Promise<void> {
   const actor = item?.parent;
   if (!actor?.isOwner) return;
   const choices = parentChoices(item, itemsOf(actor));
@@ -396,7 +396,7 @@ function rowControl(li: HTMLElement, html: string): void {
 }
 
 /** Nest the rows of a rendered actor sheet, and add the controls. */
-export function decorateActorSheet(app: any, root: HTMLElement): void {
+function decorateActorSheet(app: any, root: HTMLElement): void {
   const actor: any = app?.document;
   if (!actor?.items || !root) return;
   const items = itemsOf(actor);

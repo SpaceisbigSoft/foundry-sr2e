@@ -53,11 +53,6 @@ export function noActionsWhy(o: { inFight: boolean; reactionOut: boolean; surpri
   return '';
 }
 
-/** Whether a greyed-button reason is one of these (so the sheet translates it). */
-export function isNoActionsWhy(key: string): boolean {
-  return key === NO_ACTIONS.reaction || key === NO_ACTIONS.surprised;
-}
-
 // ---------------------------------------------------------------- surprise (Core p. 86)
 
 export interface SurpriseEntry { id: string; side: string; successes: number }

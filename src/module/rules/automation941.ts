@@ -115,13 +115,6 @@ export function effectiveRule(path: string, value: unknown, manualTable: boolean
   return MANUAL_RULES[path]!(value);
 }
 
-/** Whether Manual table changes what this setting (or rule) reads as, given its stored value. */
-export function manualChanges(key: string, stored: unknown): boolean {
-  if (Object.hasOwn(MANUAL_SETTINGS, key)) return effectiveSetting(key, stored, true) !== stored;
-  if (Object.hasOwn(MANUAL_RULES, key)) return effectiveRule(key, stored, true) !== stored;
-  return false;
-}
-
 /** Whether the master switch can touch this key at all (the window greys these out while it is on). */
 export function manualAffects(key: string): boolean {
   return Object.hasOwn(MANUAL_SETTINGS, key) || Object.hasOwn(MANUAL_RULES, key);

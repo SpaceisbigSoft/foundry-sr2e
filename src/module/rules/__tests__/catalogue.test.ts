@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   paymentChoices, rowAmount, entrySummary, entryPrice, entryAvailability, newSkillKarma, newSpellKarma, skillAttributeFor, basketPlan, systemWithAmount, copiesOf,
-  matchesSearch, setupWarnings, tabForType, findForType, pinAction, cleanPins, togglePin, copyName, foldKey, ADD_TYPES, skillCost, RULES, amountLocked, amountMax, gearStackKey, type SetupInput,
+  matchesSearch, setupWarnings, tabForType, findForType, pinAction, togglePin, copyName, foldKey, ADD_TYPES, skillCost, RULES, amountLocked, amountMax, gearStackKey, type SetupInput,
 } from '../index.ts';
 import { oldWay } from './oldway.ts';
 
@@ -143,8 +143,6 @@ describe('v0.63.0 catalogue: summaries, search, pins, names', () => {
     assert.deepEqual(togglePin(['a'], 'b'), ['a', 'b']);
     assert.deepEqual(togglePin(['a', 'b'], 'a'), ['b']);
     assert.deepEqual(togglePin(undefined, 'x'), ['x']);
-    assert.deepEqual(cleanPins(['a', 'gone', 'a', 'b'], (id) => id !== 'gone'), ['a', 'b']);
-    assert.equal(cleanPins(Array.from({ length: 20 }, (_, i) => `p${i}`), () => true).length, 12);
   });
   test('copy names never clash', () => {
     assert.equal(copyName('Knife', ['Knife']), 'Knife (copy)');

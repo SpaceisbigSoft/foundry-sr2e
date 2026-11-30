@@ -13,9 +13,6 @@
 /** The id SR2e had up to v0.93.0. */
 export const OLD_ID = 'sr2e';
 
-/** The world setting the old id stored its update version under. */
-export const OLD_MARKER = `${OLD_ID}.migrationVersion`;
-
 /** The setting the move writes when it is done (under the new id). */
 export const MOVE_DONE_KEY = 'movedFromSr2e';
 

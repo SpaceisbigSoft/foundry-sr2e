@@ -193,7 +193,6 @@ export function sensorResult(successes: number): 'r0' | 'r1' | 'r2' | 'r3' | 'r4
 
 // ---------------------------------------------------------------- Missiles (Rigger 2 p. 59)
 
-export type MissileMode = 'forget' | 'continuous';
 /** The +TN on the firing vehicle's other Driving Tests in the turn of a continuous-lock launch (Rigger 2 p. 59). */
 export const CONTINUOUS_DRIVING_TN = 2;
 
@@ -274,7 +273,6 @@ export const OP_CHANNELS: Readonly<Record<MijiOp, readonly Channel[]>> = {
 
 export interface ChannelState { boxes: number; ops: MijiOp[] }
 export interface SignalMonitor { command: ChannelState; simsense: ChannelState; system: ChannelState; by: { rating: number; uuid: string } }
-export const NO_SIGNAL: SignalMonitor = { command: { boxes: 0, ops: [] }, simsense: { boxes: 0, ops: [] }, system: { boxes: 0, ops: [] }, by: { rating: 0, uuid: '' } };
 
 /** A network's Signal Monitor as stored (anything malformed reads as clear). */
 export function signalMonitor(raw: unknown): SignalMonitor {

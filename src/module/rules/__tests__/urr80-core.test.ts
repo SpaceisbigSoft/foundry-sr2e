@@ -12,7 +12,7 @@ import { URR_V80_CORE, URR80_PATCH_CORE } from '../config80-core.ts';
 import { skillTestDice, type WebLink } from '../skills.ts';
 import {
   urrCoreCriticals, urrCoreCriticalNote, urrCoreTnPresets, urrCoreTnPresetRow, urrCoreKnowledgeCard, urrCoreKnowledgeText, urrCoreOpposed,
-  urrCoreKarmaDice, urrCoreKarmaDiceRow, urrCoreStartPool, urrCoreKarmaAward, urrCoreMaxAdjust, urrCoreEssenceRound, urrCoreSkillTestDice,
+  urrCoreStartPool, urrCoreKarmaAward, urrCoreMaxAdjust, urrCoreEssenceRound, urrCoreSkillTestDice,
   urrCoreAttributeTn, urrCoreNativeBonus, urrCoreSkillCost, urrCoreTrainingDays, urrCoreInstruction, urrCoreInstructExtra, urrCoreInstructorRule,
   urrCoreFindMods, urrCoreHaggleSellerTn,
 } from '../urr80-core.ts';
@@ -83,19 +83,6 @@ describe('v0.80.0 core: dice and tests', () => {
 });
 
 describe('v0.80.0 core: Karma Pool', () => {
-  test('buying dice: up to the pool left (Revamp); none in the book', (t) => {
-    assert.equal(urrCoreKarmaDice(3, 5), 0);
-    assert.equal(urrCoreKarmaDiceRow(5), '');
-    t.after(urrMode());
-    assert.equal(urrCoreKarmaDice(3, 5), 3);
-    assert.equal(urrCoreKarmaDice(3, 2), 2);
-    assert.equal(urrCoreKarmaDice(undefined, 2), 0);
-    assert.equal(urrCoreKarmaDice(-1, 2), 0);
-    assert.match(urrCoreKarmaDiceRow(2), /name="karmaDice".*max="2"/s);
-    assert.equal(urrCoreKarmaDiceRow(0), '');
-    assert.equal(urrCoreKarmaDiceRow(3, false), '', 'not when defaulting');
-  });
-
   test('starting pool: 2 for a metahuman (Revamp); unchanged in the book', (t) => {
     assert.deepEqual(urrCoreStartPool('troll', 1), {});
     t.after(urrMode());

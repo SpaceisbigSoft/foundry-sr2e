@@ -74,7 +74,6 @@ export function hidesNumbers(o: { enabled: boolean; viewerIsGM: boolean; playerO
 // ------------------------------------------------------------------ floating damage
 
 export const FLOAT_WHO = ['owners', 'all'] as const;
-export type FloatWho = (typeof FLOAT_WHO)[number];
 
 /** Pure: whether this client shows an actor's floating damage (setting `floatingDamageWho`). */
 export function floatVisible(o: { who: string; isGM: boolean; isOwner: boolean }): boolean {

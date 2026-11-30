@@ -51,12 +51,12 @@ const gmLocked = <T>(fn: () => Promise<T>): Promise<T> => {
 };
 
 /** The flags this file keeps: a rigger's network Signal Monitor, the captain's chair, a vehicle's continuous-lock launch; the scene's Flux conditions. */
-export const SIGNAL_FLAG = 'vrig98Signal';
-export const CHAIR_FLAG = 'vrig98Chair';
-export const LOCK_FLAG = 'vrig98Lock';
-export const FLUX_FLAG = 'vrig98Flux';
+const SIGNAL_FLAG = 'vrig98Signal';
+const CHAIR_FLAG = 'vrig98Chair';
+const LOCK_FLAG = 'vrig98Lock';
+const FLUX_FLAG = 'vrig98Flux';
 /** The MIJI cards a GM applied against a network (on the target rigger, written by the GM: rules/vrig98.ts appliedList). */
-export const APPLIED_FLAG = 'vrig98MijiApplied';
+const APPLIED_FLAG = 'vrig98MijiApplied';
 
 /** Dice rolled with Foundry (shown by Dice So Nice through the card's rolls). */
 function roller(sink: any[]): (count: number) => Promise<number[]> {
@@ -223,7 +223,7 @@ export function networkRigger(drone: any): any | null {
 }
 
 /** A rigger's network Signal Monitor (rules/vrig98.ts signalMonitor). */
-export const monitorOf = (rigger: any): X.SignalMonitor => X.signalMonitor(flag(rigger, SIGNAL_FLAG));
+const monitorOf = (rigger: any): X.SignalMonitor => X.signalMonitor(flag(rigger, SIGNAL_FLAG));
 
 /**
  * TN rows for a driving test (documents/index.ts #driveSetup): a vehicle that launched a missile in continuous lock mode
@@ -263,7 +263,7 @@ export function simsenseLost(rigger: any): string {
 // ================================================================ Network drones in the rigger's phase (Rigger 2 p. 66)
 
 /** Whether `rigger` runs `drone` as a network drone (rules/vrig98.ts inNetwork, and the same side of the table). */
-export function runsDrone(rigger: any, drone: any): boolean {
+function runsDrone(rigger: any, drone: any): boolean {
   if (!rigger || drone?.type !== 'vehicle' || rigger.type === 'vehicle') return false;
   const v = drone.system ?? {};
   return X.inNetwork({
@@ -359,12 +359,12 @@ export async function toggleChair(actor: any): Promise<void> {
 // ================================================================ Flux and range (Rigger 2 p. 30)
 
 /** The scene's Flux conditions (a GM-written scene flag). */
-export function sceneConditions(scene: any): string[] {
+function sceneConditions(scene: any): string[] {
   return X.fluxConditions(flag(scene, FLUX_FLAG));
 }
 
 /** The range check for a Flux that may end in a half (rules/netrig.ts signalCheck, with the half-step range). */
-export function fluxCheck(flux: number, km: number): SignalCheck {
+function fluxCheck(flux: number, km: number): SignalCheck {
   const whole = Math.floor(flux);
   const base = signalCheck(whole, km);
   if (flux === whole) return base;

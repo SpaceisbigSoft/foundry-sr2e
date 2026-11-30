@@ -40,7 +40,7 @@ const pick = <T>(list: readonly T[], r: Rng): T => D.pick(list, r);
 const chance = (r: Rng, p: number) => r() < p;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const clampThreat = (t: number) => clamp(Math.round(Number(t) || 0), 0, 5);
-export const threatRow = (t: number) => RULES.NPCGEN.threat[clampThreat(t)]!;
+const threatRow = (t: number) => RULES.NPCGEN.threat[clampThreat(t)]!;
 
 /** A weighted pick from {id: weight}. */
 export function weighted(weights: Record<string, number>, r: Rng): string {
@@ -53,7 +53,7 @@ export function weighted(weights: Record<string, number>, r: Rng): string {
 
 // ---------------------------------------------------------------- Archetypes
 
-export type MagicKind = 'none' | 'hermetic' | 'shamanic' | 'adept';
+type MagicKind = 'none' | 'hermetic' | 'shamanic' | 'adept';
 type SkillSpec = [name: string, attribute: AttributeKey, offset: number, specialization?: string];
 
 export interface Archetype {
@@ -310,7 +310,7 @@ export function adeptPowerCost(name: string, rating: number): number {
 
 // ---------------------------------------------------------------- People
 
-export interface PlanSkill { name: string; rating: number; attribute: AttributeKey | 'reaction'; kind: 'active' | 'knowledge' | 'language' | 'buildRepair'; specialization?: string; specializationRating?: number }
+interface PlanSkill { name: string; rating: number; attribute: AttributeKey | 'reaction'; kind: 'active' | 'knowledge' | 'language' | 'buildRepair'; specialization?: string; specializationRating?: number }
 
 /** One generated person: what the preview shows and what Create makes. */
 export interface NpcPlan {
@@ -350,7 +350,7 @@ export interface NpcPlan {
 }
 
 /** v0.61.0: a generated totem: dice by spell category and conjuring, environment, berserk, daylight TN. */
-export interface PlanTotem {
+interface PlanTotem {
   name: string; combat: number; detection: number; health: number; illusion: number; manipulation: number; conjuring: number;
   environment: string; inEnvironment: number; outEnvironment: number; spirits: string; berserk: '' | 'wounded' | 'combat'; daylightTn: number;
 }
@@ -379,7 +379,7 @@ export interface NpcOptions {
 export const prChoice = (v: unknown): number => { const n = Math.floor(Number(v)); return n >= 1 && n <= 4 ? n : 0; };
 
 /** A person's name: first, street name, surname (one of them may be left out by the archetype). */
-export function rollName(r: Rng, street: boolean, used?: Set<string>): { name: string; streetName: string; realName: string } {
+function rollName(r: Rng, street: boolean, used?: Set<string>): { name: string; streetName: string; realName: string } {
   const realName = `${pick(D.FIRST_NAMES, r)} ${pick(D.SURNAMES, r)}`;
   const streetName = street ? rollStreetName(r, used) : '';
   if (!streetName) return { name: realName, streetName: '', realName };
@@ -540,7 +540,7 @@ const num = (n: unknown): number => (Number.isFinite(Number(n)) ? Number(n) : 0)
 const whole = (n: unknown, lo = 0): number => Math.max(lo, Math.floor(num(n)));
 
 /** v0.61.0: a random totem from SECURITY_V61.npc.totems (null when the table is empty), sanitised. */
-export function rollTotem(r: Rng): PlanTotem | null {
+function rollTotem(r: Rng): PlanTotem | null {
   const rows = (NPC61().totems ?? []).filter((t) => t && String(t.name ?? '').trim());
   if (!rows.length) return null;
   const t = pick(rows, r);
@@ -558,7 +558,7 @@ export function rollTotem(r: Rng): PlanTotem | null {
  * riggerDrones give how many, picked from the vehicles that Threat Level can own (minThreat).
  * Categories unknown to RULES.VEHICLES fall back to 'other'.
  */
-export function rollRiggerVehicles(threat: number, r: Rng): PlanVehicle[] {
+function rollRiggerVehicles(threat: number, r: Rng): PlanVehicle[] {
   const t = clampThreat(threat);
   const cfg = NPC61();
   const all = (cfg.vehicles ?? []).filter((v) => v && String(v.name ?? '').trim());
@@ -929,7 +929,7 @@ export interface JobPlan {
   opposition: GroupPlan;
 }
 
-export type TargetKind = 'person' | 'vehicle' | 'data' | 'thing';
+type TargetKind = 'person' | 'vehicle' | 'data' | 'thing';
 
 /**
  * v0.89.4 review: the job lists are translated in place (rules/texttables.ts), but targetKind and jobWants read their

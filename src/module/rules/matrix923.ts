@@ -117,12 +117,6 @@ export function icDamageLevelFor(code: string, ownLevel: string): DamageLevel {
   return own(V().icDamageByCode, code) ?? lv;
 }
 
-/** Whether a cybercombat attack or maneuver is a Simple Action (VR2 pp. 120–123). */
-export function matrixActionCost(kind: 'attack' | 'maneuver'): 'simple' | 'complex' | null {
-  if (V().actions === 'v922') return null;
-  return kind ? 'simple' : null;
-}
-
 // ---------------------------------------------------------------- Damage to the decker (VR2 pp. 17, 47, 86, 124)
 
 /** One damage level lower (null below Light). */
