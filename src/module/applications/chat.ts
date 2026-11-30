@@ -27,7 +27,7 @@ import { onCard as onCardClinic99 } from './clinic99.ts';
 import { onCard as onCardVr98 } from './vrig98.ts';
 import * as MX97 from '../rules/mxic97.ts';
 import { blastThroughWalls, crossingFraction, indirectScatterDice, indirectScatterMetres, barrierSpellRadius } from '../rules/index.ts';
-import { tokensNear, scatterPoint, blastBlocked, wallDistances, wallsBetweenPoints, sightBlockedBetweenPoints, wallsNear, scatterStop, tokenOf, drawArea, placeWardRegion, withAreaCard } from './canvas.ts';
+import { tokensNear, scatterPoint, blastBlocked, wallDistances, wallsBetweenPoints, sightBlockedBetweenPoints, wallsNear, scatterStop, tokenOf, drawArea, placeWardRegion } from './canvas.ts';
 import { escHtml, escName } from '../rules/html.ts';
 import { foldDiceOn } from './fixes942.ts';
 import { safeAutoApply, gmApplyShapeOk, describeGmChange, cardTargetUuid, cardSourceUuids, safeInt, safePath, boundPower, boundLevel, safeStr, deepSafeKeys, trustedSource, GM_APPLY_SPECS, mx97OwnerOk, type CardTrust } from '../rules/trust.ts';
@@ -98,8 +98,7 @@ export const MAX_CARD_PROMPTS = 12;
  * version can't act as the author.
  */
 export async function asCardAuthor<T>(message: any, what: string, fn: () => Promise<T>): Promise<T | null> {
-  // v0.99.7 (review L4): a player's area request names the card being set off (canvas.ts withAreaCard).
-  if (!game.user?.isGM) return withAreaCard(message?.id, fn);
+  if (!game.user?.isGM) return fn();
   const cls: any = SR2Actor;
   // v0.81.1 round 3 (FIX3-BRIEF 1, V2 #1): a GM's own card goes through runAsAuthor too, with the GM as author: it waits
   // while a player's re-run holds or awaits the lock, then runs with the GM's rights (never judged as that player).
@@ -477,7 +476,7 @@ async function onBlastScatter(message: any, button: HTMLButtonElement): Promise<
     });
     return;
   }
-  await asCardAuthor(message, tx('SR2E.Card.Chat.scatter'), () => detonateAt(actor, ctx, point, escHtml(note)));
+  await asCardAuthor(message, tx('SR2E.Card.Chat.scatter'), () => detonateAt(actor, ctx, point, escHtml(note), { cardId: message?.id }));
 }
 
 /**
@@ -491,7 +490,11 @@ function sameAuthorAs(message: any): { author?: string } {
 }
 
 /** A blast goes off at a point: who is caught, walls shielding, confined spaces (v0.21.0; split out in v0.37.0). */
-export async function detonateAt(actor: any, ctx: BlastContext, point: { x: number; y: number; elevation?: number }, note: string): Promise<void> {
+/**
+ * `more.cardId` (review 2 L1): the card being set off, named in a player's area request (canvas.ts drawArea) for the
+ * blast and its smoke cloud, so two cards' actions at once each name their own card.
+ */
+export async function detonateAt(actor: any, ctx: BlastContext, point: { x: number; y: number; elevation?: number }, note: string, more: { cardId?: string } = {}): Promise<void> {
   // v0.61.0: fired too close to arm: it lands without going off.
   if (ctx.dud) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Chat.noBlast', { weaponName: escName(ctx.weaponName ?? tx('SR2E.Card.Chat.grenade')) })}</h3><p>${note}</p></div><p>${tx('SR2E.Card.Chat.firedInsideItsMinimumArmingRange')}</p>` });
@@ -502,7 +505,8 @@ export async function detonateAt(actor: any, ctx: BlastContext, point: { x: numb
   const radius = flashBook ? Math.max(blastRadius(ctx.power, ctx.perMetre), RULES.BOOK_V78.flash.maxMetres) : blastRadius(ctx.power, ctx.perMetre);
   // v0.59.0: the blast drawn on the map until the next Combat Turn.
   // v0.61.0: a smoke grenade draws its own lingering cloud in postBlast instead.
-  if (grenadeKind(ctx.kind).effect !== 'smoke') void drawArea(point, radius, `${ctx.weaponName ?? 'Blast'} (${radius} m)`);
+  const cardId = typeof more.cardId === 'string' && more.cardId ? more.cardId : undefined;
+  if (grenadeKind(ctx.kind).effect !== 'smoke') void drawArea(point, radius, `${ctx.weaponName ?? 'Blast'} (${radius} m)`, 20, undefined, cardId ? { cardId } : {});
   // v0.43.0: vehicles are caught by damaging blasts (not flash or gas).
   const all = tokensNear(point, radius, { vehicles: !grenadeKind(ctx.kind).effect });
   // v0.95.0 (FIRE_V95.rebound 'book', Core p. 98): the rebounding wave is worked out for each target (rebound95 below).
@@ -530,7 +534,7 @@ export async function detonateAt(actor: any, ctx: BlastContext, point: { x: numb
   const through = passed.filter((g) => g.r && (g.r.loss || g.r.extraArmor) && ctx.power + conf.bonus - blastLoss(g.c.metres, ctx.perMetre) - (g.r.loss || 0) > 0).map((g) => `${escHtml(g.c.token.name)} (${escHtml(g.r!.note)})`);
   await actor.postBlast(U80C.cbtBlastStaged(ctx), passed.map(({ c, r }) => ({ targetUuid: c.token.actor.uuid, name: c.token.name, metres: c.metres, ...(r?.loss ? { barrierLoss: r.loss } : {}), ...(r?.extraArmor ? { barrierArmor: r.extraArmor } : {}), ...(flashBook ? {} : rebound95(point, c.token, ctx, Boolean(r))) })),
     `${note}${shielded ? tx('SR2E.Card.Chat.shielded', { part: shielded === 1 ? tx('SR2E.Card.Chat.n1TargetBehindAWallIs') : tx('SR2E.Card.Chat.targetsBehindWallsAre', { shielded }) }) : ''}${through.length ? tx('SR2E.Card.Chat.throughWalls', { through: through.join(', ') }) : ''}`,
-    conf.bonus, point);
+    conf.bonus, point, cardId ? { cardId } : {});
 }
 
 /** Someone next to a landed grenade grabs it and throws it back (v0.37.0). */
@@ -549,9 +553,9 @@ async function onThrowBack(message: any, button: HTMLButtonElement): Promise<voi
   const r = await who.throwBackTest();
   await markCardDone(message, attacker.isOwner ? attacker : who, 'blasted');
   // v0.81.1 (SEC1-5): the grenade is still the card author's: it goes off as theirs.
-  if (r.successes <= 0) return void (await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, pb.ctx, pb.point, tx('SR2E.Card.Chat.couldnTThrowItBack', { note, whoName: escHtml(who.name) }))));
+  if (r.successes <= 0) return void (await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, pb.ctx, pb.point, tx('SR2E.Card.Chat.couldnTThrowItBack', { note, whoName: escHtml(who.name) }), { cardId: message?.id })));
   const from: any = tokenOf(attacker);
-  if (!from) return void (await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, pb.ctx, pb.point, tx('SR2E.Card.Chat.thrownBackButTheThrowerHas', { note }))));
+  if (!from) return void (await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, pb.ctx, pb.point, tx('SR2E.Card.Chat.thrownBackButTheThrowerHas', { note }), { cardId: message?.id })));
   const d6 = await new Roll(`${RULES.COMBAT.throwBack.scatterDice}d6`).evaluate();
   const rolled = d6.dice[0].results.reduce((n: number, x: any) => n + x.result, 0);
   const metres = throwBackScatter(rolled, r.successes);
@@ -559,7 +563,7 @@ async function onThrowBack(message: any, button: HTMLButtonElement): Promise<voi
   const sc = scatter([metres], dir.dice[0].results[0].result);
   let p = metres > 0 ? scatterPoint(from.center, sc.metres, sc.angleDeg) : { x: from.center.x, y: from.center.y };
   if (RULES.COMBAT.stopAtWalls) { const st = scatterStop(pb.point, p); p = { x: st.x, y: st.y }; }
-  await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, { ...pb.ctx, weaponName: tx('SR2E.App.Chat.thrownBack', { weaponName: pb.ctx.weaponName }) }, { ...p, elevation: pb.point.elevation ?? 0 }, tx('SR2E.Card.Chat.throwsItBackItLands', { whoName: escHtml(who.name), part: metres ? tx('SR2E.Card.Chat.mFrom', { metres }) : tx('SR2E.Card.Chat.at'), attackerName: escHtml(attacker.name) })));
+  await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, { ...pb.ctx, weaponName: tx('SR2E.App.Chat.thrownBack', { weaponName: pb.ctx.weaponName }) }, { ...p, elevation: pb.point.elevation ?? 0 }, tx('SR2E.Card.Chat.throwsItBackItLands', { whoName: escHtml(who.name), part: metres ? tx('SR2E.Card.Chat.mFrom', { metres }) : tx('SR2E.Card.Chat.at'), attackerName: escHtml(attacker.name) }), { cardId: message?.id }));
 }
 
 async function onLetItBlow(message: any, button: HTMLButtonElement): Promise<void> {
@@ -573,7 +577,7 @@ async function onLetItBlow(message: any, button: HTMLButtonElement): Promise<voi
   if (cardDone(message, [attacker, ...near], 'blasted')) return ui.notifications.warn(tx('SR2E.Notify.Chat.itHasAlreadyGoneOff'));
   button.disabled = true;
   await markCardDone(message, attacker, 'blasted');
-  await asCardAuthor(message, tx('SR2E.Card.Chat.itGoesOff'), () => detonateAt(attacker, boundBlast(pb.ctx), pb.point, escHtml(pb.note)));
+  await asCardAuthor(message, tx('SR2E.Card.Chat.itGoesOff'), () => detonateAt(attacker, boundBlast(pb.ctx), pb.point, escHtml(pb.note), { cardId: message?.id }));
 }
 
 /** A set charge goes off: at the targeted token, else where it was set, else at the setter (v0.37.0; timers v0.43.0). */
@@ -624,7 +628,7 @@ async function onDetonateCharge(message: any, button: HTMLButtonElement): Promis
     perMetre: c.shaped ? Math.max(c.perMetre, c.power) : c.perMetre, point,
     dodge: false, kind: 'demolition', ...(c.shaped ? { shaped: true } : {}),
   };
-  await asCardAuthor(message, tx('SR2E.Card.Chat.detonate'), () => detonateAt(actor, ctx, ctx.point, (picked ? tx('SR2E.Card.Chat.goesOffAt', { name: escHtml(c.name), pickedName: escHtml(picked.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' }) : c.point ? tx('SR2E.Card.Chat.goesOffWhereItWasSet', { name: escHtml(c.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' }) : tx('SR2E.Card.Chat.goesOff', { name: escHtml(c.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' }))));
+  await asCardAuthor(message, tx('SR2E.Card.Chat.detonate'), () => detonateAt(actor, ctx, ctx.point, (picked ? tx('SR2E.Card.Chat.goesOffAt', { name: escHtml(c.name), pickedName: escHtml(picked.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' }) : c.point ? tx('SR2E.Card.Chat.goesOffWhereItWasSet', { name: escHtml(c.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' }) : tx('SR2E.Card.Chat.goesOff', { name: escHtml(c.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' })), { cardId: message?.id }));
 }
 
 /**

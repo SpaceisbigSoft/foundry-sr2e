@@ -9817,7 +9817,7 @@ export class SR2Actor extends Actor {
    * `hits` come from the canvas (distance from the landing point). `note` is HTML (v0.81.0): callers escape
    * the names in it (applications/chat.ts), so it is not escaped again here.
    */
-  async postBlast(ctx: BlastContext, hits: Array<{ targetUuid: string; name: string; metres: number; barrierLoss?: number; barrierArmor?: number; rebound95?: number }>, note: string, bonus = 0, at?: { x: number; y: number }): Promise<void> {
+  async postBlast(ctx: BlastContext, hits: Array<{ targetUuid: string; name: string; metres: number; barrierLoss?: number; barrierArmor?: number; rebound95?: number }>, note: string, bonus = 0, at?: { x: number; y: number }, more: { cardId?: string } = {}): Promise<void> {
     // Where it went off (v0.37.0): the GM can then damage the walls nearby.
     // v0.81.1 (FX-APP design 2): the blast's real source for the routine rule (chat.ts damageSources).
     const blastAt = { point: at ?? ctx.point, power: ctx.power + bonus, perMetre: ctx.perMetre, ...(ctx.shaped ? { shaped: true } : {}), ...(ctx.antiVehicle ? { antiVehicle: true } : {}), ...(typeof ctx.attackerUuid === 'string' && ctx.attackerUuid && ctx.attackerUuid.length <= 400 ? { attackerUuid: ctx.attackerUuid } : {}) };
@@ -9831,7 +9831,7 @@ export class SR2Actor extends Actor {
     if (kind.effect === 'smoke') {
       const cloud = grenadeSmoke(String(ctx.kind ?? ""));
       const point = at ?? ctx.point;
-      const made = cloud && point ? await drawArea(point, cloud.radius, `${ctx.weaponName}: smoke`, 60, undefined, { turns: cloud.turns, smoke: cloud.smoke }) : null;
+      const made = cloud && point ? await drawArea(point, cloud.radius, `${ctx.weaponName}: smoke`, 60, undefined, { turns: cloud.turns, smoke: cloud.smoke, ...(more.cardId ? { cardId: more.cardId } : {}) }) : null;
       const said = cloud ? tx('SR2E.Card.Actor.fillsMAroundTheSpotFor', { part: cloud.smoke === 'thermal' ? tx('SR2E.Card.Actor.thermalSmoke') : tx('SR2E.Card.Actor.smoke2'), cloudRadius: cloud.radius, cloudTurns: cloud.turns, part2: made || !isGmNow() ? '' : tx('SR2E.Card.Actor.noSceneToDrawItOn') }) : tx('SR2E.Card.Actor.smokeItsEffectIsTheGm');
       await ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),

@@ -4,6 +4,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const g = globalThis as any;
 g.Hooks ??= { on() {}, once() {} };
@@ -123,7 +124,7 @@ describe('v0.99.7 audit SEC-A-3: a gas device\'s cloud (the second proof)', () =
 });
 
 describe('v0.99.7 review L4: the detonated card is named, and a refusal is shown', () => {
-  test('withAreaCard names the card in the request; the GM\'s refusal reaches the player; a timeout says nothing', async () => {
+  test('the card named by the caller goes in the request; the GM\'s refusal reaches the player; a timeout says nothing', async () => {
     const C = await import('../applications/canvas.ts');
     const S = await import('../applications/socket.ts');
     msgs.clear();
@@ -140,12 +141,15 @@ describe('v0.99.7 review L4: the detonated card is named, and a refusal is shown
     g.game.scenes = { get: (id: string) => (id === 'sc1' ? { id: 'sc1' } : null) };
     g.ui = { notifications: { warn: (m: string) => { warns.push(m); }, info() {}, error() {} } };
     try {
-      await C.withAreaCard('older', () => C.drawArea({ x: 1, y: 2 }, 5, 'Grenade', 20, 'sc1'));
-      assert.equal(sent[0]?.data?.source, 'older', 'the card that went off, not the newest');
       await C.drawArea({ x: 1, y: 2 }, 5, 'Grenade', 20, 'sc1', { cardId: 'older' });
-      assert.equal(sent[1]?.data?.source, 'older');
+      assert.equal(sent[0]?.data?.source, 'older', 'the card that went off, not the newest');
+      // Review 2 L1: two card actions at once, interleaved over awaits, each name their own card, and nothing is left
+      // behind for a later request outside a card action.
+      const action = async (cardId: string, wait: number) => { await new Promise((r) => setTimeout(r, wait)); await C.drawArea({ x: 1, y: 2 }, 5, 'Grenade', 20, 'sc1', { cardId }); };
+      await Promise.all([action('older', 10), action('newer', 1)]);
+      assert.deepEqual([sent[1]?.data?.source, sent[2]?.data?.source], ['newer', 'older']);
       await C.drawArea({ x: 1, y: 2 }, 5, 'Grenade', 20, 'sc1');
-      assert.equal(sent[2]?.data?.source, 'newer', 'no card named: the newest');
+      assert.equal(sent[3]?.data?.source, 'newer', 'no card named: the newest');
       await S.handleSocket({ type: 'reply', id: sent[0].id, to: 'p1', ok: false, note: 'Too many areas asked for just now.' } as any, 'gm');
       await new Promise((r) => setTimeout(r, 5));
       assert.deepEqual(warns, ['Too many areas asked for just now.']);
@@ -155,6 +159,22 @@ describe('v0.99.7 review L4: the detonated card is named, and a refusal is shown
       assert.equal(C.areaRefused({ ok: false, note: 'x', timedOut: true }), false);
       assert.equal(C.areaRefused({ ok: true }), false);
     } finally { Object.assign(g.game, { user: saved.user, users: saved.users, scenes: saved.scenes }); g.ui = saved.ui; delete g.game.socket; }
+  });
+});
+
+describe('v0.99.7 review 2 L1: no module-wide area card', () => {
+  test('canvas.ts keeps no area-card state; every detonation from a card names that card for the blast and its cloud', () => {
+    const canvas = readFileSync('src/module/applications/canvas.ts', 'utf8');
+    assert.ok(!/withAreaCard|let areaCard/.test(canvas));
+    const chat = readFileSync('src/module/applications/chat.ts', 'utf8');
+    assert.ok(!/withAreaCard/.test(chat));
+    const calls = chat.split('() => detonateAt(').slice(1);
+    assert.equal(calls.length, 6);
+    for (const c of calls) assert.match(c.split('\n')[0]!, /\{ cardId: message\?\.id \}\)\)/);
+    assert.match(chat, /void drawArea\(point, radius, [^\n]*cardId \? \{ cardId \} : \{\}\);/);
+    assert.match(chat, /conf\.bonus, point, cardId \? \{ cardId \} : \{\}\);/);
+    const doc = readFileSync('src/module/documents/index.ts', 'utf8');
+    assert.match(doc, /smoke: cloud\.smoke, \.\.\.\(more\.cardId \? \{ cardId: more\.cardId \} : \{\}\) \}\)/);
   });
 });
 

@@ -518,8 +518,9 @@ export async function drawArea(point: { x: number; y: number }, radiusMetres: nu
       // v0.99.7 (audit SEC-A-3): the request names the asker's own blast card, which the GM checks.
       // A smoke cloud may come from the asker's gas device instead (a site of theirs in lockdown).
       const gas = more.smoke ? recentGasDevice(user, point, String(scene.id ?? '')) : null;
-      // Review L4: the card being detonated (named by the caller, or by withAreaCard around it), else the newest one.
-      const source = gas ? '' : (typeof more.cardId === 'string' && more.cardId) || areaCard || recentBlastCard(user?.id);
+      // Review L4: the card being detonated, named by the caller (review 2 L1: passed down from the card action, no
+      // module-wide state), else the asker's newest blast card.
+      const source = gas ? '' : (typeof more.cardId === 'string' && more.cardId) || recentBlastCard(user?.id);
       void requestGm('drawArea', { sceneId: scene.id, x: point.x, y: point.y, radius: radiusMetres, name: String(name).slice(0, 60), ...(more.turns ? { turns: more.turns } : {}), ...(more.smoke ? { smoke: more.smoke } : {}), ...(source ? { source } : {}), ...(gas ? { gas } : {}) })
         .then((r) => areaRefused(r)).catch((err) => console.warn('sr2e | draw area', err));
       return null;
@@ -538,18 +539,6 @@ export const AREA_SOURCE_MAX_AGE_MS = 10 * 60_000;
 export const AREA_PER_SOURCE = 2;
 export const AREA_PER_USER_PER_MIN = 6;
 const AREA_HARD_RADIUS = 100;
-
-let areaCard: string | null = null;
-
-/**
- * v0.99.7 (review L4): run `fn` (a blast going off from a card) with that card named as the source of any area it draws,
- * so the GM checks the card really detonated, not the asker's newest. One detonation at a time on a player's client.
- */
-export async function withAreaCard<T>(cardId: unknown, fn: () => Promise<T>): Promise<T> {
-  const was = areaCard;
-  areaCard = typeof cardId === 'string' && cardId ? cardId : was;
-  try { return await fn(); } finally { areaCard = was; }
-}
 
 /** Review L4: the GM's refusal of an area is shown to the asker (a timeout says nothing: the GM may still draw it). */
 export function areaRefused(r: { ok: boolean; note?: string; timedOut?: boolean } | null | undefined): boolean {
