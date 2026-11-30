@@ -273,9 +273,11 @@ export class SR2Undo {
     const filed = filedValueLines(step, (id) => changeByGm(id));
     if ((problems.length && !opts.force) || filed.length) {
       const esc = escHtml;
+      // The player's reported values follow the problems, after a line saying where they come from.
+      const rows = [...problems, ...(filed.length ? [tx('SR2E.Dialog.Undo.playerFiled', { user: step.userName }), ...filed] : [])];
       const ok = await foundry.applications.api.DialogV2.confirm({
         window: { title: tx('SR2E.Dialog.Undo.undoAnyway') },
-        content: `<p>${tx('SR2E.Dialog.Undo.undo')} <strong>${esc(step.label)}</strong> (${esc(step.userName)})?</p>${problems.length ? `<ul>${problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}${filed.length ? `<p>${tx('SR2E.Dialog.Undo.playerFiled', { user: esc(step.userName) })}</p><ul>${filed.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}<p class="hint">${tx('SR2E.Dialog.Undo.undoAnywayPutsTheLoggedValues')}</p>`,
+        content: `<p>${tx('SR2E.Dialog.Undo.undo')} <strong>${esc(step.label)}</strong> (${esc(step.userName)})?</p><ul>${rows.map((p) => `<li>${esc(p)}</li>`).join('')}</ul><p class="hint">${tx('SR2E.Dialog.Undo.undoAnywayPutsTheLoggedValues')}</p>`,
         rejectClose: false,
       });
       if (!ok) return null;
