@@ -1,0 +1,2 @@
+# Keep the bytes as written (CRLF line ends, cp1252) and the generated binaries as they are.
+* -text
