@@ -27,7 +27,7 @@ import { onCard as onCardClinic99 } from './clinic99.ts';
 import { onCard as onCardVr98 } from './vrig98.ts';
 import * as MX97 from '../rules/mxic97.ts';
 import { blastThroughWalls, crossingFraction, indirectScatterDice, indirectScatterMetres, barrierSpellRadius } from '../rules/index.ts';
-import { tokensNear, scatterPoint, blastBlocked, wallDistances, wallsBetweenPoints, sightBlockedBetweenPoints, wallsNear, scatterStop, tokenOf, drawArea, placeWardRegion } from './canvas.ts';
+import { tokensNear, scatterPoint, blastBlocked, wallDistances, wallsBetweenPoints, sightBlockedBetweenPoints, wallsNear, scatterStop, tokenOf, drawArea, placeWardRegion, withAreaCard } from './canvas.ts';
 import { escHtml, escName } from '../rules/html.ts';
 import { foldDiceOn } from './fixes942.ts';
 import { safeAutoApply, gmApplyShapeOk, describeGmChange, cardTargetUuid, cardSourceUuids, safeInt, safePath, boundPower, boundLevel, safeStr, deepSafeKeys, trustedSource, GM_APPLY_SPECS, mx97OwnerOk, type CardTrust } from '../rules/trust.ts';
@@ -98,7 +98,8 @@ export const MAX_CARD_PROMPTS = 12;
  * version can't act as the author.
  */
 export async function asCardAuthor<T>(message: any, what: string, fn: () => Promise<T>): Promise<T | null> {
-  if (!game.user?.isGM) return fn();
+  // v0.99.7 (review L4): a player's area request names the card being set off (canvas.ts withAreaCard).
+  if (!game.user?.isGM) return withAreaCard(message?.id, fn);
   const cls: any = SR2Actor;
   // v0.81.1 round 3 (FIX3-BRIEF 1, V2 #1): a GM's own card goes through runAsAuthor too, with the GM as author: it waits
   // while a player's re-run holds or awaits the lock, then runs with the GM's rights (never judged as that player).

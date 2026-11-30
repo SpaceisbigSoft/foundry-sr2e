@@ -188,9 +188,9 @@ describe('v0.99.7 audit: the Quench batches register whenever the chunk arrives 
     return { once, batches, quench };
   };
   const deps = async () => ({ SYSTEM: (await import('../config/system.ts')).SYSTEM, pendingMigrations: (await import('../migrations.ts')).pendingMigrations });
-  test('loaded before ready: waits for quenchReady', async () => {
+  test('loaded before Quench exists: waits for quenchReady', async () => {
     const { registerQuenchBatches } = await import('../../quench/sr2e-quench.ts');
-    const s = setup(false, true);
+    const s = setup(false, false);
     registerQuenchBatches(await deps());
     assert.equal(s.batches.length, 0);
     assert.equal(typeof s.once.quenchReady, 'function');
@@ -198,6 +198,14 @@ describe('v0.99.7 audit: the Quench batches register whenever the chunk arrives 
     s.once.quenchReady!(s.quench);
     assert.ok(s.batches.includes('shadowrun2e_unified.api'));
     assert.equal(s.batches.length, 8);
+  });
+  test('review L1: loaded between setup and ready (quenchReady already fired, Quench there): registers at once', async () => {
+    const { registerQuenchBatches } = await import('../../quench/sr2e-quench.ts');
+    const s = setup(false, true);
+    registerQuenchBatches(await deps());
+    assert.equal(s.batches.length, 8);
+    assert.equal(s.once.quenchReady, undefined, 'not waiting for a hook that has fired');
+    assert.equal(typeof s.once.ready, 'function');
   });
   test('loaded after ready (quenchReady already fired): registers at once', async () => {
     const { registerQuenchBatches } = await import('../../quench/sr2e-quench.ts');

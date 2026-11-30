@@ -21,7 +21,7 @@ import {
 import { buildInputFor } from './buildinput.ts';
 import { priorityRow, racialModsOf, startingCashRoll, withPriorityTable } from '../rules/core923.ts';
 import { creationRecordOf, inCreation, queueOn, DRAFT_FLAG, draftTable } from './approvals.ts';
-import { madeHere } from './leader.ts';
+import { madeHere, isLeadGm } from './leader.ts';
 import { recordCreation } from './advancement.ts';
 import { SR2AddWindow, openSkillPicker } from './adding.ts';
 import { runSheetAction } from './tokens.ts';
@@ -50,6 +50,23 @@ export function draftOf(actor: any): Draft | null {
 const prioritiesOf = (actor: any): Partial<Record<BuildColumn, Priority>> => Object.fromEntries(Object.entries((actor.getFlag?.(SYSTEM.id, 'build') ?? {}) as Record<string, unknown>).filter(([, v]) => typeof v === 'string' && v)) as any;
 
 type WizardChecks = { rows: BuildRow[]; cash: number | null; life: number; contacts: number; gearCost: number; extraSpell: number; allowance: number; spells: ReturnType<typeof spellPointCheck> | null };
+
+/** v0.99.7 (review L2): how long the designated client waits before following another client's change. */
+export const CASH_FOLLOW_MS = 300;
+
+/**
+ * Pure-ish (review L2): whether this client follows other clients' changes to a character in creation with the cash: the
+ * actor's active owning player (the first by id when there are several), or the lead GM when no owning player is on.
+ */
+export function cashSyncerHere(actor: any): boolean {
+  const me: any = (game as any).user;
+  if (!actor || !me) return false;
+  const players = [...(((game as any).users ?? []) as any[])]
+    .filter((u: any) => u?.active && !u.isGM && actor.testUserPermission?.(u, 'OWNER'))
+    .map((u: any) => String(u.id)).sort();
+  if (players.length) return players[0] === String(me.id);
+  return Boolean(me.isGM) && isLeadGm();
+}
 
 /**
  * The build check as the wizard sees it (its lifestyle months), plus the spell points row. v0.92.3 review fix: against
@@ -144,6 +161,10 @@ export class SR2CreationWizard extends HandlebarsApplicationMixin(ApplicationV2)
         const w = a ? SR2CreationWizard.#open.get(a.uuid) : null;
         if (!w) return;
         if (madeHere(options, String(userId ?? ''))) void w.syncCash();
+        // Review L2: a change from another client (a GM dropping gear while only the player has the wizard open) is
+        // followed by one client: the actor's active owning player, else the lead GM. A moment later, so the changer's
+        // own sync (when its wizard is open) lands first and this one finds nothing to do.
+        else if (cashSyncerHere(a)) setTimeout(() => { void w.syncCash(); }, CASH_FOLLOW_MS);
         w.soon();
       };
       Hooks.on('updateActor', (a: any, _c: any, o: any, userId: string) => again(a, o, userId));

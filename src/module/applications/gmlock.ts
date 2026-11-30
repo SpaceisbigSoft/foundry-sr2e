@@ -30,9 +30,10 @@ export function gmLockBusy(): boolean { return held > 0 || queued > 0; }
 export const GM_LOCK_WARN_MS = 15_000;
 
 /**
- * v0.99.7 (audit SEC-A-6): how long one locked task may hold the lock. A task still running after this is logged and
- * the queue moves on to later tasks (the late task keeps running and its caller still gets its result), so one task
- * that never settles (an unanswered dialog, a lookup that never returns) can't stop all GM authority for the session.
+ * v0.99.7 (audit SEC-A-6; review M1): how long one locked task may hold the lock before the GM is told. The lock is
+ * never handed over while a task holds it (a re-run of a player's card sets the module-wide acting author; a task
+ * started beside it would be judged as that player, or end the re-run's acting state). Instead the console and the GM
+ * are told which task it is, again every GM_LOCK_TASK_MS while it still holds the lock.
  */
 export const GM_LOCK_TASK_MS = 60_000;
 
@@ -47,8 +48,11 @@ export function setGmLockTimesForTests(t: { warnMs?: number; taskMs?: number } =
 /** Clear the stuck warning once nothing is running or waiting, so a later stall is reported again (audit PRAC-12). */
 function drained(): void { if (held <= 0 && queued <= 0) warned = false; }
 
-/** Run `fn` after every locked task queued before it has finished; its result or error is passed back. */
-export function withGmLock<T>(fn: () => Promise<T> | T): Promise<T> {
+/**
+ * Run `fn` after every locked task queued before it has finished; its result or error is passed back. `label` names the
+ * task in the long-hold warning (else the function's name).
+ */
+export function withGmLock<T>(fn: () => Promise<T> | T, label?: string): Promise<T> {
   queued++;
   const timer = setTimeout(() => {
     if (warned) return;
@@ -57,23 +61,22 @@ export function withGmLock<T>(fn: () => Promise<T> | T): Promise<T> {
     (globalThis as any).ui?.notifications?.warn?.(tx('SR2E.Notify.Gmlock.sr2eAGmActionIsWaiting'));
   }, warnMs);
   (timer as any)?.unref?.();
-  let release: () => void = () => undefined;
-  const turn = new Promise<void>((res) => { release = res; });
   const run = async (): Promise<T> => {
     clearTimeout(timer);
     queued--;
     held++;
-    let released = false;
-    const free = (): void => { if (released) return; released = true; held--; release(); drained(); };
-    const limit = setTimeout(() => {
-      if (released) return;
-      console.warn(`sr2e | a GM action has held the lock over ${Math.round(taskMs / 1000)} s; later GM actions go ahead`, fn);
-      free();
+    const name = String(label || (fn as any)?.name || 'unnamed');
+    const started = Date.now();
+    const long = setInterval(() => {
+      const seconds = Math.round((Date.now() - started) / 1000);
+      console.warn(`sr2e | the GM action "${name}" has held the GM lock for ${seconds} s; later GM actions wait for it`);
+      const u: any = (globalThis as any).game?.user;
+      if (u?.isGM) (globalThis as any).ui?.notifications?.warn?.(tx('SR2E.Notify.Gmlock.heldLong', { name, seconds }));
     }, taskMs);
-    (limit as any)?.unref?.();
-    try { return await fn(); } finally { clearTimeout(limit); free(); }
+    (long as any)?.unref?.();
+    try { return await fn(); } finally { clearInterval(long); held--; drained(); }
   };
   const next = tail.then(run, run);
-  tail = turn;
+  tail = next.catch(() => undefined);
   return next;
 }

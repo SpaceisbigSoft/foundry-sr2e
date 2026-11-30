@@ -22,7 +22,7 @@ import { undoFieldsToKeep } from '../rules/trust.ts';
 import { escHtml } from '../rules/html.ts';
 import {
   RULES, beforeValues, afterValues, inverseUpdate, changedSince, logChange, newestStep, describeEntry, fieldLabel,
-  cardTitle, sanitizeLog, stepChecks, pickUndo, purgeHistory, changePaths, forgetMatch, undoDocsV73, undoSkipsChange, type UndoStep, type UndoEntry, type FieldChange,
+  cardTitle, sanitizeLog, stepChecks, pickUndo, purgeHistory, changePaths, forgetMatch, pathsOverlap, stepLabel, undoDocsV73, undoSkipsChange, type UndoStep, type UndoEntry, type FieldChange,
 } from '../rules/index.ts';
 import { t as tx } from '../helpers/i18n.ts';
 
@@ -164,6 +164,36 @@ export class SR2Undo {
   static steps(): UndoStep[] { SR2Undo.load(); return [...SR2Undo.log].sort((a, b) => b.last - a.last); }
 
   /** Foundry's own canvas undo put this back: drop the log's matching entry (no double undo). */
+  /**
+   * v0.99.7 (review L3): a player's own Foundry undo (Ctrl+Z on the canvas). Their options can't be trusted, so only
+   * that user's own newest matching step is forgotten, and only what the change really put back: an update's fields
+   * whose values are now the step's "before" values, or the create/delete it reverses. Returns whether it forgot any.
+   */
+  static forgetOwn(op: 'update' | 'create' | 'delete', doc: any, paths: string[], userId: string): boolean {
+    SR2Undo.load();
+    const uuid = String(doc?.uuid ?? '');
+    const source = sourceOf(doc);
+    for (const step of SR2Undo.log.filter((st) => st.userId === userId).sort((a, b) => b.last - a.last)) {
+      for (let i = step.entries.length - 1; i >= 0; i--) {
+        const e = step.entries[i]!;
+        if (e.op !== op || e.uuid !== uuid) continue;
+        if (op === 'update') {
+          const back = new Set(afterValues(source, (e.fields ?? []).filter((f) => paths.some((p) => pathsOverlap(p, f.path))))
+            .filter((f) => Boolean(f.hadAfter) === Boolean(f.had) && JSON.stringify(f.after ?? null) === JSON.stringify(f.before ?? null))
+            .map((f) => f.path));
+          if (!back.size) continue;
+          const keep = (e.fields ?? []).filter((f) => !back.has(f.path));
+          if (keep.length) e.fields = keep; else step.entries.splice(i, 1);
+        } else step.entries.splice(i, 1);
+        if (!step.entries.length) SR2Undo.log.splice(SR2Undo.log.indexOf(step), 1);
+        else step.label = stepLabel(step);
+        SR2Undo.#changed();
+        return true;
+      }
+    }
+    return false;
+  }
+
   static forget(op: 'update' | 'create' | 'delete', uuid: string, paths: string[] = []): boolean {
     SR2Undo.load();
     const dropped = forgetMatch(SR2Undo.log, op, uuid, paths);
@@ -368,15 +398,25 @@ export function changeByGm(userId: string | undefined): boolean {
   return Boolean((game as any).users?.get?.(userId)?.isGM);
 }
 
-/** GM clients log; an undo's own changes (flagged) and what this client sets off just after one aren't logged. Other users' changes always are. */
-export const gmLogs = (options: any, doc: any, userId: string): boolean => Boolean(game.user?.isGM) && !doc?.pack
+/**
+ * GM clients log; an undo's own changes (flagged) and what this client sets off just after one aren't logged. Other
+ * users' changes always are, except a player's own Foundry undo that put back one of their own steps (`ownUndone`,
+ * review L3: the step is forgotten instead, see coreUndo).
+ */
+export const gmLogs = (options: any, doc: any, userId: string, ownUndone = false): boolean => Boolean(game.user?.isGM) && !doc?.pack
   && !(changeByGm(userId) && (options?.sr2eUndoing || options?.isUndo))
+  && !ownUndone
   && !(userId === game.user?.id && SR2Undo.undoing);
 
-/** Foundry's own (canvas) undo: not a new step, and the log forgets what it put back (a GM's undo only). */
-function coreUndo(options: any, doc: any, op: 'update' | 'create' | 'delete', paths: string[] = [], userId?: string): void {
-  if (!options?.isUndo || !game.user?.isGM || doc?.pack || !changeByGm(userId)) return;
-  SR2Undo.forget(op, String(doc.uuid), paths);
+/**
+ * Foundry's own (canvas) undo: not a new step, and the log forgets what it put back. A GM's undo forgets the matching
+ * change; a player's (review L3) only their own step, and only what was really put back. Returns whether a player's
+ * own step was forgotten (then the change isn't logged as a new step).
+ */
+function coreUndo(options: any, doc: any, op: 'update' | 'create' | 'delete', paths: string[] = [], userId?: string): boolean {
+  if (!options?.isUndo || !game.user?.isGM || doc?.pack || !userId) return false;
+  if (changeByGm(userId)) { SR2Undo.forget(op, String(doc.uuid), paths); return false; }
+  return SR2Undo.forgetOwn(op, doc, paths, userId);
 }
 
 export function registerUndoHooks(): void {
@@ -385,8 +425,8 @@ export function registerUndoHooks(): void {
   for (const name of [...LOGGED_DOCS, 'Region'] as string[]) {
     Hooks.on(`preUpdate${name}`, (doc: any, changes: any, options: any) => { if (follows(name)) stash(doc, changes, options, String(doc.uuid), sourceOf(doc)); });
     Hooks.on(`update${name}`, (doc: any, changed: any, options: any, userId: string) => {
-      coreUndo(options, doc, 'update', changePaths(changed), userId);
-      if (!follows(name) || !gmLogs(options, doc, userId)) return;
+      const ownUndone = coreUndo(options, doc, 'update', changePaths(changed), userId);
+      if (!follows(name) || !gmLogs(options, doc, userId, ownUndone)) return;
       if (name === 'Setting' && !loggedSetting(String(doc.key ?? ''))) return;
       if (name === 'Token' && RULES.GM_TOOLS.undo.skipTokenMoves && onlyMoves(changed)) return;
       // v0.81.0 (A-5, SEC1-9): the "before" values come from the changing client's options (a player's, for their
@@ -402,16 +442,16 @@ export function registerUndoHooks(): void {
         ...(name === 'Setting' ? { settingKey: String(doc.key) } : {}) }, userId);
     });
     Hooks.on(`create${name}`, (doc: any, options: any, userId: string) => {
-      coreUndo(options, doc, 'delete', [], userId);
-      if (!follows(name) || !gmLogs(options, doc, userId)) return;
+      const ownUndone = coreUndo(options, doc, 'delete', [], userId);
+      if (!follows(name) || !gmLogs(options, doc, userId, ownUndone)) return;
       if (name === 'Setting' && !loggedSetting(String(doc.key ?? ''))) return;
       SR2Undo.record({ op: 'create', docName: name, uuid: String(doc.uuid), name: nameOf(doc),
         ...(name === 'ChatMessage' && isPlainChat(doc) ? { plainChat: true } : {}),
         ...(name === 'Setting' ? { settingKey: String(doc.key) } : {}) }, userId);
     });
     Hooks.on(`delete${name}`, (doc: any, options: any, userId: string) => {
-      coreUndo(options, doc, 'create', [], userId);
-      if (!follows(name) || !gmLogs(options, doc, userId) || undoSkipsChange(name, 'delete', options)) return;
+      const ownUndone = coreUndo(options, doc, 'create', [], userId);
+      if (!follows(name) || !gmLogs(options, doc, userId, ownUndone) || undoSkipsChange(name, 'delete', options)) return;
       if (name === 'Setting' && !loggedSetting(String(doc.key ?? ''))) return;
       let data: unknown = null;
       try { data = doc.toObject(); if (JSON.stringify(data).length > MAX_DELETED_DATA) data = null; } catch { data = null; }

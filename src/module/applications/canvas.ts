@@ -504,7 +504,7 @@ export function areaRegionData(point: { x: number; y: number }, radiusMetres: nu
  * A blast or area on the map: drawn at once where it happened, and taken off again at the next Combat Turn
  * (or after `seconds` out of combat). Nothing happens if the user may not create regions.
  */
-export async function drawArea(point: { x: number; y: number }, radiusMetres: number, name: string, seconds = 20, sceneId?: string, more: { turns?: number; smoke?: '' | 'smoke' | 'thermal' } = {}): Promise<any | null> {
+export async function drawArea(point: { x: number; y: number }, radiusMetres: number, name: string, seconds = 20, sceneId?: string, more: { turns?: number; smoke?: '' | 'smoke' | 'thermal'; cardId?: string } = {}): Promise<any | null> {
   try {
     const scene: any = sceneId ? (game as any).scenes?.get?.(sceneId) : canvas?.scene;
     // v0.81.1 round 2 (A6, V-SEC 3): a GM re-running a player's card draws as that player would: through the relay.
@@ -518,8 +518,10 @@ export async function drawArea(point: { x: number; y: number }, radiusMetres: nu
       // v0.99.7 (audit SEC-A-3): the request names the asker's own blast card, which the GM checks.
       // A smoke cloud may come from the asker's gas device instead (a site of theirs in lockdown).
       const gas = more.smoke ? recentGasDevice(user, point, String(scene.id ?? '')) : null;
-      const source = gas ? '' : recentBlastCard(user?.id);
-      void requestGm('drawArea', { sceneId: scene.id, x: point.x, y: point.y, radius: radiusMetres, name: String(name).slice(0, 60), ...(more.turns ? { turns: more.turns } : {}), ...(more.smoke ? { smoke: more.smoke } : {}), ...(source ? { source } : {}), ...(gas ? { gas } : {}) });
+      // Review L4: the card being detonated (named by the caller, or by withAreaCard around it), else the newest one.
+      const source = gas ? '' : (typeof more.cardId === 'string' && more.cardId) || areaCard || recentBlastCard(user?.id);
+      void requestGm('drawArea', { sceneId: scene.id, x: point.x, y: point.y, radius: radiusMetres, name: String(name).slice(0, 60), ...(more.turns ? { turns: more.turns } : {}), ...(more.smoke ? { smoke: more.smoke } : {}), ...(source ? { source } : {}), ...(gas ? { gas } : {}) })
+        .then((r) => areaRefused(r)).catch((err) => console.warn('sr2e | draw area', err));
       return null;
     }
     return await drawAreaNow(scene, point, radiusMetres, name, seconds, more);
@@ -536,6 +538,25 @@ export const AREA_SOURCE_MAX_AGE_MS = 10 * 60_000;
 export const AREA_PER_SOURCE = 2;
 export const AREA_PER_USER_PER_MIN = 6;
 const AREA_HARD_RADIUS = 100;
+
+let areaCard: string | null = null;
+
+/**
+ * v0.99.7 (review L4): run `fn` (a blast going off from a card) with that card named as the source of any area it draws,
+ * so the GM checks the card really detonated, not the asker's newest. One detonation at a time on a player's client.
+ */
+export async function withAreaCard<T>(cardId: unknown, fn: () => Promise<T>): Promise<T> {
+  const was = areaCard;
+  areaCard = typeof cardId === 'string' && cardId ? cardId : was;
+  try { return await fn(); } finally { areaCard = was; }
+}
+
+/** Review L4: the GM's refusal of an area is shown to the asker (a timeout says nothing: the GM may still draw it). */
+export function areaRefused(r: { ok: boolean; note?: string; timedOut?: boolean } | null | undefined): boolean {
+  if (!r || r.ok || r.timedOut || !r.note) return false;
+  (globalThis as any).ui?.notifications?.warn?.(String(r.note));
+  return true;
+}
 
 /** The newest blast card by `userId` in the chat log (recent ones only), or ''. */
 export function recentBlastCard(userId: unknown, nowMs = Date.now()): string {

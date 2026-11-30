@@ -122,6 +122,42 @@ describe('v0.99.7 audit SEC-A-3: a gas device\'s cloud (the second proof)', () =
   });
 });
 
+describe('v0.99.7 review L4: the detonated card is named, and a refusal is shown', () => {
+  test('withAreaCard names the card in the request; the GM\'s refusal reaches the player; a timeout says nothing', async () => {
+    const C = await import('../applications/canvas.ts');
+    const S = await import('../applications/socket.ts');
+    msgs.clear();
+    card('older', 'p1', 5000, { blast: frag });
+    card('newer', 'p1', 1000, { blast: frag });
+    const sent: any[] = [];
+    const warns: string[] = [];
+    const saved = { user: g.game.user, users: g.game.users, ui: g.ui, scenes: g.game.scenes };
+    let n = 0;
+    g.foundry.utils.randomID = () => `rqL4-${++n}`;
+    g.game.socket = { emit: (_s: string, m: any) => { sent.push(m); } };
+    g.game.user = { id: 'p1', isGM: false, hasPermission: () => false };
+    g.game.users = Object.assign([], { activeGM: { id: 'gm', isSelf: false, active: true } });
+    g.game.scenes = { get: (id: string) => (id === 'sc1' ? { id: 'sc1' } : null) };
+    g.ui = { notifications: { warn: (m: string) => { warns.push(m); }, info() {}, error() {} } };
+    try {
+      await C.withAreaCard('older', () => C.drawArea({ x: 1, y: 2 }, 5, 'Grenade', 20, 'sc1'));
+      assert.equal(sent[0]?.data?.source, 'older', 'the card that went off, not the newest');
+      await C.drawArea({ x: 1, y: 2 }, 5, 'Grenade', 20, 'sc1', { cardId: 'older' });
+      assert.equal(sent[1]?.data?.source, 'older');
+      await C.drawArea({ x: 1, y: 2 }, 5, 'Grenade', 20, 'sc1');
+      assert.equal(sent[2]?.data?.source, 'newer', 'no card named: the newest');
+      await S.handleSocket({ type: 'reply', id: sent[0].id, to: 'p1', ok: false, note: 'Too many areas asked for just now.' } as any, 'gm');
+      await new Promise((r) => setTimeout(r, 5));
+      assert.deepEqual(warns, ['Too many areas asked for just now.']);
+      for (const m of sent.slice(1)) await S.handleSocket({ type: 'reply', id: m.id, to: 'p1', ok: true } as any, 'gm');
+      await new Promise((r) => setTimeout(r, 5));
+      assert.equal(warns.length, 1, 'an accepted area shows nothing');
+      assert.equal(C.areaRefused({ ok: false, note: 'x', timedOut: true }), false);
+      assert.equal(C.areaRefused({ ok: true }), false);
+    } finally { Object.assign(g.game, { user: saved.user, users: saved.users, scenes: saved.scenes }); g.ui = saved.ui; delete g.game.socket; }
+  });
+});
+
 describe('v0.99.7 audit PRAC-9: GM sweeps', () => {
   test('a sweep runs in the GM lock, never two at once; one asked for meanwhile runs once after; errors are logged', async () => {
     const C = await import('../applications/canvas.ts');

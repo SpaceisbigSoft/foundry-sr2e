@@ -2742,7 +2742,8 @@
         "childRefused": "{actor} can't hold what goes with {itemName}: {names}. Take those off or out first; nothing was moved."
       },
       "Gmlock": {
-        "sr2eAGmActionIsWaiting": "SR2e: a GM action is waiting for an earlier one to finish. If nothing happens, reload this window."
+        "sr2eAGmActionIsWaiting": "SR2e: a GM action is waiting for an earlier one to finish. If nothing happens, reload this window.",
+        "heldLong": "SR2e: the GM action \"{name}\" has been running for {seconds} s; other GM actions wait for it. If it never finishes (an open dialog?), close the dialog or reload this window."
       },
       "Hotkeys": {
         "noAttackWaitingForOneOf": "No attack waiting for one of your characters to defend.",
@@ -14939,7 +14940,8 @@
       },
       "ImportFile": {
         "tooLarge": "These files are too large to read in the browser. Split them into smaller files (fewer rows, or fewer and shorter cells), or leave out the largest, and try again. Nothing was changed.",
-        "cutShort": "The files are larger than one import may read, so some were read only in part or not at all (the window lists which). Split them into smaller files to read the rest."
+        "cutShort": "The files are larger than one import may read, so some were read only in part or not at all (the window lists which). Split them into smaller files to read the rest.",
+        "couldNotRead": "The files could not be read; see the console (F12) for the error. Nothing was changed."
       },
       "Catalogue": {
         "pasteRowsToSeeWhatThey": "Paste rows to see what they make.",

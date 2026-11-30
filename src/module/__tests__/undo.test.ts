@@ -393,5 +393,34 @@ describe('v0.51.0 undo log', () => {
     try { await wall.update({ ds: 0 }, { isUndo: true }); } finally { g.__userId = was; }
     assert.equal(SR2Undo.steps().length, 0);
   });
+
+  test("v0.99.7 (review L3): a player's own canvas undo forgets their own step, only for what it really put back", async () => {
+    const scene = new Doc('Scene', 's1', { name: 'S' });
+    const wall = new Doc('Wall', 'w3', { ds: 0 }, scene);
+    const was = g.__userId;
+    try {
+      g.__userId = 'p1';
+      await wall.update({ ds: 1 });
+      assert.equal(SR2Undo.steps().length, 1);
+      SR2Undo.endQuiet();
+      // A forged isUndo that puts nothing back is logged as a change like any other.
+      await wall.update({ ds: 2 }, { isUndo: true });
+      assert.equal(SR2Undo.steps().flatMap((st: any) => st.entries).length, 2, 'the first step kept, the forged undo logged');
+      SR2Undo.clear();
+      await wall.update({ ds: 3 });
+      SR2Undo.endQuiet();
+      // Another player's undo doesn't touch p1's step.
+      g.__userId = 'p2';
+      await wall.update({ ds: 2 }, { isUndo: true });
+      assert.ok(SR2Undo.steps().some((st: any) => st.userId === 'p1'));
+      SR2Undo.clear();
+      g.__userId = 'p1';
+      await wall.update({ ds: 5 });
+      SR2Undo.endQuiet();
+      // p1's Ctrl+Z puts the wall back: their step is forgotten, nothing new logged (the GM's Undo won't redo it).
+      await wall.update({ ds: 2 }, { isUndo: true });
+      assert.equal(SR2Undo.steps().length, 0);
+    } finally { g.__userId = was; SR2Undo.clear(); }
+  });
 });
 

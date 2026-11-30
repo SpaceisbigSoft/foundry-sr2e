@@ -676,13 +676,15 @@ async function resetStaleDiceMethod(): Promise<void> {
 
 /**
  * Register the batches (they appear once Quench is ready). v0.99.7 (audit): the system loads this file with a dynamic
- * import during init, so it may arrive after `ready` (and after Quench's `quenchReady`): then it registers at once.
+ * import during init, so it may arrive after Quench's `quenchReady` (fired in `setup`, possibly before `ready`). Quench
+ * makes `globalThis.quench` when its module loads and takes batches at any time, so whenever it is there the batches
+ * are registered at once (review L1); only before that does this wait for `quenchReady`.
  */
 export function registerQuenchBatches(deps: QuenchDeps): void {
   ({ SYSTEM, pendingMigrations } = deps);
   if (game.ready) { void resetStaleDiceMethod(); } else Hooks.once('ready', () => { void resetStaleDiceMethod(); });
-  const late = game.ready ? (globalThis as any).quench : undefined;
-  if (late) addBatches(late);
+  const q = (globalThis as any).quench;
+  if (q) addBatches(q);
   else Hooks.once('quenchReady', (quench: any) => addBatches(quench));
 }
 

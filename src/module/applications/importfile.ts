@@ -218,19 +218,29 @@ function summaryHtml(s: Session): string {
 }
 
 /**
- * v0.99.7 (audit): a reading that runs out of memory (files too large for the browser, past the import's own limits)
- * says so in the window instead of breaking it.
+ * v0.99.7 (review L5): whether a failure is the browser running out of room (files too large for it), not a bug: a
+ * RangeError (an array or string past its limit) or an out-of-memory error. Exported for the tests.
  */
-function tooLargeNotice(e: unknown): void {
-  console.error('sr2e | import a file: the files could not be read', e);
-  ui.notifications.error(tx('SR2E.App.ImportFile.tooLarge'), { permanent: true });
+export function failedForSize(e: unknown): boolean {
+  if (e instanceof RangeError) return true;
+  const m = String((e as any)?.name ?? '') + ' ' + String((e as any)?.message ?? e ?? '');
+  return /out of memory|allocation failed|invalid (string|array) length|array buffer allocation/i.test(m);
 }
 
-/** The summary, or a short "too large" note when reading the tables failed. */
+/**
+ * v0.99.7 (audit; review L5): a reading that fails says so in the window instead of breaking it: "too large" only when
+ * it ran out of room (or an import limit was met), otherwise "could not be read" with the error in the console.
+ */
+function readFailNotice(e: unknown, tooLarge = false): void {
+  console.error('sr2e | import a file: the files could not be read', e);
+  ui.notifications.error(tx(tooLarge || failedForSize(e) ? 'SR2E.App.ImportFile.tooLarge' : 'SR2E.App.ImportFile.couldNotRead'), { permanent: true });
+}
+
+/** The summary, or a short note when reading the tables failed ("too large" only when that is why). */
 function safeSummary(s: Session): string {
   try { return summaryHtml(s); } catch (e) {
     console.error('sr2e | import a file: the summary could not be built', e);
-    return `<p class="sr2e-warn">${esc(tx('SR2E.App.ImportFile.tooLarge'))}</p>`;
+    return `<p class="sr2e-warn">${esc(tx(s.routed.tooLarge || failedForSize(e) ? 'SR2E.App.ImportFile.tooLarge' : 'SR2E.App.ImportFile.couldNotRead'))}</p>`;
   }
 }
 
@@ -305,6 +315,7 @@ export async function importFileDialog(): Promise<void> {
   if (!choices.files.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.noFiles'));
   let routed: RoutedFiles;
   let s: Session;
+  let cutShort = false;
   try {
     const chosen = await readChosen(choices.files);
     if (chosen.tooMuch) ui.notifications.warn(tx('SR2E.ImportFile997.tooMuch'));
@@ -312,7 +323,7 @@ export async function importFileDialog(): Promise<void> {
     routed = await routeFiles(chosen.inputs);
     if (routed.errors.length) console.warn('sr2e | import a file, problems reading the files:', routed.errors);
     // v0.99.7 (audit): a limit of the import stopped a read: say so plainly (the list of problems says which file).
-    if (routed.tooLarge) ui.notifications.warn(tx('SR2E.App.ImportFile.cutShort'), { permanent: true });
+    if (routed.tooLarge) { cutShort = true; ui.notifications.warn(tx('SR2E.App.ImportFile.cutShort'), { permanent: true }); }
 
     const notesOut = readNotesInOrder(routed, {
       existing: worldTemplates(), makeId: randomId, description: choices.desc,
@@ -325,7 +336,7 @@ export async function importFileDialog(): Promise<void> {
       planned: routed.tables.map((table) => ({ table, plan: planTable(table, { remembered: Object.hasOwn(mem, mappingKey(table.headers)) ? mem[mappingKey(table.headers)]! : null }) })),
       fixed: { parts: notesOut.parts, skipped: notesOut.skipped, warnings: notesOut.warnings, unknown: notesOut.unknown, notes: notesOut.notes },
     };
-  } catch (e) { return void tooLargeNotice(e); }
+  } catch (e) { return void readFailNotice(e, cutShort); }
   if (!routed.tables.length && !routed.notes.length && !routed.catalogues.length) {
     console.warn('sr2e | import a file: nothing to read.', { errors: routed.errors, skipped: routed.ignored, sheetsWithNoRows: routed.emptyTables });
     for (const e of routed.errors.slice(0, 3)) ui.notifications.warn(esc(e));
@@ -354,7 +365,7 @@ export async function importFileDialog(): Promise<void> {
   const go = (choice as any).go as string;
   if (s.planned.length && (choice as any).remember) await remember(s.planned);
   let all: ReturnType<typeof readAll>;
-  try { all = readAll(s); } catch (e) { return void tooLargeNotice(e); }
+  try { all = readAll(s); } catch (e) { return void readFailNotice(e, Boolean(s.routed.tooLarge)); }
   if (all.skipped.length) console.warn('sr2e | import a file, rows and notes left out:', all.skipped);
   if (all.warnings.length) console.warn('sr2e | import a file, values not read and other notes:', all.warnings);
   if (!all.parsed.templates.length && !all.parsed.actors.length && !all.parsed.kits.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.nothingYet'));
