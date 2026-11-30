@@ -2,7 +2,8 @@
 // web pages, Excel's "Save as Web page", nested and empty tables, and garbage. Fixtures are invented by hand.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { htmlTables, decodeEntities, MAX_HTML_TAGS } from '../htmltable.ts';
+import { htmlTables, decodeEntities, MAX_HTML_TAGS, MAX_HTML_TABLES } from '../htmltable.ts';
+import { MAX_TABLE_ROWS, MAX_TABLE_COLUMNS } from '../importtable.ts';
 
 const cells = (t: { rows: { cells: string[] }[] }) => t.rows.map((r) => r.cells);
 const nums = (t: { rows: { row: number }[] }) => t.rows.map((r) => r.row);
@@ -176,6 +177,116 @@ describe('v0.99.7 htmlTables: nested, empty, garbage', () => {
     const t0 = Date.now();
     htmlTables('<td ' + 'a='.repeat(200_000) + '&'.repeat(200_000) + '&#' + '9'.repeat(200_000), 'p.html');
     assert.ok(Date.now() - t0 < 5_000);
+  });
+});
+
+describe('v0.99.7 htmlTables: size limits (review H1)', () => {
+  test('a wide first row over 200 000 one-cell rows stays fast and small', () => {
+    const N = 200_000;
+    const page = '<table><tr>' + '<td colspan=50>x</td>'.repeat(20) + '<tr><td>a'.repeat(N);
+    globalThis.gc?.();
+    const heap0 = process.memoryUsage().heapUsed;
+    const t0 = Date.now();
+    const r = htmlTables(page, 'wide.html');
+    const ms = Date.now() - t0;
+    const grown = process.memoryUsage().heapUsed - heap0;
+    assert.ok(ms < 3_000, `${ms} ms`);
+    assert.ok(grown < 300 * 1024 * 1024, `${Math.round(grown / 1048576)} MB`);
+    assert.equal(r.tables.length, 1);
+    const t = r.tables[0]!;
+    assert.ok(t.headers.length <= MAX_TABLE_COLUMNS);
+    assert.ok(t.rows.length <= MAX_TABLE_ROWS);
+    for (const e of r.errors) assert.ok(e.startsWith('wide.html'), e);
+    assert.equal(r.errors.filter((e) => /a table has more than \d+ rows/.test(e)).length, 1);
+    assert.equal(r.errors.filter((e) => /wider than/.test(e)).length, 1);
+  });
+  test('cells past the widest grid are dropped, reported once', () => {
+    const row = (v: string) => '<tr>' + `<td>${v}</td>`.repeat(300) + '</tr>';
+    const r = htmlTables('<table>' + row('h') + row('v') + row('w') + '</table>', 'w.html');
+    assert.equal(r.tables[0]!.headers.length, MAX_TABLE_COLUMNS);
+    assert.equal(r.errors.filter((e) => /^w\.html: a table is wider/.test(e)).length, 1);
+  });
+  test('a rowspan past the last row kept is clamped', () => {
+    const r = htmlTables('<table><tr><td rowspan=50>Name</td><td>Cost</td></tr><tr><td>1</td></tr></table>', 'rs.html');
+    assert.deepEqual(r.tables[0]!.headers, ['Name', 'Cost']);
+    assert.deepEqual(cells(r.tables[0]!), [['', '1']]);
+  });
+  test('200 000 tiny tables: only the first 200 read, reported once', () => {
+    const page = '<table><tr><td>Name<tr><td>x</table>'.repeat(200_000);
+    const t0 = Date.now();
+    const r = htmlTables(page, 'many.html');
+    assert.ok(Date.now() - t0 < 5_000);
+    assert.equal(r.tables.length, MAX_HTML_TABLES);
+    assert.equal(r.errors.filter((e) => /^many\.html: the page has more than \d+ tables/.test(e)).length, 1);
+  });
+});
+
+describe('v0.99.7 htmlTables: tokenizer edge cases (review L2)', () => {
+  const t2 = (a: string, b: string) => `<table><tr><td>Name</td></tr><tr><td>${a}</td></tr><tr><td>${b}</td></tr></table>`;
+  const only = (page: string) => htmlTables(page, 'k.html');
+  test('noscript, title, noframes and iframe content is skipped', () => {
+    for (const tag of ['noscript', 'title', 'noframes', 'iframe']) {
+      const r = only(`<${tag}><table><tr><td>Bad</td></tr><tr><td>no</td></tr></table></${tag}>` + t2('A', 'B'));
+      assert.equal(r.tables.length, 1, tag);
+      assert.deepEqual(r.tables[0]!.headers, ['Name'], tag);
+    }
+  });
+  test('<!--> and <!---> are complete empty comments', () => {
+    assert.deepEqual(cells(only('<!-->' + t2('A', 'B')).tables[0]!), [['A'], ['B']]);
+    assert.deepEqual(cells(only('<!--->' + t2('A', 'B')).tables[0]!), [['A'], ['B']]);
+  });
+  test('CDATA is skipped whole, tags in it unread', () => {
+    const r = only('<![CDATA[ <table><tr><td>Bad</td></tr><tr><td>no</td></tr></table> ]]>' + t2('A', 'B'));
+    assert.equal(r.tables.length, 1);
+    assert.deepEqual(r.tables[0]!.headers, ['Name']);
+  });
+  test('a template inside a template does not end the skip early', () => {
+    const r = only('<template><template>x</template><table><tr><td>Bad</td></tr><tr><td>no</td></tr></table></template>' + t2('A', 'B'));
+    assert.equal(r.tables.length, 1);
+    assert.deepEqual(r.tables[0]!.headers, ['Name']);
+  });
+  test('an unclosed caption ends at the first row part', () => {
+    for (const part of ['<tr><td>', '<td>', '<th>', '<thead><tr><td>', '<tbody><tr><td>', '<tfoot><tr><td>']) {
+      const r = only(`<table><caption>Guns ${part}Name</td><td>Cost</td></tr><tr><td>Colt</td><td>5</td></tr></table>`);
+      assert.equal(r.tables[0]?.sheet, 'Guns', part);
+      assert.deepEqual(r.tables[0]!.headers, ['Name', 'Cost'], part);
+    }
+  });
+});
+
+describe('v0.99.7 htmlTables: no false Google apparatus (review L4)', () => {
+  test('an ordinary first row "A, B" is the header, not column letters', () => {
+    const r = htmlTables('<table><tr><td>A</td><td>B</td></tr><tr><td>1</td><td>2</td></tr></table>', 'g.html');
+    assert.deepEqual(r.tables[0]!.headers, ['A', 'B']);
+    assert.deepEqual(cells(r.tables[0]!), [['1', '2']]);
+  });
+  test('a <th> rank column numbered 1, 2, 3 including the header row is kept', () => {
+    const t = '<table><tr><th>1</th><td>Grade</td><td>Name</td></tr><tr><th>2</th><td>A</td><td>Ann</td></tr><tr><th>3</th><td>B</td><td>Bo</td></tr></table>';
+    const r = htmlTables(t, 'g.html');
+    assert.deepEqual(r.tables[0]!.headers, ['1', 'Grade', 'Name']);
+    assert.deepEqual(cells(r.tables[0]!), [['2', 'A', 'Ann'], ['3', 'B', 'Bo']]);
+  });
+  test('a <th> rank column under a "Rank" heading is kept', () => {
+    const t = '<table><tr><th>Rank</th><th>Name</th></tr><tr><th>1</th><td>A</td></tr><tr><th>2</th><td>B</td></tr></table>';
+    assert.deepEqual(cells(htmlTables(t, 'g.html').tables[0]!), [['1', 'A'], ['2', 'B']]);
+  });
+  test('an unmarked letters row across the full width under an empty corner, and numbers under it, are dropped', () => {
+    const t = '<table><tr><td></td><td>A</td><td>B</td></tr><tr><th>1</th><td>Name</td><td>Cost</td></tr>'
+      + '<tr><th>2</th><td>Medkit</td><td>200</td></tr></table>';
+    const r = htmlTables(t, 'g.html');
+    assert.deepEqual(r.tables[0]!.headers, ['Name', 'Cost']);
+    assert.deepEqual(cells(r.tables[0]!), [['Medkit', '200']]);
+  });
+  test('letters not running the full width are kept', () => {
+    const t = '<table><tr><td></td><td>A</td></tr><tr><td>x</td><td>Name</td><td>Cost</td></tr><tr><td>y</td><td>Medkit</td><td>200</td></tr></table>';
+    // Kept: the header is then found on the grid's second row (with the letters row gone it would be the first).
+    assert.equal(htmlTables(t, 'g.html').tables[0]!.headRow, 2);
+  });
+  test('row numbers from the first body row under an empty corner are dropped', () => {
+    const t = '<table><tr><td></td><td>Name</td><td>Cost</td></tr><tr><th>1</th><td>Medkit</td><td>200</td></tr><tr><th>2</th><td>SIN</td><td>1000</td></tr></table>';
+    const r = htmlTables(t, 'g.html');
+    assert.deepEqual(r.tables[0]!.headers, ['Name', 'Cost']);
+    assert.deepEqual(cells(r.tables[0]!), [['Medkit', '200'], ['SIN', '1000']]);
   });
 });
 

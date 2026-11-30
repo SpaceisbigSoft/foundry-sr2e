@@ -5,7 +5,7 @@
  * Nested tables are not tables of their own: their text goes into the outer cell (cells joined by a space, rows by a
  * line break).
  */
-import { tableFromRows } from './importtable.ts';
+import { tableFromRows, MAX_TABLE_ROWS, MAX_TABLE_COLUMNS } from './importtable.ts';
 import type { ImportRead, ImportTable } from './importtable.ts';
 
 /** v0.99.7: the most characters of HTML read (the rest is cut with an error). */
@@ -14,8 +14,14 @@ export const MAX_HTML_CHARS = 16_000_000;
 export const MAX_HTML_TAGS = 4_000_000;
 /** v0.99.7: the largest colspan or rowspan honoured. */
 export const MAX_SPAN = 50;
-/** The widest grid built (tableFromRows cuts at its own, smaller column limit). */
-const MAX_GRID_COLUMNS = 1000;
+/** The widest grid laid out (tableFromRows cuts at its own limit; the few more let it say so). */
+const MAX_GRID_COLUMNS = MAX_TABLE_COLUMNS + 10;
+/** The most rows gathered for one table (tableFromRows cuts at its own limit; the few more let it say so). */
+const MAX_GATHER_ROWS = MAX_TABLE_ROWS + 100;
+/** v0.99.7: the most tables read from one page (the rest is cut with an error). */
+export const MAX_HTML_TABLES = 200;
+/** v0.99.7: the most cells gathered from one page (the rest is cut with an error). */
+export const MAX_HTML_CELLS = 4_000_000;
 /** The most characters gathered for one cell (tableFromRows caps cells at 20 000). */
 const MAX_GATHER = 40_000;
 
@@ -67,7 +73,7 @@ export function decodeEntities(s: string): string {
 
 interface Tag { name: string; close: boolean; attrs: Record<string, string> }
 
-const RAW_TEXT = new Set(['script', 'style', 'textarea', 'xmp', 'template']);
+const RAW_TEXT = new Set(['script', 'style', 'textarea', 'xmp', 'template', 'noscript', 'title', 'noframes', 'iframe']);
 const isNameStart = (c: number) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
 const isSpace = (c: number) => c === 32 || c === 9 || c === 10 || c === 13 || c === 12;
 
@@ -121,15 +127,35 @@ function findClose(s: string, i: number, name: string): number {
   return -1;
 }
 
+/** Find the "</template" that closes a template whose content starts at `i`, counting templates nested in it; -1 if none. */
+function findTemplateClose(s: string, i: number): number {
+  let depth = 1;
+  let k = s.indexOf('<', i);
+  while (k >= 0) {
+    const close = s.charCodeAt(k + 1) === 47;
+    const at = k + (close ? 2 : 1);
+    if (s.slice(at, at + 8).toLowerCase() === 'template') {
+      const c = s.charCodeAt(at + 8);
+      if (!(isNameStart(c) || (c >= 48 && c <= 57) || c === 45)) {
+        if (!close) depth++;
+        else if (--depth === 0) return k;
+      }
+    }
+    k = s.indexOf('<', k + 1);
+  }
+  return -1;
+}
+
 // ---------------------------------------------------------------------------------------------- tables
 
 interface Cell { parts: string[]; len: number; colspan: number; rowspan: number; th: boolean; cls: string; id: string }
 interface Row { cells: Cell[] }
-interface Pending { rows: Row[]; row: Row | null; cell: Cell | null; caption: string; name: string }
+interface Pending { rows: Row[]; row: Row | null; cell: Cell | null; caption: string; name: string; rowCols: number; rowsCut: boolean; colsCut: boolean }
 
 const BLOCK = new Set(['br', 'div', 'p', 'li', 'ul', 'ol', 'dl', 'dt', 'dd', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'blockquote', 'pre', 'hr', 'section', 'article', 'header', 'footer', 'center', 'address', 'figure', 'figcaption']);
 const HEADING = /^h[1-6]$/;
+const TABLE_PART = new Set(['tr', 'td', 'th', 'thead', 'tbody', 'tfoot']);
 
 /** Text parts → the cell's text: lines from the block breaks, whitespace collapsed in each, blank lines dropped. */
 function finishText(parts: readonly string[]): string {
@@ -150,9 +176,10 @@ function columnLetter(i: number): string {
 
 /**
  * Drop Google's apparatus (freezebar cells, the column-letter row, the row-number cells), lay the cells out on a
- * grid (colspan: value in the first column, rowspan: blank below) and give each grid row its number.
+ * grid (colspan: value in the first column, rowspan: blank below; at most MAX_GRID_COLUMNS wide, `onCut` told when
+ * cells fall past it) and give each grid row its number. Rows are not padded: tableFromRows reads ragged rows.
  */
-function layOut(raw: readonly Row[]): { grid: string[][]; nums: number[] } {
+function layOut(raw: readonly Row[], onCut: () => void): { grid: string[][]; nums: number[] } {
   type Done = { text: string; colspan: number; rowspan: number; th: boolean; id: string; cls: string };
   let rows: Done[][] = [];
   for (const r of raw) {
@@ -160,56 +187,76 @@ function layOut(raw: readonly Row[]): { grid: string[][]; nums: number[] } {
       .map((c) => ({ text: finishText(c.parts), colspan: c.colspan, rowspan: c.rowspan, th: c.th, id: c.id, cls: c.cls }));
     if (cells.length) rows.push(cells);
   }
-  // The column-letter row: A, B, C… in order, after an empty corner or (two letters or more) on its own.
+  const widthOf = (r: readonly Done[]) => r.reduce((w, c) => w + c.colspan, 0);
+  // The column-letter row. Google's (its corner <th> is a row-header / freezebar-origin, or the letters are <th>s with
+  // ids ending in C<n>), or an empty corner followed by A, B, C… running the table's full width.
   const first = rows[0];
-  if (first) {
+  let underCorner = false; // a letters row with an empty corner was dropped: the numbers below it start at row 1
+  if (first && rows.length > 1) {
     const corner = first[0]!.text === '' && first.length > 1;
     const letters = first.slice(corner ? 1 : 0);
+    const googleCorner = corner && first[0]!.th && /(^|\s)(row-header|freezebar-origin)/.test(first[0]!.cls);
+    const googleIds = letters.length > 0 && letters.every((c) => c.th && /C\d+$/.test(c.id));
     const lettered = letters.every((c, i) => c.colspan === 1 && c.text === columnLetter(i));
-    // (Or Google's own marks: the corner's row-header class and the letters' ids ending in C<n>.)
-    const marked = corner && /row-header|freezebar-origin/.test(first[0]!.cls) && letters.every((c) => c.th && /C\d+$/.test(c.id));
-    if (((corner || letters.length >= 2) && lettered) || marked) rows = rows.slice(1);
+    const width = Math.max(...rows.slice(1).map(widthOf));
+    if (googleCorner || googleIds || (corner && lettered && 1 + letters.length >= width)) { rows = rows.slice(1); underCorner = corner; }
   }
-  // The row-number cells: every row starts with a <th> holding a rising number. Google's own (its id ends in R<n>)
-  // may skip hidden rows (and its number falls back on that n + 1); anyone else's must run 1, 2, 3…
+  // The row-number cells: every row starts with a plain <th> holding a number. Google's own (its id ends in R<n>)
+  // may skip hidden rows (and its number falls back on that n + 1); anyone else's need an empty corner atop them
+  // (the letters row's, or the header row's first cell) and run 1, 2, 3… (under the header's corner, or 2, 3, 4…)
+  // from the first row below it.
   let nums: number[] = [];
-  if (rows.length) {
+  if (rows.length > 1) {
     const lead = rows.map((r) => r[0]!);
     const plain = (c: Done) => c.th && c.colspan === 1 && c.rowspan === 1;
     const google = lead.every((c) => plain(c) && /R\d+$/.test(c.id));
-    const values = lead.map((c) => {
-      if (plain(c) && /^\d{1,7}$/.test(c.text)) return Number(c.text);
-      const m = google ? /R(\d{1,7})$/.exec(c.id) : null;
-      return m ? Number(m[1]) + 1 : NaN;
-    });
-    const rising = values.every((v, i) => v >= 1 && (i === 0 || v > values[i - 1]!));
-    if (rising && (google || values.every((v, i) => v === i + 1))) {
-      nums = values;
-      rows = rows.map((r) => r.slice(1));
+    if (google) {
+      const values = lead.map((c) => {
+        if (/^\d{1,7}$/.test(c.text)) return Number(c.text);
+        const m = /R(\d{1,7})$/.exec(c.id);
+        return m ? Number(m[1]) + 1 : NaN;
+      });
+      if (values.every((v, i) => v >= 1 && (i === 0 || v > values[i - 1]!))) {
+        nums = values;
+        rows = rows.map((r) => r.slice(1));
+      }
+    } else if (underCorner || (lead[0]!.text === '' && rows[0]!.length > 1)) {
+      const body = underCorner ? lead : lead.slice(1);
+      const start = /^\d{1,7}$/.test(body[0]!.text) ? Number(body[0]!.text) : NaN;
+      if ((start === 1 || (!underCorner && start === 2)) && body.every((c, i) => plain(c) && c.text === String(start + i))) {
+        rows = rows.map((r) => r.slice(1));
+      }
     }
   }
   if (!nums.length) nums = rows.map((_, i) => i + 1);
-  // The grid.
-  const grid: string[][] = rows.map(() => []);
-  const taken: Set<number>[] = rows.map(() => new Set<number>());
+  // The grid: `down[c]` is how many rows below are still covered by a rowspan in column c.
+  const grid: string[][] = [];
+  let down: number[] = [];
+  let cut = false;
   rows.forEach((r, ri) => {
-    const out = grid[ri]!;
+    const out: string[] = [];
+    const next = down.map((d) => Math.max(d - 1, 0));
+    const left = rows.length - ri; // this row and those below it
     let col = 0;
     for (const c of r) {
-      while (taken[ri]!.has(col)) col++;
-      if (col >= MAX_GRID_COLUMNS) break;
-      for (let k = 0; k < c.colspan && col + k < MAX_GRID_COLUMNS; k++) {
+      while (col < MAX_GRID_COLUMNS && (down[col] ?? 0) > 0) out[col++] = '';
+      if (col >= MAX_GRID_COLUMNS) { cut = true; break; }
+      const span = Math.min(c.rowspan, left);
+      for (let k = 0; k < c.colspan; k++) {
+        if (col + k >= MAX_GRID_COLUMNS) { cut = true; break; }
         out[col + k] = k === 0 ? c.text : '';
-        for (let d = 1; d < c.rowspan && ri + d < rows.length; d++) taken[ri + d]!.add(col + k);
+        if (span > 1) next[col + k] = Math.max(next[col + k] ?? 0, span - 1);
       }
       col += c.colspan;
     }
+    // A rowspan's blank columns past this row's last cell.
+    for (let k = col; k < down.length && k < MAX_GRID_COLUMNS; k++) if ((down[k] ?? 0) > 0) out[k] = '';
+    for (let k = 0; k < out.length; k++) if (out[k] === undefined) out[k] = '';
+    for (let k = 0; k < next.length; k++) if (next[k] === undefined) next[k] = 0;
+    grid.push(out);
+    down = next;
   });
-  // Every row as wide as the widest (a rowspan's blank columns at a row's end count).
-  let width = 0;
-  rows.forEach((_, ri) => { width = Math.max(width, grid[ri]!.length, ...[...taken[ri]!].map((c) => c + 1)); });
-  width = Math.min(width, MAX_GRID_COLUMNS);
-  for (const out of grid) for (let k = 0; k < width; k++) if (out[k] === undefined) out[k] = '';
+  if (cut) onCut();
   return { grid, nums };
 }
 
@@ -229,13 +276,15 @@ export function htmlTables(html: string, source: string, opts: { sheet?: string 
       errors.push(`${source}: the page is longer than ${MAX_HTML_CHARS} characters; only the first ${MAX_HTML_CHARS} were read.`);
       s = s.slice(0, MAX_HTML_CHARS);
     }
-    const found: { pending: Pending; grid: string[][]; nums: number[] }[] = [];
+    const found: { caption: string; name: string; grid: string[][]; nums: number[] }[] = [];
     let heading = '';
     let headParts: string[] | null = null;
     let capParts: string[] | null = null;
     let cur: Pending | null = null;
     let nest = 0;
     let tags = 0;
+    let cellCount = 0;
+    let stop = false;
 
     const cellAdd = (t: string) => {
       const c = cur?.cell;
@@ -245,12 +294,30 @@ export function htmlTables(html: string, source: string, opts: { sheet?: string 
     };
     const closeCell = () => { if (cur) cur.cell = null; };
     const closeRow = () => { if (cur) { closeCell(); cur.row = null; } };
+    const colsCut = () => {
+      if (!cur || cur.colsCut) return;
+      cur.colsCut = true;
+      errors.push(`${source}: a table is wider than ${MAX_GRID_COLUMNS} columns; the cells past column ${MAX_GRID_COLUMNS} were not read.`);
+    };
     const endTable = () => {
       if (!cur) return;
       closeRow();
-      const { grid, nums } = layOut(cur.rows);
-      if (grid.length >= 2) found.push({ pending: cur, grid, nums });
+      const { grid, nums } = layOut(cur.rows, colsCut);
+      if (grid.length >= 2) found.push({ caption: cur.caption, name: cur.name, grid, nums });
       cur = null;
+    };
+    /** Start a row of the current table, unless it has all the rows it keeps. */
+    const openRow = (): boolean => {
+      if (!cur) return false;
+      cur.rowCols = 0;
+      if (cur.rows.length >= MAX_GATHER_ROWS) {
+        cur.row = null;
+        if (!cur.rowsCut) { cur.rowsCut = true; errors.push(`${source}: a table has more than ${MAX_GATHER_ROWS} rows; only the first ${MAX_GATHER_ROWS} were read.`); }
+        return false;
+      }
+      cur.row = { cells: [] };
+      cur.rows.push(cur.row);
+      return true;
     };
     const text = (raw: string) => {
       const t = decodeEntities(raw.replace(/[\t\n\r\f ]+/g, ' '));
@@ -263,7 +330,12 @@ export function htmlTables(html: string, source: string, opts: { sheet?: string 
       if (name === 'table') {
         if (!close) {
           if (cur) { nest++; cellAdd('\n'); return; }
-          cur = { rows: [], row: null, cell: null, caption: '', name: heading };
+          if (found.length >= MAX_HTML_TABLES) {
+            errors.push(`${source}: the page has more than ${MAX_HTML_TABLES} tables; only the first ${MAX_HTML_TABLES} were read.`);
+            stop = true;
+            return;
+          }
+          cur = { rows: [], row: null, cell: null, caption: '', name: heading, rowCols: 0, rowsCut: false, colsCut: false };
           capParts = null;
           return;
         }
@@ -281,18 +353,30 @@ export function htmlTables(html: string, source: string, opts: { sheet?: string 
           if (!close) { closeRow(); capParts = []; } else if (capParts) { cur.caption = finishText(capParts).replace(/\n/g, ' '); capParts = null; }
           return;
         }
-        if (capParts) { if (BLOCK.has(name)) capParts.push('\n'); return; }
+        if (capParts) {
+          // A caption never closed ends where the table's rows begin.
+          if (TABLE_PART.has(name)) { cur.caption = finishText(capParts).replace(/\n/g, ' '); capParts = null; }
+          else { if (BLOCK.has(name)) capParts.push('\n'); return; }
+        }
         if (name === 'tr' || name === 'thead' || name === 'tbody' || name === 'tfoot') {
           closeRow();
-          if (name === 'tr' && !close) { cur.row = { cells: [] }; cur.rows.push(cur.row); }
+          if (name === 'tr' && !close) openRow();
           return;
         }
         if (name === 'td' || name === 'th') {
           closeCell();
           if (close) return;
-          if (!cur.row) { cur.row = { cells: [] }; cur.rows.push(cur.row); }
-          cur.cell = { parts: [], len: 0, colspan: spanOf(tag.attrs.colspan), rowspan: spanOf(tag.attrs.rowspan), th: name === 'th', cls: tag.attrs.class ?? '', id: tag.attrs.id ?? '' };
-          cur.row.cells.push(cur.cell);
+          if (!cur.row && !openRow()) return;
+          const colspan = spanOf(tag.attrs.colspan);
+          if (cur.rowCols >= MAX_GRID_COLUMNS) { colsCut(); return; } // past the widest grid: never laid out
+          if (++cellCount > MAX_HTML_CELLS) {
+            errors.push(`${source}: the page has more than ${MAX_HTML_CELLS} table cells; only the first ${MAX_HTML_CELLS} were read.`);
+            stop = true;
+            return;
+          }
+          cur.rowCols += colspan;
+          cur.cell = { parts: [], len: 0, colspan, rowspan: spanOf(tag.attrs.rowspan), th: name === 'th', cls: tag.attrs.class ?? '', id: tag.attrs.id ?? '' };
+          cur.row!.cells.push(cur.cell);
           return;
         }
         if (BLOCK.has(name)) cellAdd('\n');
@@ -314,7 +398,10 @@ export function htmlTables(html: string, source: string, opts: { sheet?: string 
       if (lt > i) text(s.slice(i, lt));
       const c = s.charCodeAt(lt + 1);
       if (c === 33 || c === 63) { // <!-- comment -->, <!DOCTYPE>, <![if …]>, <?xml …?>
-        if (s.startsWith('<!--', lt)) { const e = s.indexOf('-->', lt + 4); i = e < 0 ? n : e + 3; }
+        if (s.startsWith('<!-->', lt)) i = lt + 5; // an empty comment
+        else if (s.startsWith('<!--->', lt)) i = lt + 6;
+        else if (s.startsWith('<!--', lt)) { const e = s.indexOf('-->', lt + 4); i = e < 0 ? n : e + 3; }
+        else if (s.startsWith('<![CDATA[', lt)) { const e = s.indexOf(']]>', lt + 9); i = e < 0 ? n : e + 3; }
         else { const e = s.indexOf('>', lt + 2); i = e < 0 ? n : e + 1; }
         continue;
       }
@@ -323,13 +410,20 @@ export function htmlTables(html: string, source: string, opts: { sheet?: string 
       if (++tags > MAX_HTML_TAGS) { errors.push(`${source}: the page has more than ${MAX_HTML_TAGS} tags; only the first ${MAX_HTML_TAGS} were read.`); break; }
       const { tag, end } = readTag(s, lt + (close ? 2 : 1), close);
       i = end;
-      if (!close && RAW_TEXT.has(tag.name)) { const e = findClose(s, i, tag.name); if (e < 0) { i = n; break; } const g = s.indexOf('>', e); i = g < 0 ? n : g + 1; continue; }
+      if (!close && RAW_TEXT.has(tag.name)) {
+        const e = tag.name === 'template' ? findTemplateClose(s, i) : findClose(s, i, tag.name);
+        if (e < 0) { i = n; break; }
+        const g = s.indexOf('>', e);
+        i = g < 0 ? n : g + 1;
+        continue;
+      }
       onTag(tag);
+      if (stop) break;
     }
     nest = 0;
     endTable(); // a table never closed
 
-    const named = found.map((f) => opts.sheet ?? (f.pending.caption || f.pending.name));
+    const named = found.map((f) => opts.sheet ?? (f.caption || f.name));
     const used = new Map<string, number>();
     found.forEach((f, k) => {
       let sheet = named[k]!;
@@ -338,7 +432,11 @@ export function htmlTables(html: string, source: string, opts: { sheet?: string 
       const t = tableFromRows(source, sheet, f.grid, errors, 0);
       if (!t) return;
       const num = (r: number) => f.nums[r] ?? r + 1;
-      for (const r of t.rows) r.row = num(r.row);
+      const width = t.headers.length;
+      for (const r of t.rows) {
+        r.row = num(r.row);
+        while (r.cells.length < width) r.cells.push(''); // the grid's rows are ragged; the table's are not
+      }
       t.headRow = num(t.headRow);
       tables.push(t);
     });
