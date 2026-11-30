@@ -287,7 +287,7 @@ export async function cookInstall(c: any, actor: any = null): Promise<{ days: nu
   const tnMod = Math.floor(Number(c.cook97.tnMod) || 0);
   const { rolled, lines, sink } = await rollTasks(tasks, dice, tnMod);
   c.cook97.rolled = rolled;
-  await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${escHtml(String(c.name ?? ''))}: ${escHtml(lines.join(' '))}</p>`, { whisper: gmIds(), rolls: sink });
+  await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${escHtml(String(c.name ?? ''))}: ${escHtml(lines.join(' '))}</p>`, { whisper: gmIds() }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card
   return { days: rolled.days, ok: rolled.ok, text: publicLine(rolled) };
 }
 
@@ -370,7 +370,7 @@ async function rollCookJob(actor: any, jobKey: string, pid: string, project: any
   const own = actor.cookDice97?.() ?? { dice: 0, tnMod: 0 };
   const { rolled, lines, sink } = await rollTasks(tasks, whole(own.dice), Math.floor(Number(own.tnMod) || 0));
   const extra = project ? ` ${rolled.ok ? tx('SR2E.MxLife97.Cook.gmAdded', { days: rolled.days }) : tx('SR2E.MxLife97.Cook.gmDropped')}` : rolled.ok ? '' : ` ${tx('SR2E.MxLife97.Cook.gmDoneAlready')}`;
-  await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${name(actor)} · ${escHtml(partName)}: ${escHtml(lines.join(' '))}${escHtml(extra)}</p>`, { whisper: gmIds(), rolls: sink, flags: { [SYSTEM_ID]: { cook97Job: jobKey } } });
+  await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${name(actor)} · ${escHtml(partName)}: ${escHtml(lines.join(' '))}${escHtml(extra)}</p>`, { whisper: gmIds(), flags: { [SYSTEM_ID]: { cook97Job: jobKey } } }); // SEC-A-1: no rolls (the dice are in the text)
   if (project && rolled.ok) {
     const hours = rolled.days * 24;
     await actor.retimeProject?.(pid, Number(project.hours ?? 0) + hours);

@@ -5523,7 +5523,7 @@ describe("v0.41.0 GM tools and dice", () => {
     assert.deepEqual(chat[0].whisper, ["gm1"]);
     assert.match(chat[0].content, /Group roll: Perception \(TN 4\)/);
     assert.match(chat[0].content, /<td>Guard 2[^<]*<em>[^<]*<\/em><\/td><td>4<\/td><td>10<\/td>/);
-    assert.equal(chat[0].rolls.length, 3);                              // two first waves and one Rule of Six re-roll
+    assert.equal(chat[0].rolls, undefined);                             // SEC-A-1 (audit 0.99.7): a GM-only card carries no rolls
     faces.push(1, 1, 1, 1);
     await SR2Actor.groupRoll([b], { attribute: "body", targetNumber: 4, public: true });
     assert.equal(chat.at(-1).whisper, undefined);
