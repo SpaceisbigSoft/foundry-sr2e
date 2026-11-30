@@ -325,7 +325,7 @@ export async function loadCatalogue(text: string, mode: 'replace' | 'skip' | 'co
   const m = mergeTemplates(worldTemplates(), p.templates, mode, randomId);
   await saveTemplates(m.list);
   res.templates = m.added + m.replaced;
-  const incoming = p.kits.map((k) => normalizeKit(k, () => randomId())).filter((k): k is StarterKit => Boolean(k));
+  const incoming = p.kits.map((k) => normalizeKit(k, () => randomId(), CATALOGUE_TYPES)).filter((k): k is StarterKit => Boolean(k));
   let mk = { added: 0, replaced: 0 };
   if (incoming.length) await changeKits((now) => { const r = mergeKits(now, incoming, mode === 'replace' ? 'replace' : 'skip', () => randomId()); mk = r; return r.list; });
   res.kits = mk.added + mk.replaced;

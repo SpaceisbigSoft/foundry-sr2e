@@ -60,7 +60,7 @@ export function ruleValue(rules: any, path: string): unknown {
 export function interpMark(id: string): string {
   if (!INTERP_IDS.has(id)) return '';
   const t = interpText(id);
-  return `<a class="sr2e-interp" data-sr2e-interp="${escHtml(id)}" role="button" tabindex="0" data-tooltip="${escHtml(t.summary)}" aria-label="${escHtml(tx('SR2E.Interp.markLabel', { title: t.title }))}">†</a>`;
+  return `<a class="sr2e-interp" data-sr2e-interp="${escHtml(id)}" role="button" tabindex="0" data-tooltip="${escHtml(escHtml(t.summary))}" aria-label="${escHtml(tx('SR2E.Interp.markLabel', { title: t.title }))}">†</a>`;
 }
 
 /** A card's line of † links for the interpretations it rests on ('' for none; unknown ids and repeats dropped). */
@@ -69,7 +69,7 @@ export function interpLine(ids: Iterable<string>): string {
   if (!seen.length) return '';
   const links = seen.map((id) => {
     const t = interpText(id);
-    return `<a class="sr2e-interp" data-sr2e-interp="${escHtml(id)}" role="button" tabindex="0" data-tooltip="${escHtml(t.summary)}">† ${escHtml(t.title)}</a>`;
+    return `<a class="sr2e-interp" data-sr2e-interp="${escHtml(id)}" role="button" tabindex="0" data-tooltip="${escHtml(escHtml(t.summary))}">† ${escHtml(t.title)}</a>`;
   }).join(' · ');
   return `<p class="sr2e-interp-line">${tx('SR2E.Interp.lineHead')} ${links}</p>`;
 }

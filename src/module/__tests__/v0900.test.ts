@@ -22,14 +22,15 @@ describe('v0.90.0 release polish', () => {
     assert.equal(shots.length, 2);
     for (const m of shots) {
       const file = m.url.replace('systems/shadowrun2e_unified/', '');
-      assert.ok(existsSync(join(ROOT, 'public', file)) && existsSync(join(ROOT, 'docs', file)) && m.caption, m.url);
-      assert.ok(read('README.md').includes(`docs/${file}`), `${file} in the README`);
+      assert.ok(existsSync(join(ROOT, 'public', file)) && !existsSync(join(ROOT, 'docs', file)) && m.caption, m.url);
+      assert.ok(read('README.md').includes(`public/${file}`), `${file} in the README`);
     }
-    assert.equal(read('public', 'media', 'cover.jpg'), read('docs', 'media', 'cover.jpg'), 'the shipped cover is the built one');
+    // v0.99.7 (audit BLD-16): one copy of each picture: the cover and screenshots live only in public/media.
+    assert.ok(!existsSync(join(ROOT, 'docs', 'media', 'cover.jpg')), 'the cover is stored once');
     const license = read('LICENSE.md');
     assert.match(license, /Copyright © 2026 Spaceisbig and the sr2e contributors\./);
     assert.match(license, /## Cover picture[\s\S]*Qwen-Image/);
-    assert.match(read('README.md'), /!\[SR2e for Foundry VTT[^\]]*\]\(docs\/media\/cover\.jpg\)/);
+    assert.match(read('README.md'), /!\[SR2e for Foundry VTT[^\]]*\]\(public\/media\/cover\.jpg\)/);
     assert.match(JSON.stringify(JSON.parse(read('public', 'lang', 'en.json')).SR2E.Guide.Topic.credits), /Qwen-Image/);
   });
 

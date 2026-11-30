@@ -1,6 +1,6 @@
 # Shadowrun 2nd Edition (Unofficial) for Foundry VTT
 
-![SR2e for Foundry VTT: a runner team (an ork street samurai, an elf mage and a decker) in a rain-wet neon alley](docs/media/cover.jpg)
+![SR2e for Foundry VTT: a runner team (an ork street samurai, an elf mage and a decker) in a rain-wet neon alley](public/media/cover.jpg)
 
 An unofficial game system for **Foundry Virtual Tabletop v14** that plays **Shadowrun, Second Edition**: target-number success tests with the Rule of Six and Rule of One, dice pools, initiative passes, damage staging and the condition monitor, with magic, the Matrix, rigging and building security on top.
 
@@ -53,7 +53,7 @@ You need **Foundry VTT version 14** (older versions won't load it) and your own 
 
 | Playing | Every tool in one place |
 |---|---|
-| ![A character sheet beside an attack in chat: Defend, then Resist, with the outcome banners](docs/media/screenshot-play.png) | ![The SR2e tools window, listing every tool with its hotkey](docs/media/screenshot-tools.png) |
+| ![A character sheet beside an attack in chat: Defend, then Resist, with the outcome banners](public/media/screenshot-play.png) | ![The SR2e tools window, listing every tool with its hotkey](public/media/screenshot-tools.png) |
 
 The pictures show the starter demo (GM panel, Setup, Create the demo).
 
