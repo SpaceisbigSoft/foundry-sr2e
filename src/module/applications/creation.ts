@@ -21,6 +21,7 @@ import {
 import { buildInputFor } from './buildinput.ts';
 import { priorityRow, racialModsOf, startingCashRoll, withPriorityTable } from '../rules/core923.ts';
 import { creationRecordOf, inCreation, queueOn, DRAFT_FLAG, draftTable } from './approvals.ts';
+import { madeHere } from './leader.ts';
 import { recordCreation } from './advancement.ts';
 import { SR2AddWindow, openSkillPicker } from './adding.ts';
 import { runSheetAction } from './tokens.ts';
@@ -137,12 +138,23 @@ export class SR2CreationWizard extends HandlebarsApplicationMixin(ApplicationV2)
     }
     if (!SR2CreationWizard.#hooked) {
       SR2CreationWizard.#hooked = true;
-      const again = (a: any) => { const w = a ? SR2CreationWizard.#open.get(a.uuid) : null; if (w) w.soon(); };
-      Hooks.on('updateActor', (a: any) => again(a));
-      for (const h of ['createItem', 'updateItem', 'deleteItem']) Hooks.on(h, (i: any) => again(i?.parent));
+      // v0.99.7 (audit PRAC-13): the cash follows the build on the client that made the change (not in render, and not
+      // on every client with the wizard open).
+      const again = (a: any, options?: any, userId?: string) => {
+        const w = a ? SR2CreationWizard.#open.get(a.uuid) : null;
+        if (!w) return;
+        if (madeHere(options, String(userId ?? ''))) void w.syncCash();
+        w.soon();
+      };
+      Hooks.on('updateActor', (a: any, _c: any, o: any, userId: string) => again(a, o, userId));
+      Hooks.on('createItem', (i: any, o: any, userId: string) => again(i?.parent, o, userId));
+      Hooks.on('updateItem', (i: any, _c: any, o: any, userId: string) => again(i?.parent, o, userId));
+      Hooks.on('deleteItem', (i: any, o: any, userId: string) => again(i?.parent, o, userId));
     }
     let w = SR2CreationWizard.#open.get(actor.uuid);
     if (!w) { w = new SR2CreationWizard({ actorUuid: actor.uuid } as any); SR2CreationWizard.#open.set(actor.uuid, w); }
+    // The first open brings the cash in line with the build (then each change does).
+    await w.syncCash();
     void w.render({ force: true });
     return w;
   }
@@ -155,6 +167,21 @@ export class SR2CreationWizard extends HandlebarsApplicationMixin(ApplicationV2)
   constructor(options: any = {}) { super(options); this.actorUuid = String(options.actorUuid ?? ''); }
   get actor(): any { return fromUuidSync(this.actorUuid); }
   get title(): string { return tx('SR2E.Window.Creation.createACharacterFor', { name: this.actor?.name ?? '' }); }
+
+  /**
+   * v0.99.7 (audit PRAC-13): the cash follows the Resources priority while creating (nuyen = the allowance less gear,
+   * lifestyle, contacts and extra spells). Called on the first open and after a change this client made; render only
+   * shows it. Returns whether it wrote.
+   */
+  async syncCash(): Promise<boolean> {
+    const a = this.actor;
+    if (!a?.isOwner || this.#syncing || this.#finishing || creationRecordOf(a) || !inCreation(a)) return false;
+    const cash = wizardChecks(a).cash;
+    if (cash === null || cash === Number(a.system?.nuyen ?? 0)) return false;
+    this.#syncing = true;
+    try { await a.update({ 'system.nuyen': cash }); } finally { this.#syncing = false; }
+    return true;
+  }
 
   soon(): void {
     if (!(this as any).rendered) return;
@@ -285,11 +312,7 @@ export class SR2CreationWizard extends HandlebarsApplicationMixin(ApplicationV2)
     const root: HTMLElement | null = (this as any).element ?? null;
     const a = this.actor;
     if (!root || !a) return;
-    // The cash follows the Resources priority while creating.
-    if (context.cashDiff && !this.#syncing && !this.#finishing && a.isOwner) {
-      this.#syncing = true;
-      try { await a.update({ 'system.nuyen': context.cashValue }); } finally { this.#syncing = false; }
-    }
+    // v0.99.7 (audit PRAC-13): no write here; the cash follows the build in syncCash (first open, and each change).
     for (const el of Array.from(root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-wiz]'))) {
       el.addEventListener('change', () => void this.#onField(el));
     }

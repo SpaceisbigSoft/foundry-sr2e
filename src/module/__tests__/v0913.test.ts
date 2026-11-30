@@ -62,7 +62,9 @@ describe('v0.91.3 the window and its links', () => {
   });
   test('the description is cleaned, enriched without secrets and cleaned again; nothing else is unescaped', () => {
     assert.match(codex, /cleanRichHtml\(await TE\.enrichHTML\(raw, \{ secrets: false,/);
-    assert.match(codex, /const raw = withoutSecrets\(cleanRichHtml\(String\(\(thing\.type === 'vehicle' \? s\.notes : s\.description\) \?\? ''\)\)\);/);
+    // v0.99.7 (audit SEC-B-6): cleaned again after the secrets come out (codexRawText, a behaviour test in v0997-audit-rest).
+    assert.match(codex, /const raw = codexRawText\(\(thing\.type === 'vehicle' \? s\.notes : s\.description\) \?\? ''\);/);
+    assert.match(codex, /return cleanRichHtml\(withoutSecrets\(cleanRichHtml\(String\(text \?\? ''\)\)\)\);/);
     const triple = hbs.match(/\{\{\{[^}]+\}\}\}/g) ?? [];
     assert.deepEqual(triple, ['{{{page.description}}}']);
     assert.match(codex, /img: img \? safeImgSrc\(img\) : ''/);

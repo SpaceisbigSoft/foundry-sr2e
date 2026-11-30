@@ -26,11 +26,45 @@ async function askGm(dt: number): Promise<'date' | 'count'> {
   } catch { return 'date'; }
 }
 
+/** v0.99.7 (audit PRAC-2): the GM's answer, asked before the GM lock is taken (`answer` absent: no question was needed). */
+export interface ClockAsked { answer?: 'date' | 'count' }
+
+/** Whether this change of world time needs the GM's question (only the lead GM asks; an undo of the last one doesn't). */
+export function needsClockQuestion(worldTime: number, dt: number, options: any): boolean {
+  if (!(game as any).user?.isGM || !isLeadGm()) return false;
+  const to = Number(worldTime ?? 0);
+  const from = to - Number(dt ?? 0);
+  if (undoesLast(clockState(), from, to)) return false;
+  const inCombat = Boolean((game as any).combat?.started);
+  return isBigJump(dt, { inCombat, marked: options?.sr2eTime === 'count' }, RULES.CLOCK_V922);
+}
+
+/** Ask the GM about a big jump now, outside the GM lock (gmlock.ts: never wait for user input inside it). */
+export async function askClock(worldTime: number, dt: number, options: any): Promise<ClockAsked> {
+  return needsClockQuestion(worldTime, dt, options) ? { answer: await askGm(dt) } : {};
+}
+
+let asking: Promise<unknown> = Promise.resolve();
+
+/**
+ * v0.99.7 (audit PRAC-2): ask first, then queue. Each change of world time is asked about in arrival order (a later
+ * change waits for the earlier question, so the ticks keep their order), and `then` (which takes the GM lock, e.g.
+ * `serialTicks`) is called with the answer only once it is given. Other GM work runs while the dialog is open.
+ */
+export function afterClockQuestion<T>(worldTime: number, dt: number, options: any, then: (asked: ClockAsked) => Promise<T> | T): Promise<T> {
+  const answered = asking.then(() => askClock(worldTime, dt, options)).catch((err) => { console.warn('sr2e | clock question', err); return {} as ClockAsked; });
+  asking = answered;
+  return answered.then(then);
+}
+
 /**
  * Settle a change of world time before the system's ticks run (call inside the tick queue). Returns when the clock
  * state is stored; only the lead GM asks and stores, everyone else returns at once.
+ * v0.99.7 (audit PRAC-2): `asked` is the answer from `askClock`/`afterClockQuestion`, asked before the lock; with it,
+ * nothing here waits for the GM (a big jump nobody was asked about keeps the date only, as closing the dialog does).
+ * Without it (an older caller) the GM is asked here, as before.
  */
-export async function settleClock(worldTime: number, dt: number, options: any): Promise<void> {
+export async function settleClock(worldTime: number, dt: number, options: any, asked?: ClockAsked): Promise<void> {
   if (!(game as any).user?.isGM || !isLeadGm()) return;
   const to = Number(worldTime ?? 0);
   const from = to - Number(dt ?? 0);
@@ -39,7 +73,7 @@ export async function settleClock(worldTime: number, dt: number, options: any): 
   if (undoesLast(state, from, to)) { await (game as any).settings.set(SYSTEM.id, CLOCK_SETTING, nextClock(state, from, to, 'count')); return; }
   const inCombat = Boolean((game as any).combat?.started);
   if (!isBigJump(dt, { inCombat, marked: options?.sr2eTime === 'count' }, RULES.CLOCK_V922)) return;
-  const answer = await askGm(dt);
+  const answer = asked ? (asked.answer ?? 'date') : await askGm(dt);
   const next = nextClock(state, from, to, answer);
   if (next.offset !== state.offset || answer === 'date') await (game as any).settings.set(SYSTEM.id, CLOCK_SETTING, next);
   const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);

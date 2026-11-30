@@ -440,6 +440,8 @@ export class SR2Loot942 extends AppV2Base {
   /** The token picked (its uuid) and the actor taking. */
   sourceUuid = '';
   intoUuid = '';
+  /** The actors the last render listed (lootable tokens' and receivers'). */
+  shownActors: Set<string> = new Set();
 
   static open(sourceUuid = ''): SR2Loot942 {
     const open: any = (foundry as any).applications?.instances?.get?.('sr2e-loot942');
@@ -460,10 +462,12 @@ export class SR2Loot942 extends AppV2Base {
 
   async _renderHTML(): Promise<string> {
     const tokens = lootableTokens();
-    if (!tokens.length) return `<p class="hint">${tx('SR2E.Trade.noLoot')}</p>`;
+    if (!tokens.length) { this.shownActors = new Set(); return `<p class="hint">${tx('SR2E.Trade.noLoot')}</p>`; }
     const src = this.source();
     const into = lootReceivers();
     if (!into.some((a: any) => a.uuid === this.intoUuid)) this.intoUuid = into[0]?.uuid ?? '';
+    // v0.99.7 (audit PRAC-11): what is listed, so only changes to these re-render the window.
+    this.shownActors = new Set<string>([...tokens.map((t: any) => String(t.actor?.uuid ?? '')), ...into.map((a: any) => String(a.uuid ?? ''))]);
     const mark = lootMarkOf(src?.getFlag?.(SYSTEM_ID, LOOT_FLAG));
     const items = tradeableItems([...(src?.items ?? [])] as any[]);
     const nuyen = Number(src?.system?.nuyen ?? 0);
@@ -525,9 +529,41 @@ export function openLoot942(): void {
   SR2Loot942.open(target?.actor && lootMarkOf(target.actor.getFlag?.(SYSTEM_ID, LOOT_FLAG)) ? target.actor.uuid : '');
 }
 
-function rerenderLoot(): void {
+/** v0.99.7 (audit PRAC-11): how long the Loot window waits for more changes before it renders again. */
+export const LOOT_RERENDER_MS = 150;
+const MOVE_KEYS: ReadonlySet<string> = new Set(['_id', 'x', 'y', 'elevation', 'rotation', 'sort', '_movement', 'movementAction', '_regions']);
+
+/**
+ * Pure: whether a document change touches what the open Loot window shows (`shown`: the actor uuids it lists, its
+ * source's uuid, and the viewed scene's id). A token moving, or a change to an actor the window doesn't list, doesn't.
+ */
+export function lootChangeMatters(hook: string, doc: any, change: any, shown: { actors: ReadonlySet<string>; source: string; sceneId: string }): boolean {
+  if (hook === 'canvasReady') return true;
+  if (hook === 'createToken' || hook === 'deleteToken' || hook === 'updateToken') {
+    if (String(doc?.parent?.id ?? '') !== shown.sceneId) return false;
+    if (hook !== 'updateToken') return true;
+    return Object.keys(change ?? {}).some((k) => !MOVE_KEYS.has(k));
+  }
+  if (hook === 'updateActor') {
+    if (shown.actors.has(String(doc?.uuid ?? ''))) return true;
+    const f = change?.flags?.[SYSTEM_ID];
+    return Boolean(change?.ownership || (f && typeof f === 'object' && (LOOT_FLAG in f || `-=${LOOT_FLAG}` in f)) || (doc?.isOwner && ('name' in (change ?? {}) || 'type' in (change ?? {}))));
+  }
+  // Items: only the source's are listed.
+  const parent = doc?.parent;
+  return Boolean(parent) && String(parent.uuid ?? '') === shown.source;
+}
+
+let lootTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Re-render the open Loot window once changes it shows settle (debounced). */
+function rerenderLoot(hook: string, doc?: any, change?: any): void {
   const open: any = (foundry as any).applications?.instances?.get?.('sr2e-loot942');
-  if (open?.rendered) void open.render();
+  if (!open?.rendered) return;
+  const shown = { actors: open.shownActors ?? new Set<string>(), source: String(open.sourceUuid ?? ''), sceneId: String((globalThis as any).canvas?.scene?.id ?? '') };
+  if (!lootChangeMatters(hook, doc, change, shown)) return;
+  if (lootTimer) clearTimeout(lootTimer);
+  lootTimer = setTimeout(() => { lootTimer = null; if (open.rendered) void open.render(); }, LOOT_RERENDER_MS);
 }
 
 // ---------------------------------------------------------------- sheet, HUD and canvas wiring
@@ -659,8 +695,9 @@ export function registerTrade942(): void {
   });
   Hooks.on('dropCanvasData', onDropCanvas);
   // The Loot window follows what the scene's lootable actors carry (it only renders while open).
-  for (const h of ['updateActor', 'createItem', 'updateItem', 'deleteItem', 'updateToken', 'createToken', 'deleteToken']) Hooks.on(h, rerenderLoot);
-  Hooks.on('canvasReady', rerenderLoot);
+  // v0.99.7 (audit PRAC-11): debounced, and only for changes the window shows (not every token step in the world).
+  for (const h of ['updateActor', 'createItem', 'updateItem', 'deleteItem', 'updateToken', 'createToken', 'deleteToken']) Hooks.on(h, (doc: any, a?: any) => rerenderLoot(h, doc, h.startsWith('update') ? a : undefined));
+  Hooks.on('canvasReady', () => rerenderLoot('canvasReady'));
 }
 
 /** For game.sr2e.api (sr2e-system.ts). */

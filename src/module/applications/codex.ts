@@ -44,6 +44,14 @@ export function withoutSecrets(html: string): string {
   return doc.body.innerHTML;
 }
 
+/**
+ * v0.99.7 (audit SEC-B-6): an entry's text for the page before enriching: cleaned, the secrets taken out, and cleaned
+ * again (withoutSecrets re-serialises through DOMParser, which parses with scripting off; the page parses with it on).
+ */
+export function codexRawText(text: unknown): string {
+  return cleanRichHtml(withoutSecrets(cleanRichHtml(String(text ?? ''))));
+}
+
 /** The line under the page saying what the shop list shows (the GM: what players see; a player: when it's limited). */
 function codexNote(isGM: boolean): string {
   const s = shopSettings();
@@ -183,7 +191,9 @@ export class SR2Codex extends HandlebarsApplicationMixin(ApplicationV2) {
     const TE: any = (foundry as any).applications?.ux?.TextEditor?.implementation;
     // v0.91.3 review (R1): the GM's secret sections are taken out first, so no path (enrichHTML failing too) shows them.
     // v0.91.4: a vehicle's text is its notes.
-    const raw = withoutSecrets(cleanRichHtml(String((thing.type === 'vehicle' ? s.notes : s.description) ?? '')));
+    // v0.99.7 (audit SEC-B-6): cleaned again after the DOMParser round-trip in withoutSecrets (it parses with scripting
+    // off, the page with it on), so the fallback below (enrichHTML missing or failing) is clean as well.
+    const raw = codexRawText((thing.type === 'vehicle' ? s.notes : s.description) ?? '');
     let description = raw;
     // The same cleaning as an item's chat card: links and rolls kept, secrets never shown, the result cleaned again.
     // Relative links resolve against the item itself (as on its chat card), for a world or compendium item.

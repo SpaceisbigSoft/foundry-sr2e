@@ -129,6 +129,7 @@ import * as VR98G from "./vrig98.ts";
 import * as VR98 from "../rules/vrig98.ts";
 import * as W99 from "../rules/ware99.ts";
 import { rowLevel as rowLevel99, oneSurgery as oneSurgery99 } from "./clinic99.ts";
+import { guardActions } from './busy.ts';
 
 /** v0.73.0 (O24): the known-hosts context for this decker and the viewing user. */
 function knowledgeCtx(actor: any): any {
@@ -7995,4 +7996,10 @@ export async function rollSkillWindow(actor: any, item: any, preset: RollWindowP
       ...(choice.taskPool > 0 ? { pool: "task", poolDice: choice.taskPool } : {}),
       ...(choice.karmaDice > 0 ? { karmaDice: choice.karmaDice } : {}),
       ...(preset.opts ?? {}) }));
+}
+
+// v0.99.7 (audit PRAC-5): one click at a time per sheet button (applications/busy.ts): a double click no longer adds a
+// second combatant, opens a second heal or cast, or pays twice. Each class's own map (Foundry merges them down).
+for (const cls of [SR2CharacterSheet, SR2NpcSheet, SR2SpiritSheet, SR2BarrierSheet, SR2HostSheet, SR2IcSheet, SR2ItemSheet, SR2VehicleSheet, SR2SiteSheet] as any[]) {
+  if (Object.hasOwn(cls, 'DEFAULT_OPTIONS')) guardActions(cls.DEFAULT_OPTIONS?.actions);
 }

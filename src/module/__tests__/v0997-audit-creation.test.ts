@@ -1,0 +1,54 @@
+/**
+ * v0.99.7 audit PRAC-13: the creation wizard's cash follows the build from an explicit step (the first open, a change
+ * this client made), never from inside `_onRender`.
+ */
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+
+const g = globalThis as any;
+g.Hooks ??= { on() {}, once() {} };
+g.foundry = { ...(g.foundry ?? {}), abstract: { TypeDataModel: class {}, DataModel: class {} }, data: { fields: new Proxy({}, { get: () => class { constructor(..._a: any[]) {} } }) }, documents: {},
+  utils: { randomID: () => 'r', deepClone: (v: any) => structuredClone(v) },
+  applications: { api: { ApplicationV2: class { constructor(_o: any) {} async _onRender() {} }, HandlebarsApplicationMixin: (c: any) => c, DialogV2: {} }, sheets: { ActorSheetV2: class {}, ItemSheetV2: class {} } } };
+g.CONFIG = { Actor: {}, Item: {}, Combat: {}, ui: {}, TextEditor: {} };
+g.Actor = class {}; g.Item = class {}; g.Combat = class {}; g.Combatant = class {}; g.Application = class {};
+g.game = { user: { id: 'p1', isGM: false }, users: Object.assign([], {}), settings: { get: () => undefined }, i18n: { localize: (k: string) => k, format: (k: string) => k, has: () => false } };
+
+const SYS = 'shadowrun2e_unified';
+function actor(): any {
+  const a: any = { uuid: 'Actor.a', type: 'character', name: 'A', isOwner: true, items: [], updates: [] as any[], system: { nuyen: 0, attributes: {}, skills: [] },
+    flags: { [SYS]: { creationDraft: { step: 'priorities', months: 1 }, build: { resources: 'A' } } } };
+  a.getFlag = (s: string, k: string) => a.flags[s]?.[k];
+  a.update = async (u: any) => { a.updates.push(u); if ('system.nuyen' in u) a.system.nuyen = u['system.nuyen']; };
+  return a;
+}
+
+describe('v0.99.7 audit PRAC-13: the wizard\'s cash', () => {
+  test('syncCash writes the build\'s cash once; rendering writes nothing', async () => {
+    const C = await import('../applications/creation.ts');
+    const a = actor();
+    g.fromUuidSync = () => a;
+    const cash = C.wizardChecks(a).cash;
+    assert.ok(typeof cash === 'number' && cash > 0, 'Resources A gives cash');
+    const w: any = new C.SR2CreationWizard({ actorUuid: 'Actor.a' } as any);
+    // Render with a cash difference in its context: no write.
+    w.element = { querySelectorAll: () => [] };
+    await w._onRender({ cashDiff: true, cashValue: 123 }, {});
+    assert.deepEqual(a.updates, []);
+    assert.equal(await w.syncCash(), true);
+    assert.deepEqual(a.updates, [{ 'system.nuyen': cash }]);
+    assert.equal(await w.syncCash(), false, 'in line already: no second write');
+  });
+
+  test('no write for a character not in creation, or one this user doesn\'t own', async () => {
+    const C = await import('../applications/creation.ts');
+    const a = actor();
+    g.fromUuidSync = () => a;
+    const w: any = new C.SR2CreationWizard({ actorUuid: 'Actor.a' } as any);
+    a.isOwner = false;
+    assert.equal(await w.syncCash(), false);
+    a.isOwner = true; delete a.flags[SYS].creationDraft;
+    assert.equal(await w.syncCash(), false);
+    assert.deepEqual(a.updates, []);
+  });
+});
