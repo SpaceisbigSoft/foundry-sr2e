@@ -2741,7 +2741,8 @@
         "childRefused": "{actor} can't hold what goes with {itemName}: {names}. Take those off or out first; nothing was moved."
       },
       "Gmlock": {
-        "sr2eAGmActionIsWaiting": "SR2e: a GM action is waiting for an earlier one to finish. If nothing happens, reload this window."
+        "sr2eAGmActionIsWaiting": "SR2e: a GM action is waiting for an earlier one to finish. If nothing happens, reload this window.",
+        "heldLong": "SR2e: the GM action \"{name}\" has been running for {seconds} s; other GM actions wait for it. If it never finishes (an open dialog?), close the dialog or reload this window."
       },
       "Hotkeys": {
         "noAttackWaitingForOneOf": "No attack waiting for one of your characters to defend.",

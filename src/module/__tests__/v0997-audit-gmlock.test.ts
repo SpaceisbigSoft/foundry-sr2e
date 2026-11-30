@@ -23,25 +23,32 @@ const quietly = async <T>(fn: () => Promise<T>): Promise<T> => {
 };
 
 describe('v0.99.7 audit: the GM lock', () => {
-  test('SEC-A-6: a task past its limit is logged and the queue goes on; its caller still gets its result', async () => {
+  test('SEC-A-6 / review M1: a long task keeps the lock (no hand-over); the GM is told which, again while it runs', async () => {
     const L = await import('../applications/gmlock.ts');
-    L.setGmLockTimesForTests({ taskMs: 30, warnMs: 10_000 });
+    L.setGmLockTimesForTests({ taskMs: 20, warnMs: 10_000 });
+    const was = g.game.user; g.game.user = { id: 'gm', isGM: true };
+    warned.length = 0;
     try {
       let release!: (v: string) => void;
       const order: string[] = [];
       await quietly(async () => {
-        const stuck = L.withGmLock(() => new Promise<string>((r) => { release = r; }));
+        const stuck = L.withGmLock(() => new Promise<string>((r) => { release = r; }), 'slowRerun');
         const later = L.withGmLock(async () => { order.push('later'); return 2; });
-        assert.equal(await later, 2, 'the later task ran once the stuck one passed its limit');
-        assert.equal(L.gmLockHeld(), false, 'the stuck task no longer counts as holding the lock');
+        await tick(70);
+        assert.deepEqual(order, [], 'the later task still waits: never two tasks in the lock');
+        assert.equal(L.gmLockHeld(), true);
+        assert.ok(warned.length >= 2, 'told again while it still holds the lock');
+        assert.ok(warned.every((m) => m.includes('slowRerun')), 'the warning names the task');
         release('late'); assert.equal(await stuck, 'late');
+        assert.equal(await later, 2);
+        const n = warned.length; await tick(50);
+        assert.equal(warned.length, n, 'no more warnings once it finished');
       });
       assert.deepEqual(order, ['later']);
-      // The lock still orders tasks afterwards.
       const seen: number[] = [];
       await Promise.all([L.withGmLock(async () => { await tick(5); seen.push(1); }), L.withGmLock(async () => { seen.push(2); })]);
       assert.deepEqual(seen, [1, 2]);
-    } finally { L.setGmLockTimesForTests(); }
+    } finally { L.setGmLockTimesForTests(); g.game.user = was; }
   });
 
   test('SEC-A-6: a task that finishes in time is not cut off, and an error still reaches its caller', async () => {
