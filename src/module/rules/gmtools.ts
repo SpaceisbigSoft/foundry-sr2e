@@ -286,6 +286,24 @@ export function readableCardTitle(name: string): string {
   return head && parts.length ? `${head} (${parts.join('; ')})` : String(name ?? '');
 }
 
+/**
+ * Attack test (30 Nov 2026, A05): a step made on a player's client carries the "before" values that client reported
+ * (the GM's client never saw them): what Undo would write, one line per field ("name: path now → back"), for the GM to
+ * check first. Empty for a GM's own step. A player's client could report any value (9,999,999 nuyen).
+ */
+export function filedValueLines(step: UndoStep, isGm: (userId: string) => boolean, max = 12): string[] {
+  if (!step || isGm(String(step.userId ?? ''))) return [];
+  const short = (v: unknown): string => { let t: string; try { t = v === undefined ? '—' : typeof v === 'string' ? v : JSON.stringify(v); } catch { t = String(v); } return t.length > 60 ? `${t.slice(0, 57)}…` : t; };
+  const out: string[] = [];
+  for (const e of step.entries ?? []) {
+    if (e.op !== 'update') continue;
+    for (const f of (e.fields ?? []).filter((x) => !/^flags\.core\b|^_stats/.test(x.path))) {
+      out.push(`${e.name ? `${e.name}: ` : ''}${f.path} ${short(f.hadAfter === false ? undefined : f.after)} → ${short(f.had ? f.before : undefined)}`);
+    }
+  }
+  return out.length > max ? [...out.slice(0, max), `… (+${out.length - max})`] : out;
+}
+
 export function describeEntry(e: UndoEntry): string {
   const name = e.docName === 'ChatMessage' ? readableCardTitle(e.name) : e.name;
   const what = name ? tx('SR2E.Text.Gmtools.docNamed', { doc: docWord(e.docName), name }).trim() : docWord(e.docName).trim();

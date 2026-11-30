@@ -3807,7 +3807,9 @@
         "defendPreview": "Resistance test: Power {power} − armor {armor} = TN {tn}, {dice} dice + the pool dice you add ({left} left); the attacker's net successes then stage the damage.",
         "promptTitle": "{name}: {verb}?",
         "usesPower96": "{caster} uses {spellName} (rating {force})",
-        "resistThePower96": "Resist the power"
+        "resistThePower96": "Resist the power",
+        "offSceneTitle": "Target on another scene",
+        "offSceneBody": "{who} posted this card, and {targetName} isn’t on its scene. A player can post a card with any target: resist only if it matches what happened. Resist anyway?"
       },
       "Creation": {
         "buildCheckNotMet": "{failedLength} not met:",
@@ -5141,7 +5143,8 @@
       "Undo": {
         "undo": "Undo",
         "undoAnywayPutsTheLoggedValues": "Undo anyway puts the logged values back over the later changes.",
-        "undoAnyway": "Undo anyway?"
+        "undoAnyway": "Undo anyway?",
+        "playerFiled": "These values come from {user}’s client, not this one (a player’s client can report any value). Undo writes them back:"
       },
       "Settings": {
         "putEveryRuleBackToThe": "Put every rule back to the defaults of",

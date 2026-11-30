@@ -214,3 +214,26 @@ describe('PRAC-14 and DEAD-9 (source)', () => {
     assert.equal(options[0].callback, undefined);
   });
 });
+
+describe('Attack test (30 Nov 2026): the scene check and the re-arm', () => {
+  test('A03b: a phantom dependent token (getTokenDocument on the viewed scene) does not put the target on that scene', async () => {
+    const c = await setup();
+    const pc = onScene(actor(`pc${Math.random()}`, ['p1']), 'S1');
+    const npc = actor(`npc${Math.random()}`, []);
+    // Foundry v14: the unsaved token appears unless concreteOnly is asked for.
+    npc.getDependentTokens = (o: any = {}) => (o.concreteOnly ? [{ parent: { id: 'S2' } }] : [{ parent: { id: 'S1' } }, { parent: { id: 'S2' } }]);
+    const card = message(P1, { test: { actorUuid: pc.uuid } }, { content: '<button data-sr2e-action="resist"></button>', speaker: { scene: 'S1' } });
+    assert.equal(c.onCardScene(card, npc, [pc.uuid]), false);
+  });
+
+  test('A03g: an entry this client resisted stays resisted when the author clears the card\'s flag (target marks, memory)', async () => {
+    const c = await setup();
+    const id = `m${Math.random()}`;
+    const marks: string[] = [`${id}:resisted:0`];
+    const npc = actor(`npc${Math.random()}`, [], { getFlag: (_s: string, k: string) => (k === 'cardRolls' ? marks : undefined) });
+    const flags: any = { resisted: [] };
+    const card = message(P1, flags, { id, content: '<button data-sr2e-action="resist"></button>' });
+    assert.equal(c.autoResistPlanned(card, 'resist', 0, npc), false);   // the NPC's own mark (only the GM writes it)
+    assert.equal(c.autoResistPlanned(card, 'resist', 1, npc), true);    // another entry is still open
+  });
+});

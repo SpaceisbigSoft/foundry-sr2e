@@ -235,7 +235,7 @@ Players never change documents they don't own. When a player's test changes some
 | Approval queue for purchases and Karma | **Partly** | Off by default; **Approve** shows what will run. A table rule, not a lock. |
 | Defend or Resist prompts for many targets | **Partly** | At most 12 per card; others get one notice. |
 | Hidden information | **By hand** | Whispers, blind rolls and hidden sheets are hidden on screen only. |
-| GM-only values on documents | **By hand** | An NPC's prejudice, a Matrix host's files, data bombs, alert and validated users, a whispered contest's details and a spirit's true name are hidden on screen but readable from a player's console (Foundry sends every document to every client). GM-only cards carry no dice since v0.99.7. |
+| GM-only values on documents | **By hand** | An NPC's prejudice, a Matrix host's files, data bombs, alert and validated users, a whispered contest's details and a spirit's true name are hidden on screen but readable from a player's console (Foundry sends every document to every client). GM-only cards carry no dice since v0.99.7, but their text (and its roll summary) is readable the same way. |
 
 Known gaps: the limits in `README.md`, Security (checks that run in the player's browser).
 

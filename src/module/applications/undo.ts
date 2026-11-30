@@ -22,7 +22,7 @@ import { undoFieldsToKeep } from '../rules/trust.ts';
 import { escHtml } from '../rules/html.ts';
 import { hasRolls } from '../rules/rollinfo.ts';
 import {
-  RULES, beforeValues, afterValues, inverseUpdate, changedSince, logChange, newestStep, describeEntry, fieldLabel,
+  RULES, beforeValues, afterValues, inverseUpdate, changedSince, logChange, newestStep, describeEntry, filedValueLines, fieldLabel,
   cardTitle, sanitizeLog, stepChecks, pickUndo, purgeHistory, changePaths, forgetMatch, pathsOverlap, stepLabel, undoDocsV73, undoSkipsChange, type UndoStep, type UndoEntry, type FieldChange,
 } from '../rules/index.ts';
 import { t as tx } from '../helpers/i18n.ts';
@@ -267,11 +267,13 @@ export class SR2Undo {
     const step = opts.mine ? SR2Undo.newestOwn() : SR2Undo.newest();
     if (!step) { if (!opts.quiet) ui.notifications?.info?.(tx('SR2E.Notify.Undo.nothingToUndo')); return null; }
     const problems = await SR2Undo.problems(step);
-    if (problems.length && !opts.force) {
+    // Attack test (30 Nov 2026, A05): a player's step puts back values their client reported: shown, always asked.
+    const filed = filedValueLines(step, (id) => changeByGm(id));
+    if ((problems.length && !opts.force) || filed.length) {
       const esc = escHtml;
       const ok = await foundry.applications.api.DialogV2.confirm({
         window: { title: tx('SR2E.Dialog.Undo.undoAnyway') },
-        content: `<p>${tx('SR2E.Dialog.Undo.undo')} <strong>${esc(step.label)}</strong> (${esc(step.userName)})?</p><ul>${problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul><p class="hint">${tx('SR2E.Dialog.Undo.undoAnywayPutsTheLoggedValues')}</p>`,
+        content: `<p>${tx('SR2E.Dialog.Undo.undo')} <strong>${esc(step.label)}</strong> (${esc(step.userName)})?</p>${problems.length ? `<ul>${problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}${filed.length ? `<p>${tx('SR2E.Dialog.Undo.playerFiled', { user: esc(step.userName) })}</p><ul>${filed.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}<p class="hint">${tx('SR2E.Dialog.Undo.undoAnywayPutsTheLoggedValues')}</p>`,
         rejectClose: false,
       });
       if (!ok) return null;

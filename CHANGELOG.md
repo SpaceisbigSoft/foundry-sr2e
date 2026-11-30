@@ -17,6 +17,7 @@ This is the history of the unofficial Shadowrun 2nd Edition system for Foundry V
 - **High- and low-frequency hearing:** a Perception test for a sound above or below human range needs the right cyberears.
 - **Removed (audit):** the old *Load a catalogue file…* and *Import from Obsidian notes…* windows (Import a file… does both), unused code, styles and texts; the old review and test-plan documents moved to `docs/archive/`.
 - **Releases (audit):** the release job runs the Linux and Windows tests first, publishes only from `main`, holds write access only for the publishing step, and uses pinned actions; it refuses a version with no changelog section. Quench tests load only when the Quench module is active.
+- **Security (live attack test):** a player's card can no longer be sent back as a re-roll to make the GM's client resist the same NPCs again; a target counts as on a card's scene only with a real token there (a token Foundry prepared but never placed fooled the check); a GM resisting for a target on another scene than a player's card is asked first; Undo of a player's step lists the values that player's client reported and asks before writing them back.
 - API changes: none.
 
 ## v0.99.6 — Area colours, finished (29 Nov 2026)

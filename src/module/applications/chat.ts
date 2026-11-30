@@ -1051,6 +1051,7 @@ async function onResist(message: any, button: HTMLButtonElement): Promise<void> 
   const resistedBefore = resistedOn(message, target).includes(index);
   if (resistedBefore && !(await gmResistAgain())) return ui.notifications.warn(tx('SR2E.Notify.Chat.thatTargetHasAlreadyResistedThis'));
   if (!target.isOwner) return ui.notifications.warn(tx('SR2E.Notify.Chat.onlySOwnerOrTheGm10', { targetName: escHtml(target.name) }));
+  if (!(await gmOffSceneOk(message, target, damageSources(message, damage)))) return;
   if (!(await playerMay(message, target, origin(message), tx('SR2E.Card.Chat.resistsDamage', { targetName: target.name, damagePower: damage.power, damageLevel: damage.level, boundType: boundType(damage.damageType) }), { routine: damageSources(message, damage) }))) return;
 
   // v0.80.0 (URR_V80.vehCpResist): a vehicle's jumped-in rigger may add Control Pool dice to its damage resistance.
@@ -1095,6 +1096,7 @@ async function onResistSpell(message: any, button: HTMLButtonElement): Promise<v
   const resistedBefore = spellResistedOn(message, target).includes(index);
   if (resistedBefore && !(await gmResistAgain())) return ui.notifications.warn(tx('SR2E.Notify.Chat.thatTargetHasAlreadyResistedThis'));
   if (!target.isOwner) return ui.notifications.warn(tx('SR2E.Notify.Chat.onlySOwnerOrTheGm10', { targetName: escHtml(target.name) }));
+  if (!(await gmOffSceneOk(message, target, realSources(message, spell.casterUuid)))) return;
   if (!(await playerMay(message, target, origin(message, spell.casterUuid), tx('SR2E.Card.Chat.resistsSForce', { targetName: target.name, nameOfUuid: nameOfUuid(String(spell.casterUuid ?? '')) || tx('SR2E.Card.Chat.someone'), slice: String(spell.spellName ?? 'spell').slice(0, 120), spellForce: spell.force, part: spell.level ? `, ${spell.level}` : '' }), { routine: realSources(message, spell.casterUuid) }))) return;
 
   const poolType = spell.resistPool ?? 'spell';
@@ -1169,6 +1171,19 @@ function damageSources(message: any, d: any): unknown[] {
   return realSources(message, d?.attackerUuid, d?.casterUuid, message?.getFlag?.(SYSTEM_ID, 'blastAt')?.attackerUuid);
 }
 
+/**
+ * Attack test (30 Nov 2026, A06b): a GM resisting for a target a player's card names, when the target isn't on the
+ * card's scene (the check auto-resist makes), is asked first: the card could be forged at a target elsewhere.
+ */
+async function gmOffSceneOk(message: any, target: any, sources: readonly unknown[]): Promise<boolean> {
+  if (!game.user?.isGM || onCardScene(message, target, sources)) return true;
+  const who = String(cardAuthor(message)?.name ?? tx('SR2E.Card.Chat.someone'));
+  return Boolean(await foundry.applications.api.DialogV2.confirm({
+    window: { title: tx('SR2E.Dialog.Chat.offSceneTitle') },
+    content: `<p>${tx('SR2E.Dialog.Chat.offSceneBody', { who: escHtml(who), targetName: escHtml(target?.name ?? '') })}</p>`, rejectClose: false,
+  }));
+}
+
 /** v0.60.0: the GM may resist a card again (after undoing the first soak); players may not. */
 async function gmResistAgain(): Promise<boolean> {
   if (!game.user?.isGM) return false;
@@ -1210,7 +1225,10 @@ export function autoResistPlanned(message: any, kind: 'resist' | 'resistSpell', 
   if (kind === 'resist' && message?.getFlag?.(SYSTEM_ID, 'blastAt')) return false;
   return autoResists({
     enabled: autoResistOn(), playerOwned: playerOwned(target),
-    resisted: (kind === 'resist' ? resistedOn(message) : spellResistedOn(message)).includes(index),
+    // Attack test (30 Nov 2026): the target's own marks too (a GM's NPC: only the GM writes them), and what this client
+    // already resisted by itself: the card's flag alone is the author's to clear (a re-roll re-armed 12 NPCs at will).
+    resisted: (kind === 'resist' ? resistedOn(message, target) : spellResistedOn(message, target)).includes(index)
+      || autoResistedHere.has(`${String(message?.id ?? '')}:${kind}:${index}`),
     retarget: Boolean(message?.getFlag?.(SYSTEM_ID, 'retargetOf')), combined: Boolean(message?.getFlag?.(SYSTEM_ID, 'combinedInto')),
   });
 }
@@ -1222,7 +1240,10 @@ export function autoResistPlanned(message: any, kind: 'resist' | 'resistSpell', 
 function scenesOf(a: any): string[] {
   try {
     if (a?.isToken || a?.token) { const id = a.token?.parent?.id; return id ? [String(id)] : []; }
-    const toks: any[] = typeof a?.getDependentTokens === 'function' ? [...(a.getDependentTokens() ?? [])] : [];
+    // Attack test (30 Nov 2026): only real tokens. `getTokenDocument()` (the NPC generator, the scene builder, a drop)
+    // leaves an unsaved token on the viewed scene among the actor's dependents; it made a forged card's target on
+    // another scene count as on the card's scene.
+    const toks: any[] = typeof a?.getDependentTokens === 'function' ? [...(a.getDependentTokens({ concreteOnly: true }) ?? [])] : [];
     return [...new Set(toks.map((t: any) => t?.parent?.id).filter(Boolean).map(String))];
   } catch { return []; }
 }
@@ -1263,6 +1284,12 @@ export function autoResistsEntry(message: any, kind: 'resist' | 'resistSpell', i
 }
 
 const autoResisting = new Set<string>();
+/** Attack test (30 Nov 2026): `<message id>:<resist|resistSpell>:<index>` this client resisted by itself (a re-roll never re-arms them). */
+const autoResistedHere = new Set<string>();
+function noteAutoResisted(message: any, kind: 'resist' | 'resistSpell', index: number): void {
+  autoResistedHere.add(`${String(message?.id ?? '')}:${kind}:${index}`);
+  if (autoResistedHere.size > 5000) autoResistedHere.delete(autoResistedHere.values().next().value as string);
+}
 
 /** v0.60.0 (active GM): NPCs on a new card resist damage and spells at once, with no pool dice. */
 async function autoResistCard(message: any): Promise<void> {
@@ -1290,7 +1317,9 @@ async function autoResistEntries(message: any, hasDamage: boolean, hasSpell: boo
         const t: any = d ? await fromUuid(d.targetUuid) : null;
         if (!t?.isOwner || !autoResistsEntry(message, 'resist', i, t, damageSources(message, d))) continue;
         // Marked first, so a click on Resist or Resist all meanwhile finds it done.
+        noteAutoResisted(message, 'resist', i);
         await message.setFlag(SYSTEM_ID, 'resisted', [...new Set([...resistedOn(message), i])]);
+        await markCardRolled(t, `${message.id}:resisted:${i}`);
         await t.resistFromState(d, 0);
       }
     }
@@ -1301,7 +1330,9 @@ async function autoResistEntries(message: any, hasDamage: boolean, hasSpell: boo
         const sp = list[i] && typeof list[i] === 'object' ? boundSpell(list[i]!) : null;
         const t: any = sp ? await fromUuid(sp.targetUuid) : null;
         if (!t?.isOwner || !autoResistsEntry(message, 'resistSpell', i, t, realSources(message, sp?.casterUuid))) continue;
+        noteAutoResisted(message, 'resistSpell', i);
         await message.setFlag(SYSTEM_ID, 'spellResisted', [...new Set([...spellResistedOn(message), i])]);
+        await markCardRolled(t, `${message.id}:spellResisted:${i}`);
         await t.resistSpell(sp, 0, { protectorUuid: null });
       }
     }
