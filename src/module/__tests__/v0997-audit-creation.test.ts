@@ -51,4 +51,20 @@ describe('v0.99.7 audit PRAC-13: the wizard\'s cash', () => {
     assert.equal(await w.syncCash(), false);
     assert.deepEqual(a.updates, []);
   });
+
+  test('review L2: one client follows another client\'s change: the active owning player, else the lead GM', async () => {
+    const C = await import('../applications/creation.ts');
+    const owners = new Set(['p1', 'p2']);
+    const a = { testUserPermission: (u: any) => owners.has(u.id) };
+    const was = { user: g.game.user, users: g.game.users };
+    try {
+      g.game.users = Object.assign([{ id: 'gm', isGM: true, active: true }, { id: 'p2', active: true }, { id: 'p1', active: true }, { id: 'p3', active: true }], { activeGM: { id: 'gm', isSelf: true } });
+      g.game.user = { id: 'p1' }; assert.equal(C.cashSyncerHere(a), true, 'the first active owner');
+      g.game.user = { id: 'p2' }; assert.equal(C.cashSyncerHere(a), false);
+      g.game.user = { id: 'p3' }; assert.equal(C.cashSyncerHere(a), false, 'not an owner');
+      g.game.user = { id: 'gm', isGM: true }; assert.equal(C.cashSyncerHere(a), false, 'a player owner is on');
+      g.game.users = Object.assign([{ id: 'gm', isGM: true, active: true }, { id: 'p1', active: false }], { activeGM: { id: 'gm', isSelf: true } });
+      assert.equal(C.cashSyncerHere(a), true, 'no owner on: the lead GM');
+    } finally { g.game.user = was.user; g.game.users = was.users; }
+  });
 });
