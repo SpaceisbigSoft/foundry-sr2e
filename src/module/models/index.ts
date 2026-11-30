@@ -1272,12 +1272,6 @@ export class SpiritDataModel extends CharacterDataModel {
       /** v0.61.0: an insect spirit's host body (actor UUID; '' = true form). */
       hostUuid: new fields.StringField({ required: true, initial: '' }),
       trueName: new fields.StringField({ required: true, initial: '' }),
-      /**
-       * Audit 0.99.7 (SEC-A-5): the true name as a salted fingerprint (rules/truename.ts); `trueName` above is only the
-       * sheet's input and is stored empty (documents/index.ts _preUpdate seals it on the client that typed it).
-       */
-      trueNameHash: new fields.StringField({ required: true, blank: true, initial: '' }),
-      trueNameSalt: new fields.StringField({ required: true, blank: true, initial: '' }),
       /** A materialized spirit has a physical presence; otherwise only astral attacks reach it. */
       materialized: new fields.BooleanField({ required: true, initial: true }),
       /** Elementals: their element (fire, water, air, earth...). Nature spirits: their domain. */

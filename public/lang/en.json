@@ -75,7 +75,6 @@
       }
     },
     "UI": {
-      "trueNameSet": "A true name is set; type a new one to change it.",
       "name": "Name",
       "kind": "Kind",
       "ratingCurrent": "Rating (current)",
@@ -2180,11 +2179,6 @@
       "npcPrHint": "By Threat Level, or a chosen Professional Rating (how trained and determined they are: when they break or run). A group's leader gets one more, at most 4."
     },
     "Settings": {
-      "trueNameSealMenu": {
-        "Name": "Spirit true names",
-        "Label": "Seal spirit true names…",
-        "Hint": "Keep the true names older worlds store as text as fingerprints only (posted to the GMs first as a record). A name typed on a spirit's sheet is sealed at once."
-      },
       "rulesSource": {
         "Name": "Rules source",
         "Hint": "SR2E Book Rules: the system's default rules. SR2E Unified Rules Revamp: an alternate ruleset laid over them; it follows the community document Shadowrun Classic: Unified Rule Revamp (v1.2), with a few house rules where it is silent. Your house rules still win over either. Players see the change at once.",
@@ -14521,7 +14515,7 @@
         "system__materialized": "Materialized spirits can be hit by weapons; unmaterialized ones only astrally.",
         "system__immuneNormalWeapons": "Adds 2 × Force to armor against weapons that aren't magical.",
         "system__spiritEnergy": "A free spirit's Spirit Energy: added to its Force when resisting banishing.",
-        "system__trueName": "A free spirit's true name. It is kept only as a fingerprint (players can't read it): once one is set the field shows empty; type a new one to change it."
+        "system__trueName": "A free spirit's true name (text only)."
       },
       "vehicle": {
         "system__body": "Body: resists damage; crash damage and ramming scale with it.",
@@ -14688,26 +14682,6 @@
       }
     },
     "App": {
-      "TrueNames": {
-        "title": "Seal spirit true names",
-        "ask": {
-          "one": "{count} spirit in this world keeps its true name as text, which any player can read from the browser console. Seal it? It is first posted to the GMs as a record, then kept only as a fingerprint: Bind by True Name and banishing still check a typed name, but nobody can read the name back.",
-          "other": "{count} spirits in this world keep their true names as text, which any player can read from the browser console. Seal them? They are first posted to the GMs as a record, then kept only as fingerprints: Bind by True Name and banishing still check a typed name, but nobody can read the names back."
-        },
-        "askHint": "Asked once. Later: Game Settings → Shadowrun 2E → Seal spirit true names.",
-        "yes": "Post the record and seal",
-        "no": "Not now",
-        "speaker": "True names",
-        "gmOnly": "GM only.",
-        "recordHead": "The spirits' true names, as they were before sealing (keep this record: the names can't be read back):",
-        "recordHint": "To change a true name later, type the new one on the spirit's sheet.",
-        "recordFailed": "The true names' record couldn't be posted to the GMs, so nothing was sealed.",
-        "none": "No spirit keeps its true name as text: nothing to seal.",
-        "sealed": {
-          "one": "{count} true name sealed.",
-          "other": "{count} true names sealed."
-        }
-      },
       "Settings": {
         "oneLinkPerLine": "One link per line:",
         "theNumberIsTheStepsBetween": {

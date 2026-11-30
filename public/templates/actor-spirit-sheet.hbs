@@ -31,7 +31,7 @@
   {{#if isFreeOrAlly}}
   <div class="sr2e-row">
     {{#if (eq system.spiritKind "free")}}<label>{{sr2eT "SR2E.UI.spiritEnergy"}} <input type="number" name="system.spiritEnergy" value="{{system.spiritEnergy}}" min="0"></label>{{/if}}
-    <label>{{sr2eT "SR2E.UI.trueName2"}} <input type="text" name="system.trueName" value="" autocomplete="off"></label>{{#if system.trueNameHash}}<span class="hint">{{sr2eT "SR2E.UI.trueNameSet"}}</span>{{/if}}
+    <label>{{sr2eT "SR2E.UI.trueName2"}} <input type="text" name="system.trueName" value="{{system.trueName}}"></label>
   </div>
   {{/if}}
   <p class="sr2e-spirit-summoner">

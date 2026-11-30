@@ -28,7 +28,6 @@ import { onCard as onCardVr98 } from './vrig98.ts';
 import * as MX97 from '../rules/mxic97.ts';
 import { blastThroughWalls, crossingFraction, indirectScatterDice, indirectScatterMetres, barrierSpellRadius } from '../rules/index.ts';
 import { tokensNear, scatterPoint, blastBlocked, wallDistances, wallsBetweenPoints, sightBlockedBetweenPoints, wallsNear, scatterStop, tokenOf, drawArea, placeWardRegion, withAreaCard } from './canvas.ts';
-import { registerTrueNameOffer } from './truenames.ts';
 import { escHtml, escName } from '../rules/html.ts';
 import { foldDiceOn } from './fixes942.ts';
 import { safeAutoApply, gmApplyShapeOk, describeGmChange, cardTargetUuid, cardSourceUuids, safeInt, safePath, boundPower, boundLevel, safeStr, deepSafeKeys, trustedSource, GM_APPLY_SPECS, mx97OwnerOk, type CardTrust } from '../rules/trust.ts';
@@ -3614,9 +3613,6 @@ export function registerChatHandlers(): void {
       if (r && typeof r.catch === 'function') r.catch((err: unknown) => console.warn(`sr2e | ${what}`, err));
     } catch (err) { console.warn(`sr2e | ${what}`, err); }
   };
-  // Audit 0.99.7 (SEC-A-5): true names left as text on spirits (older worlds): the lead GM is offered to seal them
-  // (a record to the GMs first), once; never sealed by itself (applications/truenames.ts).
-  registerTrueNameOffer();
   // Audit 0.99.7 (PRAC-14): the test index's key moves on with every create and delete.
   Hooks.on('createChatMessage', () => { chatLogVersion++; });
   Hooks.on('deleteChatMessage', () => { chatLogVersion++; });

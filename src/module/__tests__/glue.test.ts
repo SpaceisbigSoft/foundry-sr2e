@@ -3,7 +3,6 @@
  * These verify OUR wiring (derived data, damage flow, initiative passes) -- not that the
  * real Foundry v14 APIs behave as the stubs do. Final verification must happen in Foundry.
  */
-import { sealTrueName } from '../rules/truename.ts';
 import { test, describe, before, after, afterEach } from "node:test";
 import { oldWay } from '../rules/__tests__/oldway.ts';
 import { SORCERY_V951 } from '../rules/__tests__/sorcery951.ts';
@@ -8587,7 +8586,7 @@ describe("v0.56.0 magic and critters", () => {
   test("binding a free spirit by its true name", async () => {
     chat.length = 0;
     const { banishResistDice } = await import("../rules/index.ts");
-    const free = who({ name: "Freebie", type: "spirit", force: 4, spiritKind: "free", ...(await sealTrueName("Azoth")), spiritEnergy: 1 }); // Audit 0.99.7 (SEC-A-5): a spirit keeps its true name as a fingerprint only.
+    const free = who({ name: "Freebie", type: "spirit", force: 4, spiritKind: "free", trueName: "Azoth", spiritEnergy: 1 });
     const a = mage();
     assert.equal(await a.bindByTrueName(free, "Bob"), null);
     assert.match(warnings.at(-1) ?? "", /not Freebie's true name/);
@@ -8739,7 +8738,7 @@ describe("v0.56.0 magic and critters", () => {
     } finally { (RULES.MAGIC_V56.centering as any).mode = "auto"; }
     // A player binding a GM's free spirit: the binding goes to the GM as a card.
     const { banishResistDice } = await import("../rules/index.ts");
-    const free = who({ name: "Free2", type: "spirit", force: 2, spiritKind: "free", ...(await sealTrueName("Nix")), spiritEnergy: 0 });
+    const free = who({ name: "Free2", type: "spirit", force: 2, spiritKind: "free", trueName: "Nix", spiritEnergy: 0 });
     const b = mage({ karma: { pool: 5, poolSpent: 0, good: 30 } });
     g.game.user.isGM = false;
     try {
