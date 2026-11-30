@@ -139,8 +139,11 @@ export function keyLabel(key: string): string {
   return t ? `${t[0]!.toUpperCase()}${t.slice(1)}` : t;
 }
 
-/** A legality code ("2-G", "6P-CC", "NA 3P-CC"): the system's legality list doesn't hold these, so it becomes text. */
-const LEGALITY_CODE = /^\s*(?:NA\s+)?\d+\s*[A-Z]*\s*-\s*[A-Z0-9]+/i;
+/**
+ * A legality the system's list holds (Legal, Needs a permit, Restricted, Forbidden). Anything else (a code such as
+ * "2-G" or "6P-CC", or "Partial suit 4P-K / Full suit 2P-K") becomes a line of the description.
+ */
+const LEGALITY_WORD = /^\s*(legal|permit|needs a permit|restricted|forbidden)\s*$/i;
 
 const ATTRS = ['body', 'quickness', 'strength', 'charisma', 'intelligence', 'willpower'] as const;
 
@@ -166,6 +169,11 @@ const FIXES: Partial<Record<CatalogueType, Record<string, Fix>>> = {
     },
     // "Mana" / "M", "Physical" / "P".
     spelltype: (c) => ({ cells: [['spellType', /^m/i.test(c.trim()) ? 'mana' : /^p/i.test(c.trim()) ? 'physical' : c]] }),
+  },
+  program: {
+    // "Read-Write Program", "Attack utility": the utility's own name.
+    utility: (c) => ({ cells: [['utility', c.replace(/\s+(program|utility)$/i, '')]] }),
+    kind: (c) => ({ cells: [['kind', c.replace(/\s+(program|utility)$/i, '')]] }),
   },
   adeptpower: {
     // "fixed" / "per level": the cost is per level either way in the item; the note keeps it.
@@ -295,7 +303,7 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
         }
         continue;
       }
-      if (AS_NOTE.has(k) && LEGALITY_CODE.test(v)) { notes.push(`Legality: ${v}`); continue; }
+      if (AS_NOTE.has(k) && !LEGALITY_WORD.test(v)) { notes.push(`Legality: ${v}`); continue; }
       const fix = FIXES[kind.type]?.[k];
       if (fix) {
         const r = fix(v);
@@ -316,7 +324,11 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
     const label = (row: number) => rowPath[row - 1] ?? `Note ${row}`;
     // A number with a unit after it ("15,000¥/refill", "32 Mp") reads as its number; the rest of the value is noted.
     const numbered = withLeadingNumbers(headers, rows, rowExtra);
-    const imp = recordsToTemplates(headers, numbered, { existing: opts.existing ?? [], makeId: opts.makeId, lenient: true, rowLabel: label });
+    const imp = recordsToTemplates(headers, numbered, {
+      existing: opts.existing ?? [], makeId: opts.makeId, lenient: true, rowLabel: label,
+      // A value no field could take is kept as a line of the description, so nothing in the note is lost.
+      onLeftOut: (row, h, cell) => { rowExtra[row - 1]?.notes.push(`${keyLabel(h)}: ${cell}`); },
+    });
     for (const e of imp.errors) res.skipped.push({ path: label(e.row), reason: e.message });
     res.warnings.push(...imp.warnings.filter((w) => !/ means nothing for a /.test(w)));
     for (const h of imp.unknownColumns) {
@@ -406,7 +418,7 @@ function vehicleActor(name: string, fm: Record<string, FmValue>, drone: boolean,
       if (/drone/i.test(v)) system.drone = true;
       continue;
     }
-    if (AS_NOTE.has(k) && LEGALITY_CODE.test(v)) { notes.push(`Legality: ${v}`); continue; }
+    if (AS_NOTE.has(k) && !LEGALITY_WORD.test(v)) { notes.push(`Legality: ${v}`); continue; }
     const spec = find(k);
     if (!spec) continue;
     let r = readCell(v, spec);
@@ -431,9 +443,12 @@ function vehicleActor(name: string, fm: Record<string, FmValue>, drone: boolean,
 function critterActor(name: string, fm: Record<string, FmValue>, desc: string): CatalogueActor | { skip: string } {
   const get = (k: string) => { for (const [key, v] of Object.entries(fm)) if (normHeader(key) === k) return cellOf(v); return ''; };
   const vals: string[] = [];
+  const notes: string[] = [];
   for (const a of ATTRS) {
     const v = get(a);
     if (/\bF\b/.test(v)) return { skip: 'attributes are written from Force (a spirit)' };
+    // An attribute written "—" (not given) reads as 1, the lowest rating, and the note says so.
+    if (EMPTY_VALUE.test(v)) { vals.push('1'); notes.push(`${keyLabel(a)}: ${v} (read as 1)`); continue; }
     const n = leadingNumber(v);
     if (!Number.isFinite(n)) return { skip: `no ${a[0]!.toUpperCase()}${a.slice(1)} number` };
     vals.push(String(Math.round(n)));
@@ -450,7 +465,7 @@ function critterActor(name: string, fm: Record<string, FmValue>, desc: string): 
   if (weak) lines.push(`Weaknesses: ${weak}`);
   const statBlock = lines.join('\n').slice(0, MAX_STATBLOCK_CHARS);
   const extra = ['attacks', 'habitat', 'range', 'armor'].map((k) => { const v = get(k); return v ? `${k[0]!.toUpperCase()}${k.slice(1)}: ${v}` : ''; }).filter(Boolean);
-  const text = [extra.join('\n'), desc].filter(Boolean).join('\n\n');
+  const text = [[...notes, ...extra].join('\n'), desc].filter(Boolean).join('\n\n');
   return { type: 'npc', name, system: text ? { biography: textToHtml(text) } : {}, items: [], statBlock, critter: true };
 }
 

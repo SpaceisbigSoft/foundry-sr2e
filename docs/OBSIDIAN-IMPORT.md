@@ -62,13 +62,14 @@ The catalogue's own type words work too (`gun`, `cyber`, `deck`…). A note of a
 
 - **A number with something after it** keeps its number, and the full value goes into the description: `cost: "20,000¥/level"` costs 20,000 and the description says *Cost: 20,000¥/level*. The same goes for `size: "32 Mp"`.
 - **"—", "-", "NA" or "N/A"** means none: the field stays empty.
-- **Legality codes** such as `4-E` or `6P-CC` go into the description. The system's legality list is Legal / Needs a permit / Restricted / Forbidden, so a code isn't translated into it. A plain `legality: Restricted` sets the field.
+- **Legality:** `Legal`, `Needs a permit` (or `Permit`), `Restricted` or `Forbidden` sets the field. Anything else, such as a code like `4-E` or `6P-CC`, goes into the description: the code's categories don't map onto the system's four steps.
 - **Weapons:** `weapon_class` (or `class`) sets the skill and specialization when the note names no `skill`: pistols, SMGs, assault rifles, shotguns and rifles use Firearms with that specialization; machine guns, assault cannons and mortars use Gunnery; launchers use Launch Weapons; bows and crossbows use Projectile Weapons; and edged weapons, clubs, pole arms and whips use their own skills (and are marked melee). Check the skill on anything unusual.
 - **Spells:** `range: "LOS (A)"` means line of sight with an area; `target: "Willpower (R)"` means resisted by Willpower; `target: 4` is a fixed TN; any other target goes into the description. `spell_type` reads `Mana`/`M` or `Physical`/`P`.
+- **Programs:** `utility: Read-Write Program` reads as the Read/Write utility (a trailing *Program* or *Utility* is dropped).
 - **Vehicles:** `vehicle_class` or `class` (*Car*, *Bikes*, *Trucks*, *Boat*, *Rotorcraft*…) sets the kind of vehicle, and a class with *drone* in it makes a drone. `sig` is Signature.
-- **Critters:** the six attributes are read as numbers (`5 x 4` reads as 5; `3/4` as 3), plus Essence and Reaction if given, and `powers` and `weaknesses` as comma-separated lists. `attacks`, `habitat`, `range` and `armor` go into the biography. A critter whose attributes are written from its Force (`F + 2`) is a spirit: it is left out, since the system makes spirits from their Force itself.
+- **Critters:** the six attributes are read as numbers (`5 x 4` reads as 5; `3/4` as 3; `—` as 1, with a note in the biography), plus Essence and Reaction if given, and `powers` and `weaknesses` as comma-separated lists. `attacks`, `habitat`, `range` and `armor` go into the biography. A critter whose attributes are written from its Force (`F + 2`) is a spirit: it is left out, since the system makes spirits from their Force itself.
 
-A value that can't be read (a word where a number belongs, a choice the field doesn't have) is left out. The note keeps its other fields, and the preview counts what was left out. The browser console (F12) lists every note left out and every value not read.
+A value that can't be read (a word where a number belongs, a choice the field doesn't have) stays out of the field and is kept as a line of the description, so nothing in the note is lost. The note keeps its other fields, and the preview counts the values not read. The browser console (F12) lists every note left out and every value not read.
 
 ## Options in the window
 

@@ -813,7 +813,9 @@ export function rowsToTemplates(text: string, opts: { defaultType?: string; exis
  * row in warnings ("Row 5" by default). Errors keep the row number, so a caller can map them back.
  */
 export function recordsToTemplates(headers: string[], body: Array<{ cells: string[]; row: number }>,
-  opts: { defaultType?: string; existing?: ItemTemplate[]; makeId: () => string; lenient?: boolean; rowLabel?: (row: number) => string; headRow?: number },
+  opts: { defaultType?: string; existing?: ItemTemplate[]; makeId: () => string; lenient?: boolean; rowLabel?: (row: number) => string; headRow?: number;
+    /** Lenient only: told about each cell left out (the notes reader keeps it as text). */
+    onLeftOut?: (row: number, header: string, cell: string) => void },
   result: CatalogueImport = { templates: [], errors: [], warnings: [], unknownColumns: [], columns: [] }): CatalogueImport {
   const head = { row: opts.headRow ?? 1 };
   const label = opts.rowLabel ?? ((row: number) => `Row ${row}`);
@@ -898,13 +900,13 @@ export function recordsToTemplates(headers: string[], body: Array<{ cells: strin
           // v0.99.7: a lenient shorthand that fails sets nothing (its fields are written only once it succeeds).
           const staged: Array<[string, unknown]> = [];
           const err = res.shorthand.apply(cell, (p, v) => staged.push([p, v]));
-          if (err) { if (opts.lenient) result.warnings.push(`${label(rec.row)}: ${h}: ${err}; left out.`); else rowErrors.push(`${h}: ${err}.`); }
+          if (err) { if (opts.lenient) { result.warnings.push(`${label(rec.row)}: ${h}: ${err}; left out.`); opts.onLeftOut?.(rec.row, h, cell); } else rowErrors.push(`${h}: ${err}.`); }
           else for (const [p, v] of staged) setPath(system, p, v);
           return;
         }
         if (res.spec.kind !== 'string' && EMPTY_MARKS.has(cell.toLowerCase())) return;
         const read = readCell(cell, res.spec);
-        if ('error' in read) { if (opts.lenient) result.warnings.push(`${label(rec.row)}: ${h}: ${read.error}; left out.`); else rowErrors.push(`${h}: ${read.error}.`); }
+        if ('error' in read) { if (opts.lenient) { result.warnings.push(`${label(rec.row)}: ${h}: ${read.error}; left out.`); opts.onLeftOut?.(rec.row, h, cell); } else rowErrors.push(`${h}: ${read.error}.`); }
         else setPath(system, res.spec.path, read.value);
       });
     }

@@ -115,6 +115,24 @@ describe('reading notes', () => {
     const w = r.parsed.templates[0]!.system as any;
     assert.equal(w.concealability, 4); assert.equal(w.damagePower, undefined);
     assert.ok(r.warnings.some((x) => x.startsWith('w.md: damage:')), r.warnings.join('|'));
+    assert.match(w.description, /Damage: lots/, 'the value is kept as text');
+  });
+  test('legality: a step word sets the field, any other text is kept as text', () => {
+    const r = read([note('a.md', 'type: armor\nlegality: Restricted'), note('b.md', 'type: armor\nlegality: "Partial 4P-K / Full 2P-K"')]);
+    assert.equal((r.parsed.templates.find((t) => t.name === 'a')!.system as any).legality, 'restricted');
+    const b = r.parsed.templates.find((t) => t.name === 'b')!.system as any;
+    assert.equal(b.legality, undefined); assert.match(b.description, /Legality: Partial 4P-K \/ Full 2P-K/);
+    assert.deepEqual(r.warnings, []);
+  });
+  test('a program utility named with "Program" after it', () => {
+    const r = read([note('p.md', 'type: matrix software\nutility: "[[Read-Write Program]]"\nrating: 4')]);
+    assert.equal((r.parsed.templates[0]!.system as any).kind, 'read/write');
+  });
+  test('a critter attribute written "—" reads as 1, noted', () => {
+    const r = read([note('c.md', 'type: critter\nbody: 3\nquickness: 4\nstrength: 3\ncharisma: "—"\nintelligence: 2\nwillpower: 2')]);
+    const c = r.parsed.actors[0]!;
+    assert.match(c.statBlock, /^B Q S C I W\n3 4 3 1 2 2$/m);
+    assert.match(String(c.system.biography), /Charisma: — \(read as 1\)/);
   });
   test('unknown properties are counted, bookkeeping ones are not', () => {
     const r = read([note('a.md', 'type: gear\nflavour: x\nbooks: [b]\nsources: [s]\ntags: [t]'), note('b.md', 'type: gear\nflavour: y')]);
