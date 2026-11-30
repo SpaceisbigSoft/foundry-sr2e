@@ -198,7 +198,7 @@ export function sensorPassed(successes: number, auto: boolean): boolean {
 
 /** The Technical Security Ratings Table (CSH p. 100): [low, high] per column by security level 0–4 ([0, 0] = none). */
 const R = (a: number, b: number): [number, number] => [a, b];
-export const TECH_RATINGS_98: Record<'alarmsInt' | 'alarmsExt' | 'maglocks' | 'cctvExt' | 'cctvInt' | 'ccss', ReadonlyArray<[number, number]>> = {
+const TECH_RATINGS_98: Record<'alarmsInt' | 'alarmsExt' | 'maglocks' | 'cctvExt' | 'cctvInt' | 'ccss', ReadonlyArray<[number, number]>> = {
   alarmsInt: [R(0, 0), R(0, 0), R(2, 3), R(4, 5), R(6, 7)],
   alarmsExt: [R(0, 0), R(0, 0), R(0, 0), R(2, 3), R(4, 5)],
   maglocks: [R(0, 0), R(2, 3), R(4, 5), R(6, 7), R(8, 10)],
@@ -207,7 +207,7 @@ export const TECH_RATINGS_98: Record<'alarmsInt' | 'alarmsExt' | 'maglocks' | 'c
   ccss: [R(0, 0), R(0, 0), R(0, 0), R(3, 4), R(5, 6)],
 };
 /** Biometric maglocks +2 (CSH p. 100). */
-export const BIOMETRIC_98 = 2;
+const BIOMETRIC_98 = 2;
 const BIOMETRIC_LOCKS = ['print', 'retina', 'voice'];
 
 /** The Overall Security Level (CSH p. 98): the components' levels added, ÷ 6 round down, with the GM's modifier, 0–5. */
@@ -276,7 +276,7 @@ const PILOT = [0, 5000, 25000, 500000, 2500000];
 const BAFFLES: Record<string, number> = { car: 5000, bike: 6000, truck: 7500, fixedWing: 7500, rotor: 10000, hovercraft: 3750, boat: 2500, ship: 2500, lta: 2500 };
 const AIRCRAFT = ['rotor', 'fixedWing', 'vectorThrust', 'lta'];
 
-export type ModSkill98 = 'vehicle' | 'electronics' | 'computer';
+type ModSkill98 = 'vehicle' | 'electronics' | 'computer';
 /** A modification's Customization Specifications for this vehicle. */
 export interface ModSpec98 { cost: number | null; tn: number; hours: number; skill: ModSkill98; max?: number; why?: string }
 
@@ -332,7 +332,7 @@ function withLevel(cost: number | null, level: number, max: number, skill: ModSk
 // ---------------------------------------------------------------- Vehicle design (Rigger 2 pp. 108–114, 170–171)
 
 /** The Mark-Up Factors Table's chassis categories (Rigger 2 pp. 108–114); special vehicles 1–2.5 (the GM picks). */
-export const MARKUP_98: Record<string, number> = { bike: 0.5, car: 1, fixedWing: 2.5, hovercraft: 2.5, boat: 1, rotor: 2.5, vectorThrust: 2.5, special: 1 };
+const MARKUP_98: Record<string, number> = { bike: 0.5, car: 1, fixedWing: 2.5, hovercraft: 2.5, boat: 1, rotor: 2.5, vectorThrust: 2.5, special: 1 };
 /** Special designs' secondary multipliers (low end; the GM may go up to the high end): luxury 1.5–2.5, security 2–3, military 3–5, drone 0.1. */
 export const SPECIAL_98: Record<string, [number, number]> = { luxury: [1.5, 2.5], security: [2, 3], military: [3, 5], drone: [0.1, 0.1] };
 

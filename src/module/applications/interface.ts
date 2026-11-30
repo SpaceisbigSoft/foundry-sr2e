@@ -49,7 +49,7 @@ function openApps(): any[] {
 }
 
 /** Re-render the open actor sheets (all, or those `which` picks). */
-export function rerenderActorSheets(which?: (actor: any) => boolean): void {
+function rerenderActorSheets(which?: (actor: any) => boolean): void {
   for (const app of openApps()) {
     const doc = app?.document;
     if (!doc || doc.documentName !== 'Actor' || !app.rendered) continue;
@@ -354,7 +354,7 @@ function bump(input: HTMLInputElement, dir: number, commit = true): boolean {
 }
 
 /** Wrap number fields in − / + buttons (no name: never part of a form's data). */
-export function addSteppers(scope: HTMLElement, selector: string): void {
+function addSteppers(scope: HTMLElement, selector: string): void {
   for (const input of Array.from(scope.querySelectorAll<HTMLInputElement>(selector))) {
     if (input.type !== 'number' || input.closest('.sr2e-stepper') || input.hidden) continue;
     const wrap = document.createElement('span');
@@ -376,7 +376,7 @@ export function addSteppers(scope: HTMLElement, selector: string): void {
 }
 
 /** The scroll wheel changes a number field that has the cursor (one change event when the wheel stops). */
-export function bindWheel(scope: HTMLElement): void {
+function bindWheel(scope: HTMLElement): void {
   if (!setting('numberSteppers', true) || scope.dataset['sr2eWheel']) return;
   scope.dataset['sr2eWheel'] = '1';
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -460,7 +460,7 @@ function rollMemory(form: HTMLFormElement, marker: HTMLElement, okButton: HTMLEl
 }
 
 /** v0.93.4: a Defend or Resist window (an answer to someone else's card): never closed for another roll window. */
-export function isAnswerWindow(el: any): boolean {
+function isAnswerWindow(el: any): boolean {
   try { return Boolean(el?.querySelector?.('.sr2e-resist-preview')); } catch { return false; }
 }
 
@@ -510,7 +510,7 @@ export function markWideSelects(scope: HTMLElement, chars = WIDE_SELECT_CHARS): 
   }
 }
 
-export function enhanceRollDialog(app: any, root: HTMLElement | null): void {
+function enhanceRollDialog(app: any, root: HTMLElement | null): void {
   if (!root?.classList?.contains('sr2e-dialog')) return;
   const form = (root.tagName === 'FORM' ? root : root.querySelector('form')) as HTMLFormElement | null;
   if (!form) return;
@@ -577,7 +577,7 @@ function bumpShownNote(text: string, count: number): boolean {
   return false;
 }
 
-export function registerGroupedNotes(): void {
+function registerGroupedNotes(): void {
   (Hooks as any).once('ready', () => {
     const N: any = (globalThis as any).ui?.notifications;
     if (!N || N.__sr2eGrouped) return;
@@ -642,7 +642,7 @@ function keepWindow(app: any): void {
   save('windows', rememberWindow(mem<WinMemory>('windows', emptyWinMemory()), id || `~${kindOf(app)}`, kindOf(app), id ? pos : { width: pos.width, height: pos.height }));
 }
 
-export function registerWindowMemory(): void {
+function registerWindowMemory(): void {
   const firstSeen = new WeakSet<object>();
   Hooks.on('renderApplicationV2', (app: any, el: HTMLElement, _ctx: any, options: any) => {
     const root: HTMLElement | null = el instanceof HTMLElement ? el : app?.element ?? null;
@@ -666,7 +666,7 @@ export function registerWindowMemory(): void {
 // ---------------------------------------------------------------- settings in sections
 
 /** Foundry's settings window: the system's own settings grouped under headings. */
-export function decorateSettingsConfig(rootIn: HTMLElement): void {
+function decorateSettingsConfig(rootIn: HTMLElement): void {
   const root: HTMLElement | null = (rootIn as any)?.querySelector ? rootIn : (rootIn as any)?.[0] ?? null;
   if (!root) return;
   const keyOf = (g: HTMLElement): string => {

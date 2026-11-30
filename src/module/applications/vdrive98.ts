@@ -57,7 +57,7 @@ function playerOwners(doc: any): string[] {
  * Whether `who` counts as aboard (or at the controls of) `vehicle` when the vehicle lists them (S3, S4, S8): a vehicle
  * no player owns is GM-written; a player's vehicle only for someone a player who owns the vehicle owns too.
  */
-export function onSide(vehicle: any, who: any): boolean {
+function onSide(vehicle: any, who: any): boolean {
   if (!vehicle || !who) return false;
   const vo = playerOwners(vehicle);
   if (!vo.length) return true;
@@ -94,7 +94,7 @@ async function once(message: any, fn: () => Promise<void>): Promise<void> {
 }
 
 /** The combat flag holding the chase record (GM-written). */
-export const CHASE_FLAG = 'vdrive98';
+const CHASE_FLAG = 'vdrive98';
 
 /** Dice rolled with Foundry (shown by Dice So Nice through the card's rolls). */
 function roller(sink: any[]): (count: number) => Promise<number[]> {
@@ -108,7 +108,7 @@ function roller(sink: any[]): (count: number) => Promise<number[]> {
 // ---------------------------------------------------------------- The chase record (on the combat)
 
 /** The started combat, its record and its turn; null outside a started combat. */
-export function chaseNow(): { combat: any; st: X.Chase98; id: string; round: number } | null {
+function chaseNow(): { combat: any; st: X.Chase98; id: string; round: number } | null {
   const combat: any = G()?.combat;
   if (!combat?.started) return null;
   const raw = typeof combat.getFlag === 'function' ? combat.getFlag(SYSTEM_ID, CHASE_FLAG) : combat.flags?.[SYSTEM_ID]?.[CHASE_FLAG];
@@ -116,7 +116,7 @@ export function chaseNow(): { combat: any; st: X.Chase98; id: string; round: num
 }
 
 /** This vehicle's Maneuver Score this turn (from the combat's record), or null. */
-export function scoreNow(vehicle: any): X.Score98 | null {
+function scoreNow(vehicle: any): X.Score98 | null {
   const c = chaseNow();
   return c && vehicle?.uuid ? X.scoreOf(c.st, String(vehicle.uuid), c.id, c.round) : null;
 }
@@ -298,7 +298,7 @@ export function gunnery(ride: any, targetRide: any, still: boolean): TargetNumbe
 export const replacesPosition = (): boolean => X.on('gunneryRows');
 
 /** The Control Pool dice a Crash Test card used (its pool dice), bounded. */
-export function crashPoolDice(snap: any): number {
+function crashPoolDice(snap: any): number {
   const dice: any[] = Array.isArray(snap?.dice) ? snap.dice : [];
   return Math.min(30, dice.filter((d) => d && d.pool).length);
 }
@@ -365,7 +365,7 @@ async function lightTo(v: any): Promise<void> {
  * GM-written record; a world setting only a GM's client can write). Registered in settings.ts.
  */
 export const LIGHT_SETTING = 'vdrive98Lights';
-export const LIGHT_KEEP = 200;
+const LIGHT_KEEP = 200;
 const lightIds = (): string[] => {
   let raw: unknown = [];
   try { raw = G()?.settings?.get?.(SYSTEM_ID, LIGHT_SETTING); } catch { raw = []; }
@@ -780,7 +780,7 @@ export async function relocate(finder: any): Promise<boolean> {
 }
 
 /** A vehicle hitting a wall (Rigger 2 pp. 51–52): stopped (the standard crash) or through it (its own card). */
-export async function hitWall(v: any, barrier: number): Promise<boolean> {
+async function hitWall(v: any, barrier: number): Promise<boolean> {
   if (!X.on('walls') || v?.type !== VEHICLE) return false;
   const speed = Number(v.system?.currentSpeed ?? 0);
   const hit = X.wallCollision(speed, barrier);

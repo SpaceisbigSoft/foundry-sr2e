@@ -47,7 +47,7 @@ export function stunRestNext(o: { first: boolean; successes: number; after: numb
 // ---------------------------------------------------------------- Minimum lifestyle while healing (Core p. 113)
 
 /** Lifestyles from worst to best, then hospitalized. */
-export function lifestyleRank(id: string): number {
+function lifestyleRank(id: string): number {
   if (id === 'hospital') return RULES.UPKEEP.lifestyles.length;
   const i = RULES.UPKEEP.lifestyles.findIndex((l) => l.id === id);
   return i < 0 ? 0 : i;
@@ -85,8 +85,8 @@ export function extendedCareDiscount(tier: string | null | undefined): number {
 }
 
 /** The care rows with a doctor outside a hospital: the Doctoring Table's doctor rows (DOCS_V79.doctoring 'table'), else none. */
-export const DOCTOR_ROWS: readonly string[] = ['medkit', 'home', 'poor', 'terrible'];
-export function doctorInvolved(care: string): boolean {
+const DOCTOR_ROWS: readonly string[] = ['medkit', 'home', 'poor', 'terrible'];
+function doctorInvolved(care: string): boolean {
   return RULES.DOCS_V79.doctoring === 'table' && DOCTOR_ROWS.includes(String(care));
 }
 
@@ -118,7 +118,7 @@ export function discounted(cost: number, tier: string | null | undefined): numbe
 
 // ---------------------------------------------------------------- Healing spells (Core p. 155)
 
-export const healingSpellTimeOn = (): boolean => V().healingSpellTime === 'book';
+const healingSpellTimeOn = (): boolean => V().healingSpellTime === 'book';
 
 /** A healing spell's successes split between boxes and time: boxes first (as many as the wound has), or `toTime` asked for. */
 export function healSplit(successes: number, before: number, toTime?: number): { boxes: number; time: number } {
@@ -155,7 +155,7 @@ type ItemLike = { type?: string; name?: string; system?: Record<string, any> };
 const installed = (it: ItemLike) => it?.type === 'cyberware' && it.system?.['installed'] !== false;
 
 /** The dermal armor rating and whether blood filtration is installed (as the trauma patch's inhibitors read them). */
-export function patchInhibitors(items: Iterable<ItemLike> | null | undefined): { armor: number; bloodFilter: boolean } {
+function patchInhibitors(items: Iterable<ItemLike> | null | undefined): { armor: number; bloodFilter: boolean } {
   let armor = 0;
   let bloodFilter = false;
   for (const it of items ?? []) {
@@ -249,7 +249,7 @@ export function painEditorStatus<T extends string>(status: T, editor: boolean): 
 
 // ---------------------------------------------------------------- Addiction (Shadowtech pp. 87–88)
 
-export const bothOn = (): boolean => V().addictionBoth === 'book';
+const bothOn = (): boolean => V().addictionBoth === 'book';
 export const testsAtWearOff = (): boolean => V().addictionTiming === 'wearOff';
 
 /** The attributes a dose's addiction test is rolled with: both for a drug both physically and mentally addictive. */

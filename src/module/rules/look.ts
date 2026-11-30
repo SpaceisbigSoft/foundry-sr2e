@@ -37,7 +37,7 @@ export const AREAS = ['combat', 'magic', 'matrix', 'rigging', 'street', 'health'
 export type AreaId = typeof AREAS[number];
 
 /** One area colour: base (borders, filled boxes), text (headings on the window), tint (card header strip), ink (text on the tint). */
-export interface AreaColours { base: string; text: string; tint: string; ink: string }
+interface AreaColours { base: string; text: string; tint: string; ink: string }
 
 export interface Palette {
   page: string; window: string; header: string; headerText: string; headerAccent: string;
@@ -142,9 +142,9 @@ const CONTRAST_AREAS: Record<AreaId, AreaColours> = {
 };
 const CONTRAST_MATRIX_CYAN: AreaColours = { base: '#65cfd3', text: '#6fd9dd', tint: '#00383c', ink: '#ffffff' };
 
-export function isTheme(v: unknown): v is ThemeId { return (THEMES as readonly string[]).includes(String(v)); }
-export function isPreset(v: unknown): v is PresetId { return (PRESETS as readonly string[]).includes(String(v)); }
-export function isThemeChoice(v: unknown): v is ThemeChoice { return (THEME_CHOICES as readonly string[]).includes(String(v)); }
+function isTheme(v: unknown): v is ThemeId { return (THEMES as readonly string[]).includes(String(v)); }
+function isPreset(v: unknown): v is PresetId { return (PRESETS as readonly string[]).includes(String(v)); }
+function isThemeChoice(v: unknown): v is ThemeChoice { return (THEME_CHOICES as readonly string[]).includes(String(v)); }
 
 /** v0.93.4: a stored theme choice, cleaned: the old 'dark' / 'light' values are Street / Corp, anything unknown follows Foundry. */
 export function normalizeThemeChoice(v: unknown): ThemeChoice {
@@ -212,7 +212,7 @@ function channel(c: number): number {
   return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }
 
-export function luminance(hex: string): number {
+function luminance(hex: string): number {
   const [r, g, b] = hexToRgb(hex);
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
@@ -224,7 +224,7 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-export interface ContrastPair { fg: string; bg: string; min: number; what: string }
+interface ContrastPair { fg: string; bg: string; min: number; what: string }
 
 /**
  * Every text/background pair the stylesheet uses, with its minimum ratio: 4.5 for text (WCAG AA),
@@ -317,7 +317,7 @@ export function paletteVars(p: Palette): Record<string, string> {
  * `sr2e-preset-<id>`) and set only on our windows and cards (LOOK_SCOPE), in the system cascade layer.
  * Elsewhere the variables follow Foundry's interface scheme (Street on dark, Corp on light).
  */
-export const LOOK_SCOPE = ':is(.sr2e-look, .sr2e-card, .sr2e-hover-card)';
+const LOOK_SCOPE = ':is(.sr2e-look, .sr2e-card, .sr2e-hover-card)';
 /** v0.93.4: the class of a window that shows another theme than the body's (see paletteCss). */
 export const WINDOW_THEME_PREFIX = 'sr2e-wtheme-';
 
@@ -375,8 +375,8 @@ export function lookBody(v: LookSettings): { classes: string[]; style: Record<st
 
 export type TrackKind = 'physical' | 'stun' | 'matrix';
 
-export interface MonitorBox { value: number; filled: boolean; dead?: boolean }
-export interface WoundGroup { label: string; title: string; size: number; boxes: MonitorBox[]; now: boolean; last: boolean }
+interface MonitorBox { value: number; filled: boolean; dead?: boolean }
+interface WoundGroup { label: string; title: string; size: number; boxes: MonitorBox[]; now: boolean; last: boolean }
 export interface TrackView {
   track: TrackKind; label: string; filled: number; boxes: number; groups: WoundGroup[];
   /** The label of the group the damage has reached ('' when none). */
@@ -644,7 +644,7 @@ export function cardKindLabel(kind: string | undefined): string {
 
 // ---------------------------------------------------------------- Portraits found by name
 
-export const PORTRAIT_EXTS = ['webp', 'png', 'jpg', 'jpeg', 'avif'] as const;
+const PORTRAIT_EXTS = ['webp', 'png', 'jpg', 'jpeg', 'avif'] as const;
 
 /** A name as a loose key: lower case, accents and anything but letters and digits dropped. */
 export function portraitKey(s: string): string {
@@ -676,7 +676,7 @@ export function portraitFor(name: string, files: readonly string[]): string | nu
 }
 
 /** Foundry's and the system's stand-in pictures: a portrait set by hand is never one of these. */
-export const DEFAULT_PORTRAITS = ['icons/svg/mystery-man.svg', 'icons/svg/mystery-man-black.svg'] as const;
+const DEFAULT_PORTRAITS = ['icons/svg/mystery-man.svg', 'icons/svg/mystery-man-black.svg'] as const;
 export function isDefaultPortrait(src: string | null | undefined, extra: readonly string[] = []): boolean {
   const s = String(src ?? '').trim();
   // Only Foundry's stand-in (and any default the caller names): other icons/svg/ pictures were chosen by someone.

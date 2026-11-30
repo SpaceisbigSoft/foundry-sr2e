@@ -45,14 +45,14 @@ const diceText = (r: SuccessTestResult): string => r.dice.map((d) => Number(d.to
 
 // ================================================================ The Team Karma Pool
 
-export const TEAM_POOL = 'teamPool95';
+const TEAM_POOL = 'teamPool95';
 
-export function teamNow(): C.TeamPool {
+function teamNow(): C.TeamPool {
   try { return C.teamPoolOf(G().settings.get(SYSTEM_ID, TEAM_POOL)); } catch { return C.teamPoolOf(null); }
 }
 
 /** The id a character is listed under: the world actor's (an unlinked token is its base actor). */
-export function memberId(actor: any): string {
+function memberId(actor: any): string {
   if (!actor) return '';
   return String(actor.isToken ? actor.token?.actorId ?? '' : actor.id ?? '');
 }
@@ -70,7 +70,7 @@ export const teamKarmaFor = (actor: any): boolean => teamKarmaLeft(actor) > 0;
  * Run a GM-side operation: on the GM's own client under the GM lock (inline when a re-run already holds it, judged as
  * that re-run's author), otherwise through the relay (judged by the socket's sender there).
  */
-export async function gmRun(op: 'teamKarma' | 'core95', data: Record<string, any>): Promise<{ ok: boolean; note?: string }> {
+async function gmRun(op: 'teamKarma' | 'core95', data: Record<string, any>): Promise<{ ok: boolean; note?: string }> {
   const gm: any = activeGm();
   if (gm?.isSelf) {
     const fn = op === 'teamKarma' ? teamRelay : core95Relay;
@@ -350,12 +350,12 @@ export async function teamWindowAction(target: HTMLElement, root: HTMLElement | 
 
 // ================================================================ Racism and Charisma
 
-export const RACISM_FLAG = 'racism95';
+const RACISM_FLAG = 'racism95';
 
-export const racismOfActor = (npc: any): C.Racism | null => C.racismOf(npc?.getFlag?.(SYSTEM_ID, RACISM_FLAG) ?? npc?.flags?.[SYSTEM_ID]?.[RACISM_FLAG]);
+const racismOfActor = (npc: any): C.Racism | null => C.racismOf(npc?.getFlag?.(SYSTEM_ID, RACISM_FLAG) ?? npc?.flags?.[SYSTEM_ID]?.[RACISM_FLAG]);
 
 /** The GM rolls an NPC's racism (2D6 − 6, then the Racism Table) and keeps it on the NPC; a whispered card says what. */
-export async function rollRacism(npc: any): Promise<C.Racism | null> {
+async function rollRacism(npc: any): Promise<C.Racism | null> {
   if (!isGm() || !npc || !C.racismBook()) return null;
   const rolls: any[] = [];
   const two = await d6(2, rolls);
@@ -371,14 +371,14 @@ export async function rollRacism(npc: any): Promise<C.Racism | null> {
 }
 
 /** "Racism (Orks, Trolls) +3", or "no racism". */
-export function racismText(r: C.Racism | null): string {
+function racismText(r: C.Racism | null): string {
   if (!r || !r.points) return tx('SR2E.Core95.Racism.none');
   const whom = r.all ? tx('SR2E.Core95.Racism.all') : r.against.map((m) => escHtml(metatypeLabel(m))).join(', ');
   return tx('SR2E.Core95.Racism.line', { whom, points: r.points });
 }
 
 /** The GM clears an NPC's racism (the metatype table stands in again). */
-export async function clearRacism(npc: any): Promise<void> {
+async function clearRacism(npc: any): Promise<void> {
   if (!isGm() || !npc) return;
   await replaceFlag(npc, RACISM_FLAG, { points: 0, all: false, against: [], own: String(npc.system?.metatype ?? 'human').toLowerCase(), at: 0 });
 }
@@ -397,7 +397,7 @@ const offsetOf = (speaker: any, npc: any, r: C.Racism): number | null => {
  * which never shows it (the points are known only to the GM, Core p. 182); the GM's preview does.
  */
 /** The racism row's modifier id (Core p. 182: the target number is known only to the GM). */
-export const RACISM_MOD_ID = 'racism95';
+const RACISM_MOD_ID = 'racism95';
 
 export function racismFor(speaker: any, npc: any, preview = false): { mod: TargetNumberModifier | null } | null {
   if (!C.racismBook()) return null;
@@ -456,7 +456,7 @@ export async function core95Relay(data: Record<string, any>, user: any): Promise
 // ================================================================ Training
 
 const MARK_FLAG = 'training95';
-export const trainingMark = (actor: any, id: string): { self: number | null; help: number } => C.trainingMarkOf(actor?.getFlag?.(SYSTEM_ID, MARK_FLAG)?.[id]);
+const trainingMark = (actor: any, id: string): { self: number | null; help: number } => C.trainingMarkOf(actor?.getFlag?.(SYSTEM_ID, MARK_FLAG)?.[id]);
 
 /**
  * The "Instructor" button with the book's training tests: the student's own test first (once), then the instructor.
@@ -484,7 +484,7 @@ export async function trainingChoice(actor: any, trainingId: string): Promise<bo
 }
 
 /** The student's own training test (Companion p. 50): its successes divide the base time. */
-export async function trainingSelfTest(actor: any, trainingId: string): Promise<SuccessTestResult | null> {
+async function trainingSelfTest(actor: any, trainingId: string): Promise<SuccessTestResult | null> {
   const t: any = [...(actor?.system?.training ?? [])].find((x: any) => x.id === trainingId);
   if (!t || !C.trainingBook() || typeof actor.core95Test !== 'function') return null;
   const tn = C.trainingSelfTn({ attribute: Boolean(t.attribute), to: Number(t.to) });
