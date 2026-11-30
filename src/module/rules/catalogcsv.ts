@@ -604,6 +604,8 @@ const TYPE_COLUMN_FALLBACK: Partial<Record<CatalogueType, string>> = { spell: 's
 function norm(s: string): string {
   return String(s ?? '').toLowerCase().replace(/[¥￥]/g, 'nuyen').replace(/[^a-z0-9]/g, '');
 }
+/** v0.99.7: the header comparison above, for the Obsidian notes reader (rules/obsidian.ts). */
+export const normHeader = norm;
 
 const EMPTY_MARKS = new Set(['-', '–', '—', 'n/a', 'na']);
 
@@ -801,8 +803,20 @@ export function rowsToTemplates(text: string, opts: { defaultType?: string; exis
     result.errors.push({ row, message: 'A quote (") opened here is never closed, so every row after it was read as one cell.' }));
   const head = records[0];
   if (!head) { result.warnings.push('Nothing to import.'); return result; }
-  const headers = head.cells;
-  const body = records.slice(1);
+  return recordsToTemplates(head.cells, records.slice(1), { ...opts, headRow: head.row }, result);
+}
+
+/**
+ * v0.99.7: the table half of `rowsToTemplates`, for rows that come from somewhere other than pasted text (the
+ * Obsidian notes reader, rules/obsidian.ts, makes one row per note). `lenient`: a cell that can't be read is left
+ * out with a warning instead of dropping its row (a note keeps the fields that could be read). `rowLabel` names a
+ * row in warnings ("Row 5" by default). Errors keep the row number, so a caller can map them back.
+ */
+export function recordsToTemplates(headers: string[], body: Array<{ cells: string[]; row: number }>,
+  opts: { defaultType?: string; existing?: ItemTemplate[]; makeId: () => string; lenient?: boolean; rowLabel?: (row: number) => string; headRow?: number },
+  result: CatalogueImport = { templates: [], errors: [], warnings: [], unknownColumns: [], columns: [] }): CatalogueImport {
+  const head = { row: opts.headRow ?? 1 };
+  const label = opts.rowLabel ?? ((row: number) => `Row ${row}`);
   const defaultType = opts.defaultType ? catalogueTypeOf(opts.defaultType) : null;
   if (opts.defaultType && !defaultType) result.errors.push({ row: 1, message: `"${opts.defaultType}" is not an item type.` });
 
@@ -881,13 +895,16 @@ export function rowsToTemplates(text: string, opts: { defaultType?: string; exis
         }
         if (res.kind === 'raw') { setPath(system, res.path, inferRaw(cell)); return; }
         if (res.kind === 'shorthand') {
-          const err = res.shorthand.apply(cell, (p, v) => setPath(system, p, v));
-          if (err) rowErrors.push(`${h}: ${err}.`);
+          // v0.99.7: a lenient shorthand that fails sets nothing (its fields are written only once it succeeds).
+          const staged: Array<[string, unknown]> = [];
+          const err = res.shorthand.apply(cell, (p, v) => staged.push([p, v]));
+          if (err) { if (opts.lenient) result.warnings.push(`${label(rec.row)}: ${h}: ${err}; left out.`); else rowErrors.push(`${h}: ${err}.`); }
+          else for (const [p, v] of staged) setPath(system, p, v);
           return;
         }
         if (res.spec.kind !== 'string' && EMPTY_MARKS.has(cell.toLowerCase())) return;
         const read = readCell(cell, res.spec);
-        if ('error' in read) rowErrors.push(`${h}: ${read.error}.`);
+        if ('error' in read) { if (opts.lenient) result.warnings.push(`${label(rec.row)}: ${h}: ${read.error}; left out.`); else rowErrors.push(`${h}: ${read.error}.`); }
         else setPath(system, res.spec.path, read.value);
       });
     }
@@ -900,12 +917,12 @@ export function rowsToTemplates(text: string, opts: { defaultType?: string; exis
     const tpl: ItemTemplate = { id: old?.id ?? opts.makeId(), type: rt.type, name, system };
     const dup = byKey.get(k);
     if (dup !== undefined) {
-      result.warnings.push(`Row ${rec.row}: "${name}" (${rt.type}) appears twice; the later row wins.`);
+      result.warnings.push(`${label(rec.row)}: "${name}" (${rt.type}) appears twice; the later row wins.`);
       tpl.id = result.templates[dup]!.id;
       result.templates[dup] = tpl;
       return;
     }
-    if (old) result.warnings.push(`Row ${rec.row}: "${name}" replaces the existing ${rt.type} template.`);
+    if (old) result.warnings.push(`${label(rec.row)}: "${name}" replaces the existing ${rt.type} template.`);
     byKey.set(k, result.templates.length);
     result.templates.push(tpl);
   });

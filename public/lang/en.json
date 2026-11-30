@@ -21837,6 +21837,30 @@
         "boostedVcr": "boosted reflexes can never be used with a vehicle control rig (Street Samurai Catalog p. 87)",
         "orthoPlating": "orthoskin is not compatible with dermal plating (Shadowtech p. 17)"
       }
+    },
+    "Obsidian997": {
+      "button": "Import from Obsidian notes…",
+      "title": "Import from Obsidian notes",
+      "intro": "Choose a folder of notes (or Markdown files, or a .zip of them). Each note with a <code>type</code> property (weapon, armor, gear, cyberware, bioware, spell, adept power, focus, cyberdeck, program, vehicle, drone, critter…) becomes a catalogue entry; its other properties fill the fields by the same names the spreadsheet paste understands. Nothing is changed until you choose Load.",
+      "folder": "A folder of notes",
+      "files": "Or notes and .zip files",
+      "desc": "Use each note’s text as the description",
+      "skipStatus": "Leave out notes whose status is",
+      "kinds": "Read these kinds",
+      "formatHint": "The format, a blank template and a made-up example are in the system’s docs (OBSIDIAN-IMPORT.md). What comes from a book stays at your table: don’t share the result.",
+      "noFiles": "Choose a folder or some notes first.",
+      "tooMuch": "Only the first 200 MB of files were read.",
+      "nothing": "Nothing to import: {notes} notes read, {skipped} left out (the console lists why).",
+      "read": "{notes} notes read. They make:",
+      "leftOut": "{n} notes are left out:",
+      "notRead": "{n} values couldn’t be read; those notes keep their other fields.",
+      "unknown": "Properties no field uses (ignored): {fields}.",
+      "fileProblems": "{n} problems reading the files.",
+      "consoleHint": "The browser console (F12) lists every note left out and every value not read.",
+      "load": "Load into this world",
+      "save": "Save as a catalogue file",
+      "cancel": "Cancel",
+      "critters": "Critters"
     }
   },
   "TYPES": {

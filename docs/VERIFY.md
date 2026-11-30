@@ -3040,3 +3040,12 @@ Switches in `RULES.MAGIC_V920` (`rules/config92.ts`); the first choice is the ne
 | Names | The system's: Projectile Weapons, Throwing Weapons, Rotorcraft (Rotor), Fixed-wing Aircraft (Winged), Vectored Thrust; Sailboat kept | Core p. 69 |
 | A known gap | An attribute's path that runs through other skills uses each skill link's arrow the skill-to-skill way, so it can cross an arrow the book's attribute tracing would stop at (e.g. Charisma to Sorcery through Psychology, +22: far past any useful TN) | Core p. 68 |
 | Not included | The Awakenings p. 94 magical web (Enchanting and the revised links) and the Companion's revised web | Awakenings p. 94; Companion p. 47 |
+
+## v0.99.7 Obsidian notes import, from memory
+
+The notes import (`rules/obsidian.ts`, docs/OBSIDIAN-IMPORT.md) reads the user's own notes; it holds no item data. Two readings are rules-shaped:
+
+| What | The reading | Source |
+|---|---|---|
+| Weapon class → skill (`WEAPON_CLASS_SKILLS`) | Pistols, SMGs, assault rifles, shotguns and other rifles: Firearms with that specialization; machine guns, assault cannons, mortars, flamethrowers, lasers and sentry guns: Gunnery; grenade and missile launchers: Launch Weapons; bows, crossbows, spear guns, harpoon guns and slings: Projectile Weapons; thrown: Throwing Weapons; edged, clubs, pole arms/staffs, whips: their own skills (melee); any other melee class: Unarmed Combat. Used only when the note names no skill | The Core Rulebook's weapon skills (page not checked) and the system's starter templates; VERIFY |
+| Legality codes | A code such as 4-E or 6P-CC is not mapped onto the system's four legality steps (Legal, Needs a permit, Restricted, Forbidden); it goes into the description | Shadowtech pp. 103–104 (the code's number is the police TN, its letters the category) |
