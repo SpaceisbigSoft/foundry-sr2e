@@ -37,6 +37,12 @@
       "url": "systems/shadowrun2e_unified/media/screenshot-tools.png",
       "caption": "The SR2e tools window: every tool in one place, with its hotkey",
       "flags": {}
+    },
+    {
+      "type": "screenshot",
+      "url": "systems/shadowrun2e_unified/media/screenshot-setup.png",
+      "caption": "Setting up a campaign: the GM panel's Getting started beside the walkthrough journal",
+      "flags": {}
     }
   ],
   "esmodules": [

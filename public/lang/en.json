@@ -19307,7 +19307,7 @@
       },
       "gmPanel": {
         "label": "GM panel",
-        "hint": "The scene, combat, the party, NPCs, the world, the log and setup in one window."
+        "hint": "The scene, combat, the party, NPCs, the world and players' requests, with History (undo), Setup and Tools, in one window."
       },
       "sceneBuilder": {
         "label": "Scene builder",
@@ -19326,7 +19326,7 @@
         "hint": "The odds of a test and the target number with its modifiers (GM panel, NPCs tab)."
       },
       "undoLog": {
-        "label": "Undo and the log",
+        "label": "Undo and History",
         "hint": "Undo the system's own changes, step by step, and see the recent rolls (GM panel, History)."
       },
       "requests": {
