@@ -137,7 +137,7 @@ const description = (aliases = ['desc', 'notes', 'note', 'text']): Col => str('d
 
 /** Cost, Availability, Street Index and legality, as the weapon, armor, gear and cyberware models have them. */
 const buying = (): Col[] => [
-  int('cost', ['price', 'nuyen', 'yen', 'costnuyen', 'pricenuyen'], 'Cost in nuyen (¥ signs and thousands separators are fine).', { min: 0 }),
+  int('cost', ['price', 'nuyen', 'yen', 'costnuyen', 'pricenuyen', 'baseprice', 'listprice', 'basecost'], 'Cost in nuyen (¥ signs and thousands separators are fine).', { min: 0 }),
   str('availability', ['avail', 'availability', 'availabilitytn'], 'Availability as text, e.g. "6/14 days".'),
   num('streetIndex', ['streetindex', 'si', 'index', 'street'], 'Street Index (multiplies the cost).', { min: 0 }),
   choice('legality', LEGALITY, ['legal', 'law', 'legalstatus'], 'Legality category.', LEGALITY_WORDS),
@@ -393,7 +393,7 @@ export const CATALOGUE_COLUMNS: Record<CatalogueType, CatalogueColumn[]> = {
     bool('tortoise', ['noasist'], 'A tortoise (no ASIST).'),
     bool('realityFilter', ['filter'], 'A reality filter.'),
     bool('living', ['livingpersona', 'otaku'], 'An otaku\'s living persona.'),
-    int('cost', ['price', 'nuyen', 'yen', 'costnuyen'], 'What it cost in nuyen.', { min: 0 }),
+    int('cost', ['price', 'nuyen', 'yen', 'costnuyen', 'baseprice', 'listprice', 'basecost'], 'What it cost in nuyen.', { min: 0 }),
     // v0.91.1: Availability, Street Index and legality, so a deck can be found in the shop (its cost is above).
     ...buying().filter((c) => c.path !== 'cost'),
     description(),

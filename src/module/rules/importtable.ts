@@ -91,9 +91,13 @@ export function tableFromRows(source: string, sheet: string, rows: readonly (rea
     headers = headers.slice(0, MAX_TABLE_COLUMNS);
   }
   const body: DelimitedRecord[] = [];
+  const headNorm = headers.map((x) => bare(x));
   for (let i = h + 1; i < rows.length; i++) {
     const cells = (rows[i] ?? []).slice(0, headers.length).map(clean);
     if (!cells.some((c) => c !== '')) continue;
+    // v0.99.7 (the owner's master tables): the header repeated above each section of a long sheet isn't a row.
+    const same = cells.filter((c, k) => c !== '' && headNorm[k] !== '' && bare(c) === headNorm[k]).length;
+    if (same >= 2 && same >= cells.filter((c) => c !== '').length * 0.6) continue;
     if (body.length >= MAX_TABLE_ROWS) { errors.push(`${where}: more than ${MAX_TABLE_ROWS} rows; only the first ${MAX_TABLE_ROWS} were read.`); break; }
     body.push({ cells, row: firstRow + i });
   }

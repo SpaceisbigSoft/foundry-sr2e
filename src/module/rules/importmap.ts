@@ -37,6 +37,7 @@ const FOREIGN_KINDS: Readonly<Record<string, ImportKind>> = {
   panzerung: 'armor', rustung: 'armor', armadura: 'armor', armaduras: 'armor', armure: 'armor', armatura: 'armor',
   ausrustung: 'gear', equipo: 'gear', equipamiento: 'gear', equipement: 'gear', equipaggiamento: 'gear', ausstattung: 'gear',
   zauber: 'spell', zauberspruch: 'spell', hechizo: 'spell', hechizos: 'spell', conjuro: 'spell', incantesimo: 'spell',
+  cybertech: 'cyberware', cyberwear: 'cyberware', biowear: 'cyberware', bioware: 'cyberware', genetech: 'cyberware',
   fahrzeug: 'vehicle', fahrzeuge: 'vehicle', vehiculo: 'vehicle', vehiculos: 'vehicle', vehicule: 'vehicle', veicolo: 'vehicle', drohne: 'vehicle', dron: 'vehicle',
   kreatur: 'critter', criatura: 'critter', creature: 'critter', critter: 'critter',
   fertigkeit: 'skill', habilidad: 'skill', competence: 'skill', abilita: 'skill',
@@ -76,7 +77,7 @@ function kindWordFor(t: Pick<ImportTable, 'source' | 'sheet'>): string | null {
   const base = (t.source.split('/').pop() ?? t.source).replace(/\.[a-z0-9]+$/i, '');
   for (const w of [t.sheet, base]) {
     if (!w) continue;
-    for (const v of [w, w.replace(/s$/i, ''), w.replace(/es$/i, '')]) if (noteKindOf(v)) return v;
+    for (const part of [w, ...w.split(/[\s_\-/&+,]+/)]) for (const v of [part, part.replace(/s$/i, ''), part.replace(/es$/i, '')]) if (v && noteKindOf(v)) return v;
   }
   return null;
 }
@@ -87,7 +88,13 @@ const CURRENCY_HEADER = /^\s*[$€£¥￥]\s*$/;
 /** The kind a table's own name suggests: the sheet's tab ("Weapons"), else the file name ("cyberware.csv"). */
 export function defaultKindFor(t: Pick<ImportTable, 'source' | 'sheet'>): ImportKind | null {
   const base = (t.source.split('/').pop() ?? t.source).replace(/\.[a-z0-9]+$/i, '');
-  return (t.sheet ? kindOfCell(t.sheet) : null) ?? kindOfCell(base) ?? kindOfCell(base.split(/[\s_\-]+/).pop() ?? '');
+  // The whole name, then its words ("Biowear-Genetech", "SR2 Master - Weapons"), the sheet's before the file's.
+  for (const w of [t.sheet, base]) {
+    if (!w) continue;
+    const k = kindOfCell(w) ?? w.split(/[\s_\-/&+,]+/).map((x) => kindOfCell(x)).find(Boolean);
+    if (k) return k;
+  }
+  return null;
 }
 
 /** One choice of the column menu: the header a column is read as, and its label. */
@@ -297,6 +304,8 @@ export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; reme
   // A list headed by its kind ("Spell", "Weapon", "Program") whose cells aren't kinds: that column holds the names,
   // and the header gives the default kind.
   let headerKind: ImportKind | null = null;
+  // A header that ends in "name" ("Vehicle Name", "Spell Name").
+  if (nameColumn < 0) nameColumn = norms.findIndex((n) => n.length > 4 && n.endsWith('name'));
   if (nameColumn < 0) {
     for (let i = 0; i < t.headers.length && nameColumn < 0; i++) {
       // Only the system's own kind words here ("Spell", "Weapon"): a foreign word or a weapon class as a header is
@@ -306,8 +315,16 @@ export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; reme
       const k = nk ? (nk.kind === 'item' ? nk.type : nk.kind) : null;
       if (!k || TYPE_WORDS.has(norms[i]!)) continue;
       const cells = t.rows.map((r) => r.cells[i] ?? '').filter(Boolean);
-      if (cells.length && cells.filter((c) => kindOfCell(c)).length < cells.length / 2) { nameColumn = i; headerKind = k; }
+      if (cells.length && cells.filter((c) => kindOfCell(c)).length < cells.length / 2 && nameLike(t, i) > 0) { nameColumn = i; headerKind = k; }
     }
+  }
+  // v0.99.7 (the owner's master tables): no header says "name", so the column that reads most like names: text,
+  // nearly every row filled, nearly all different ("Subcategory" beside a "Category" of section headings).
+  if (nameColumn < 0) {
+    let best = -1;
+    let score = 0;
+    for (let i = 0; i < t.headers.length; i++) { const sc = nameLike(t, i); if (sc > score) { score = sc; best = i; } }
+    nameColumn = best;
   }
   if (!defaultKind && headerKind) defaultKind = headerKind;
   // The kind column: sr2e_type first, then a Type/Kind/Category column whose values are mostly kinds. A Type column
@@ -349,6 +366,23 @@ export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; reme
   });
   refreshAuto(t, plan);
   return plan;
+}
+
+/**
+ * How much a column reads like names, 0 when not at all: most rows filled, mostly text (not numbers, codes or kinds),
+ * nearly all values different, a few letters long. Higher is more name-like.
+ */
+export function nameLike(t: ImportTable, i: number): number {
+  const all = t.rows.map((r) => (r.cells[i] ?? '').trim());
+  const cells = all.filter(Boolean);
+  if (cells.length < Math.max(1, t.rows.length * 0.6)) return 0;
+  const texty = cells.filter((c) => /[a-z]{3}/i.test(c) && !/^[-+]?[\d.,\s/()%¥]+[a-z]{0,3}$/i.test(c) && !kindOfCell(c)).length;
+  if (texty < cells.length * 0.8) return 0;
+  const unique = new Set(cells.map((c) => c.toLowerCase())).size / cells.length;
+  if (unique < 0.8) return 0;
+  const avg = cells.reduce((a, c) => a + c.length, 0) / cells.length;
+  if (avg < 3 || avg > 80) return 0;
+  return unique + texty / cells.length;
 }
 
 function validKind(k: string | undefined): ImportKind | typeof SKIP | '' {
@@ -468,8 +502,13 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
       const n = normHeader(k);
       if (used.has(n)) return; // the first column read as a field wins
       used.add(n);
-      const fixed = kind === 'vehicle' && headerTarget('vehicle', k)?.startsWith('handling') ? dateAsFraction(v) : null;
+      // A date in any field but the description is a spreadsheet's doing (Handling 4/8, Concealability 2/9 typed into
+      // Excel): read back as month/day. Only a whole-date cell ("2025-02-09", or Excel's "9-Feb" in a CSV).
+      const fixed = n !== 'description' && n !== 'desc' && (/^\d{4}-\d{2}-\d{2}$/.test(v.trim()) || (kind === 'vehicle' && headerTarget('vehicle', k)?.startsWith('handling'))) ? dateAsFraction(v) : null;
       if (fixed) out.restored.push(`${rowLabel(t, r.row)}: ${k}: the date ${v} read back as ${fixed}.`);
+      // A tick written as the header's initial or word ("D" or "Drone" under "Drone?") in a yes/no column is a yes.
+      const mark = !fixed && isYesNoColumn(kind, k) && markFor(k, v) ? 'yes' : null;
+      if (mark) { lines.push(`${yamlString(k)}: "yes"`); return; }
       // A description written as HTML (another tool's export) is read as its text, not shown with its tags.
       const text = !fixed && (n === 'description' || n === 'desc') && /<\/?[a-z][^>]*>/i.test(v) ? htmlToText(v) : null;
       lines.push(`${yamlString(k)}: ${yamlString(fixed ?? text ?? v)}`);
@@ -478,6 +517,21 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     out.notes.push({ path, text: lines.join('\n') });
   }
   return out;
+}
+
+/** Does this header fill a yes/no field for the kind? */
+function isYesNoColumn(kind: string, header: string): boolean {
+  const n = normHeader(header);
+  if (kind === 'vehicle') return VEHICLE_COLUMNS.some((c) => c.kind === 'boolean' && (normHeader(c.path) === n || c.aliases.some((a) => normHeader(a) === n)));
+  if (!(CATALOGUE_COLUMNS as Record<string, unknown>)[kind]) return false;
+  return resolveColumn(kind as CatalogueType, header)?.kind === 'boolean';
+}
+
+/** "D" or "Drone" under "Drone?": the header's first letter or its word, as a tick. */
+function markFor(header: string, cell: string): boolean {
+  const h = normHeader(header);
+  const c = normHeader(cell);
+  return !!h && !!c && (c === h || (c.length === 1 && h.startsWith(c)));
 }
 
 /** HTML from another tool as plain text: paragraphs and breaks as new lines, tags dropped, entities decoded. */

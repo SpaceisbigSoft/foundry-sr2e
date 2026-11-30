@@ -52,7 +52,7 @@ When the same thing is in two files, the file read later wins (in the order you 
 
 Tick **Remember these choices for files with the same columns** (on by default) and the next file with the same headers, in any order, comes up with your choices already made. The choices are kept in the world.
 
-A spreadsheet often turns a value like `4/8` into a date. A vehicle's *Handling* that arrives as a date (or as Excel's `8-Apr` text in a CSV) is read back as `4/8` (month/day) and the console says so; anywhere else, a column with dates gets a ⚠ in the window so you can check the original.
+A spreadsheet often turns a value like `4/8` or `2/9` into a date. A cell that is a whole date (in any column but the description) is read back as `4/8` (month/day), as is Excel's `8-Apr` text in a vehicle's *Handling*, and the console says so; a column with dates also gets a ⚠ in the window so you can check the original. A spreadsheet set to day/month turns `4/8` into 4 August, which reads back as `8/4`: check those.
 
 ## Markdown notes with a table
 
