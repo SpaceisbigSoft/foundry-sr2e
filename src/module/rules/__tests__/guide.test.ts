@@ -106,7 +106,9 @@ describe('v0.66.0 player guide topics', () => {
       // v0.95.0: the core book rules added.
       'rules-v095-core',
       // v0.96.0: the health book rules added.
-      'rules-v096-health']);
+      'rules-v096-health',
+      // 0.99.7 (docs): the first session.
+      'first-session']);
     for (const t of GUIDE_TOPICS) {
       if (general.has(t.id)) assert.equal(t.headings.length, 0, t.id);
       else assert.ok(t.headings.length > 0, `${t.id} has no headings`);
@@ -128,8 +130,21 @@ describe('v0.66.0 player guide topics', () => {
     const titles = new Set(GUIDE_TOPICS.map((t) => t.title.toLowerCase()));
     for (const c of GUIDE_CATEGORIES) assert.ok(!titles.has(c.label.toLowerCase()), c.label);
     assert.equal(new Set(GUIDE_CATEGORIES.map((c) => c.id)).size, GUIDE_CATEGORIES.length);
+    // 0.99.7 (docs): the players' categories, then the GM's, then 'What changed' (for everyone) at the very end.
     const firstGm = GUIDE_CATEGORIES.findIndex((c) => c.audience === 'gm');
-    assert.ok(GUIDE_CATEGORIES.slice(firstGm).every((c) => c.audience === 'gm'));
+    assert.equal(GUIDE_CATEGORIES.at(-1)!.id, 'changes');
+    assert.equal(GUIDE_CATEGORIES.at(-1)!.audience, 'players');
+    assert.ok(GUIDE_CATEGORIES.slice(firstGm, -1).every((c) => c.audience === 'gm'));
+    assert.ok(GUIDE_CATEGORIES.slice(0, firstGm).every((c) => c.audience === 'players'));
+  });
+  test('0.99.7 (docs): Start here is short and starts with the first steps; the rules-change topics are in What changed', () => {
+    const start = GUIDE_CATEGORIES[0]!;
+    assert.equal(start.id, 'start');
+    assert.deepEqual(start.topics.slice(0, 2), ['getting-started', 'first-session']);
+    assert.ok(start.topics.length <= 6, start.topics.join(', '));
+    const changes = GUIDE_CATEGORIES.find((c) => c.id === 'changes')!;
+    for (const id of GUIDE_TOPICS.map((t) => t.id).filter((id) => id.startsWith('rules-'))) assert.ok(changes.topics.includes(id), id);
+    assert.equal(changes.label, 'What changed');
   });
   test('guideGroups: players never see GM categories; the GM sees all', () => {
     assert.ok(guideGroups(false).every((g) => g.topics.every((t) => t.audience !== 'gm')));
@@ -305,6 +320,7 @@ describe('v0.66.0 player guide topics', () => {
     for (const t of GUIDE_TOPICS) assert.ok(md.includes(`\n## ${t.title}\n`), t.id);
     assert.ok(md.indexOf('## The GM panel') > md.indexOf('# GM: running the game'));
     assert.ok(md.indexOf('# GM: running the game') > md.indexOf('# NPCs and vehicles'));
+    assert.ok(md.lastIndexOf('\n# What changed\n') > md.indexOf('# GM: setup and world'), 'What changed is last');
     assert.ok(!/<(?!\/?kbd>)[a-z/!][^>]*>/.test(md.replace(/<!--[\s\S]*?-->/, '')), 'no HTML tags but kbd');
   });
 

@@ -1,6 +1,6 @@
 # Bring your own data
 
-The system ships no book data, but most tables already keep their own: a spreadsheet of gear, a folder of notes, a JSON file from another tool. **Import a file…** (GM panel, **Setup** tab, *Item catalogue*) reads them and makes catalogue entries from them: item templates for the Add windows and the shop, vehicles and drones, and critters.
+The system ships no book data, but most tables already keep their own: a spreadsheet of gear, a folder of notes, a JSON file from another tool. **Import a file…** (GM panel, **Setup** in the top row, *Item catalogue*: the first button) reads them and makes catalogue entries from them: item templates for the Add windows and the shop, vehicles and drones, and critters.
 
 What you import is your own. If it copies stats or text from a book, keep the result at your table and don't share it.
 

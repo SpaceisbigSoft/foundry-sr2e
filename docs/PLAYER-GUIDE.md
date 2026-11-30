@@ -9,23 +9,10 @@ How to use the unofficial Shadowrun 2nd Edition system for Foundry VTT: what the
 **Start here**
 
 - [Getting started](#getting-started)
-- [All the tools](#all-the-tools)
-- [Rules updated in v0.79.0](#rules-updated-in-v0790)
-- [Combat rules updated in v0.92.3](#combat-rules-updated-in-v0923)
-- [Gunfire rules added in v0.95.0](#gunfire-rules-added-in-v0950)
-- [Melee, actions and pools added in v0.95.0](#melee-actions-and-pools-added-in-v0950)
-- [Book rules added in v0.95.0: Team Karma, training, contacts and more](#book-rules-added-in-v0950-team-karma-training-contacts-and-more)
-- [Book rules added in v0.96.0: healing, medical bills, patches and addiction](#book-rules-added-in-v0960-healing-medical-bills-patches-and-addiction)
-- [The Unified Rules Revamp (alternate rules)](#the-unified-rules-revamp-alternate-rules)
+- [Your first session](#your-first-session)
 - [Edit mode, Play mode and the toolbar](#edit-mode-play-mode-and-the-toolbar)
-- [The summary bar](#the-summary-bar)
-- [Layouts, the status strip and your turn](#layouts-the-status-strip-and-your-turn)
-- [Your look: theme, colours and text size](#your-look-theme-colours-and-text-size)
-- [Shortcuts, hotkeys and token actions](#shortcuts-hotkeys-and-token-actions)
-- [Printing a sheet and reporting a bug](#printing-a-sheet-and-reporting-a-bug)
+- [All the tools](#all-the-tools)
 - [Troubleshooting](#troubleshooting)
-- [Rules interpretations (†)](#rules-interpretations-)
-- [Credits and licence](#credits-and-licence)
 
 **Rolling and chat cards**
 
@@ -89,6 +76,16 @@ How to use the unofficial Shadowrun 2nd Edition system for Foundry VTT: what the
 - [NPC sheets](#npc-sheets)
 - [Vehicle sheets](#vehicle-sheets)
 
+**Sheets, settings and help**
+
+- [The summary bar](#the-summary-bar)
+- [Layouts, the status strip and your turn](#layouts-the-status-strip-and-your-turn)
+- [Your look: theme, colours and text size](#your-look-theme-colours-and-text-size)
+- [Shortcuts, hotkeys and token actions](#shortcuts-hotkeys-and-token-actions)
+- [Printing a sheet and reporting a bug](#printing-a-sheet-and-reporting-a-bug)
+- [Rules interpretations (†)](#rules-interpretations-)
+- [Credits and licence](#credits-and-licence)
+
 **GM: running the game**
 
 - [The GM panel](#the-gm-panel)
@@ -100,12 +97,22 @@ How to use the unofficial Shadowrun 2nd Edition system for Foundry VTT: what the
 
 **GM: setup and world**
 
-- [Setup tab: players, tokens, kits and the catalogue](#setup-tab-players-tokens-kits-and-the-catalogue)
+- [Setup: players, tokens, kits and the catalogue](#setup-players-tokens-kits-and-the-catalogue)
 - [The catalogue compendium](#the-catalogue-compendium)
 - [Scene builder](#scene-builder)
 - [World tab, hosts, sites and safehouses](#world-tab-hosts-sites-and-safehouses)
 - [NPCs tab: NPC generator and calculator](#npcs-tab-npc-generator-and-calculator)
 - [House rules and settings](#house-rules-and-settings)
+
+**What changed**
+
+- [Rules updated in v0.79.0](#rules-updated-in-v0790)
+- [Combat rules updated in v0.92.3](#combat-rules-updated-in-v0923)
+- [Gunfire rules added in v0.95.0](#gunfire-rules-added-in-v0950)
+- [Melee, actions and pools added in v0.95.0](#melee-actions-and-pools-added-in-v0950)
+- [Book rules added in v0.95.0: Team Karma, training, contacts and more](#book-rules-added-in-v0950-team-karma-training-contacts-and-more)
+- [Book rules added in v0.96.0: healing, medical bills, patches and addiction](#book-rules-added-in-v0960-healing-medical-bills-patches-and-addiction)
+- [The Unified Rules Revamp (alternate rules)](#the-unified-rules-revamp-alternate-rules)
 
 # Start here
 
@@ -119,7 +126,7 @@ Open your character from the **Actors** sidebar. A character sheet has a header 
 
 - **Main**: attributes, derived values, the condition monitor and skills.
 - **Current**: a read-only page of where the character stands now.
-- **Combat**: weapons and armor.
+- **Armory**: weapons and armor.
 - **Effects**: everything acting on the character right now.
 - **Magic**: tradition, spells, foci, spirits. Only for characters with Magic, spells, powers or foci.
 - **Matrix**: only when the character owns a cyberdeck or a program.
@@ -131,110 +138,21 @@ Open your character from the **Actors** sidebar. A character sheet has a header 
 
 A new character starts with the [creation wizard](#the-creation-wizard). A small **?** beside a heading on a sheet opens this guide at the topic for that part, and the book icon in a sheet's title bar (**Guide**) opens the whole guide. The guide window lists every topic on the left, and its search box finds words in all of them.
 
-For a guided walk through the sheet, open Foundry's **Settings** tab, then **Tours**: *SR2e: your character sheet* and *SR2e: adding things*.
+**Tours.** Three short tours point at each part of a window and say what it does: *SR2e: your character sheet*, *SR2e: adding things* (the Add window) and, for the GM, *SR2e: the GM panel*. Start one from the **Tours** button in this guide window, the [SR2e tools](#all-the-tools) window (<kbd>Alt</kbd>+<kbd>T</kbd>), or Foundry's **Settings** tab, then **Tours**. The GM also finds them at the top of the GM panel's **Setup**.
 
-## All the tools
+New to the system? [Your first session](#your-first-session) lists the few things to know first.
 
-Every SR2e tool is in one window, **SR2e tools**. For everyone: the guide, your sheet, Defend, Resist, rolling initiative, ending your turn, the newest chat card, roll privacy, your look and settings, the tours and Report a bug. For the GM also: the GM panel and its tabs (the calculator, undo and the log, requests, setup), the NPC generator, awards, the house rules, the Skill Web, the macros and the GM panel tour. Each tool has a line on what it does, and its hotkey if it has one.
+## Your first session
 
-Open it with <kbd>Alt</kbd>+<kbd>T</kbd>, the **SR2e tools** button at the bottom of the **Actors** sidebar, the **SR2e tools** button at the top of this guide's topic list, or the toolbox in Foundry's toolbar on the left (shown while a scene is on the canvas). The toolbox group also has the most used tools as buttons of their own; its first tool selects tokens as usual.
+**For a player:**
 
-The guide itself opens with <kbd>Alt</kbd>+<kbd>H</kbd>, the book icon in the title bar of every SR2e sheet, or the small **?** beside a heading (that part's topic). [Shortcuts, hotkeys and token actions](#shortcuts-hotkeys-and-token-actions) lists every hotkey.
+- Open your character from the **Actors** sidebar, or press <kbd>Alt</kbd>+<kbd>S</kbd>. If it isn't there, ask the GM to give it to you.
+- A new character starts on the **Creation** tab: **Create character…** opens the [creation wizard](#the-creation-wizard), which takes you through the build step by step.
+- To roll, click a name on the sheet: an attribute, a skill, a weapon's **Attack**. Make your choices in the dialog and click the big button at the bottom ([Rolling a test](#rolling-a-test)).
+- When you are attacked, use the buttons on the chat card: **Defend** first, then **Resist** if you were hit ([Chat cards](#chat-cards-defend-resist-and-apply)).
+- Lost? <kbd>Alt</kbd>+<kbd>H</kbd> opens this guide, and the small **?** beside a heading opens the topic for that part.
 
-## Rules updated in v0.79.0
-
-v0.79.0 corrected rules to follow the official SR2 rulebooks (the core rules and Rigger 2). The GM can put any of them back under the GM's house rules (search for the subject; the old choice is the second one).
-
-- **Ranged combat:** recoil follows the book's table (a second semi-automatic shot +1, each burst +3, a second burst in the same phase +6, full auto +1 per round fired). You can't add more Combat Pool dice to an attack than your skill rating; resisting damage has no limit. Reloading a clip takes both Simple Actions (remove, then insert; a smartgun ejects for free); belts, revolvers and other feeds take a Complex Action. Smartlink II is −2, like Smartlink I. Flechette adds a damage level only against no armor. Thrown grenades scatter 1D6 m (aerodynamic 2D6), launched ones 3D6. Rifles, the LMG, the taser, the missile launcher, bows, crossbows, shuriken and grenades use the book's range table.
-- **Surprise:** the surprise turn goes in order of surprise successes, and you can't attack someone who rolled more successes than you.
-- **Seeing:** minimal light is +6 for normal eyes. Natural (metatype) low-light and thermographic vision are better than cybereyes. Glare, mist and heavy smoke are new choices, and rain and fog count as light or heavy smoke.
-- **Melee:** the shorter reach takes +1 per point on its own roll; superior position (−1) is on.
-- **Notice:** tick every sight row that applies (very small, partly hidden, brightly colored, very obvious, not obvious); the result reads in the book's four steps.
-- **Healing:** Physical damage heals in stages, one wound level per Rest test (days, not hours); a failed first self-recovery test means you need a doctor. First aid is TN 4/6/8/10, +4 without a medkit, +2 for a magician patient.
-- **Social:** Etiquette, Leadership and Negotiation roll only your side, against the target's attribute; one success gets you what you asked. Pick what you want on the book's scale, from "advantageous to them" (−2) to "disastrous to them" (+6). A suspicious NPC is +2.
-- **Karma:** an active skill costs the new rating × 2, a concentration × 1.5 and a specialization × 1, whatever your attribute.
-- **Magic:** your Spell Pool is your Sorcery rating (plus an active power focus); at most your Magic rating of it goes on a spell's success test, any amount on drain. Spell defense dice you use are spent until the pools refresh. An ally's spell defense can protect you when you share a player, a fight or a scene (and aren't on opposite sides), or when its mage covers you: target your tokens and press **Cover targets** next to the spell defense box.
-- **Vehicles:** driving over the Speed rating is +1. Crashes and rams hurt by speed (up to 20 m/turn Light, 60 Moderate, 200 Serious, faster Destroyed). Fixed mounts and turrets halve recoil; a pintle compensates 2, the new ring mount 6. The Sensor dialog has the Rigger 2 rows (line of sight, terrain, a concealing spirit), and sensor-enhanced gunnery rolls Gunnery + half the Sensor against the target's Signature. A repair fixes all the damage in 16 hours per box ÷ successes.
-- **Rigging:** dumped from a remote control deck (your drone destroyed, or your link jammed), you resist (deck rating + 4)S Stun with Body. Radio ranges follow the Rigger 2 flux table (250 m at 0, up to 25 km at 9); a deck with no signal of its own has flux 2.
-
-## Combat rules updated in v0.92.3
-
-v0.92.3 brought combat closer to the SR2 core rulebook. The GM can put each change back under the GM's house rules (the *v0.92.3* rows; the old choice is the second one). Under the Unified Rules Revamp nothing here changes.
-
-- **Gunfire:** you don't dodge. **Defend** puts your Combat Pool dice into the damage resistance test (Body + pool against Power − armor). If the pool dice alone score more successes than the attacker, it is a clean miss. Otherwise the attacker's successes are set against yours: every 2 more on either side moves the damage one level up or down, and a tie does the weapon's base damage.
-- **Staging:** every 2 net successes raise the damage one level, for gunfire, melee and combat spells alike.
-- **Combat Pool:** it refills at the start of each of your actions. Dice left at the end of a Combat Turn last until your first action of the next one.
-- **Melee:** a tie goes to the attacker (base damage). Full defense adds no dice and costs no initiative: no Combat Pool on your melee test, and your pool dice go to the resistance test, a clean miss if their successes beat the attacker's. Light, smoke and weather count half in melee (not full darkness). Subduing is +2 TN, and each further target in the same phase is +2.
-- **Knockdown:** every hit that hurts calls for a Body test against half the Power (gel rounds: the Power; melee: the attacker's Strength). Beat half the wound (Light 1, Moderate 2, Serious 3) to stay put; some successes stagger you 1 m back; none, or a Deadly wound, knocks you down.
-- **Grenades and rockets:** each target's resistance successes are set against the thrower's, as for gunfire. Aerodynamic grenades and launchers lose 4 m of scatter per success; rockets and missiles scatter 2D6 m (a missile also its Intelligence in metres less). Anti-personnel rockets lose 1 Power per half metre.
-- **Firearms:** shotguns fire slugs unless loaded with shot, which follows the flechette rules and widens every choke metres (−1 Power and −1 TN each time). Flechette against armor uses double Impact or plain Ballistic, whichever is higher. Tracers help only full auto beyond short range. Full auto at several targets is +2 per new target, and a smartlinked smartgun wastes no rounds between them. Two rounds left fire a short burst (+2 Power, no extra level). A barrier rated above the Power stops the shot, and counts double against flechette and explosive rounds. Cylinders and internal magazines reload Quickness rounds per Complex Action. A weapon must be readied (a Simple Action) before use.
-- **Attack dialog and armor:** target running (+2), target stationary (−1), attacker in melee (+2 per opponent), difficult ground and smart goggles (−1) are new rows. Heavy armor costs a Combat Pool die per point of Ballistic over your Quickness, instead of Quickness.
-- **Initiative and actions:** ties go to Reaction, then natural Reaction. A wound changes your initiative at the next roll, not mid-turn. A delayed action lasts through the Combat Turn and into the next, but using pool dice while you wait loses it. Ambushers waiting on a delayed action roll the surprise test at TN 2.
-
-## Gunfire rules added in v0.95.0
-
-v0.95.0 added more of the SR2 rulebooks' ranged combat. The GM can switch each rule under the GM's house rules (the *FIRE_V95* rows in Ranged combat). They work the same under the Unified Rules Revamp.
-
-- **Laser sight:** in mist, fog, rain or snow, or with smoke between you and the target, the Attack window leaves the laser sight unticked, and the attack drops its bonus even if you tick it.
-- **Two guns:** tick *Using a second firearm* for both guns. Each gun then counts only its own rounds for recoil, and the recoil the other gun could not compensate is added (*Recoil from the other gun*).
-- **Aiming:** if you aim in one Combat Phase and shoot in a later one, using any pool dice in between loses the aim. Combat Pool dice on the aimed shot itself lose it too; the Attack window's preview shows the TN change as you type the dice.
-- **Explosive rounds:** if every die of the attack shows a 1, the round goes off in the gun. A card follows with a **Resist** button for the shooter: the weapon's normal damage, no Combat Pool. If a Karma re-roll or an avoided disaster changes the roll, ignore that card.
-- **Shotgun shot:** a target with others in the spread between it and the gun rolls one more resistance die for each of them. The resistance card says how many.
-- **Blasts indoors:** walls strong enough to hold send the blast back. Each target's Power on the blast card includes the returning wave (*+N rebound*), worked out along the line from the blast through that target.
-- **Stray shots** (optional, off): after full auto is walked between targets without a smartlinked smartgun, a card says rounds may have strayed. The GM clicks **Who is in the way (GM)** and gets a list of everyone in between, with a **Roll (GM)** button each. A hit posts the damage with a Resist button.
-- **Suppressive fire** (optional, off): with the Fields of Fire choice, the **Suppress** button asks for the rounds and the width of the area during a combat. The rounds must divide evenly by the metres. When someone shows themselves there, the GM targets their token and clicks **Test the targeted tokens (GM)** on the card. After 10 Combat Phases, or once the combat ends, the card no longer works.
-
-## Melee, actions and pools added in v0.95.0
-
-v0.95.0 adds book rules for melee, actions and Dice Pools. The GM can switch each one off under the GM's house rules (the *v0.95.0* rows; the old way is the second choice).
-
-- **Too hurt to act:** when your wounds take your Reaction to 0 or less you take no actions in the fight. You get no turn, your action buttons are greyed and say why, and the tracker's banner names you.
-- **Quick draw:** attack with a holstered pistol (Concealability 4 or more, single shot, semi-automatic or burst) on your action and you are asked: quick draw, or draw first. Quick draw is a Reaction test against 4 (+2 without a quick-draw holster, +2 with a second firearm). One success draws and fires in the same action. A failure spends the action and you don't fire this phase. Drawing first costs a Simple Action and always works. A quick-draw holster no longer draws for free.
-- **Surprise:** if you beat no opponent on the surprise test and at least one beat you, you take no actions at all in the surprise turn. Allies never count as opponents: player characters stand with friendly tokens, everyone else by their token's disposition.
-- **Subduing:** only a weapon that does Stun damage can subdue (fists, a club, a stun baton). The Stun your subduing blows do is remembered. When they fill someone's Stun track, **Hold** takes control of them, if you are close. Only your subduing Stun counts. It then wears off one box a minute. **Hold** again on your action is the maintenance test: your best of Unarmed Combat, Strength and Quickness against their lowest, while they resist the same way at +2. Each net success puts a box back. **Let go** on the card takes the rest of the subduing Stun off.
-- **Against a wall:** a knockdown test that staggers you back into a wall leaves you against it: +2 to your melee attack and defense tests until your token moves. The GM can also set or clear the status on the token.
-- **Interception:** in a fight, when a token passes within 1 m of an opponent without stopping beside them, that opponent's player and the GM get a whispered card. **Intercept** makes a free melee attack on the one passing: target number 4, changed only by reach, your own movement and your condition, with Combat Pool dice if you like. The one passing defends as on full defense and can't counterattack. It costs no action.
-- **Pools:** the Spell and Hacking Pools now refill at the start of each of your actions, like the Combat Pool, and dice left at the end of a Combat Turn last until your first action of the next. If you get no action in a Combat Turn, they refill at the next one. Spell defense dice go back to the Spell Pool when your action starts, and you are told, so allot them again. The Control and Task Pools still refill each Combat Turn.
-
-## Book rules added in v0.95.0: Team Karma, training, contacts and more
-
-These rules follow the SR2 books and are on by default; each has a switch in the house rules window (search for "v0.94.2" to find the old behaviour). Contact upkeep is an optional rule and ships off.
-
-- **Team Karma Pool:** open *Team Karma* in the SR2e tools. The GM adds the members: each pays 1 point of their own Karma Pool, and a new team starts with 2 more. A member can give more points (they never come back). Wherever you spend Karma Pool (re-roll, avoid a disaster, buy a success, Karma dice in a roll window, with a tick for the team pool) a member is asked whether it comes from their own pool or the team's. Agree at the table first. The pool refreshes when the GM refreshes Karma Pools. When a member leaves, the GM presses *Leaves*: the pool loses half (nothing if the character died).
-- **Racism:** the GM selects NPC tokens and uses *Book rules (GM)* in the SR2e tools to roll their racism. A social test against such an NPC adds the points for the speaker's metatype by itself; the speaker's secret Charisma test (rolled once, shown to the GM only) takes points off. NPCs the GM has not rolled for keep the metatype table.
-- **Training:** with timed training on, the *Instructor* button on a training first offers your own training test. Its successes divide the time; an instructor then adds one success for every two of theirs. A Karma re-roll of either test changes the time again.
-- **Jumping and water:** the Athletics window asks how many metres a jump must clear and shows how far you jump without a test. Under "In the water" you can swim, tread water or float; the ticks are the treading-water conditions.
-- **Lifestyle:** a missed payment is rolled for by the GM's client each month: usually your credit covers it, otherwise the lifestyle drops a level and the card has a button to pay the debt. A lifestyle owned outright (Middle or better) can be sold from the *Pay* button.
-- **Contacts:** after legwork the GM gets a private card with the time it takes to arrange the meet and a button to work out the contact's fee; the fee card has a Pay button. With contact upkeep on, a card asks for each contact's yearly upkeep.
-- **Groups (GM):** *Book rules (GM)* also rolls one Perception test for the selected tokens and gives a leaderless group's averaged ratings for social tests.
-
-## Book rules added in v0.96.0: healing, medical bills, patches and addiction
-
-These rules follow the SR2 books and are on by default; each has a switch in the house rules window (search for "v0.95.1" to find the old behaviour).
-
-- **Resting off Stun:** if a rest stops before your Stun track is clear, the next rest rolls again but never counts more successes than the first roll. A clear track starts afresh.
-- **Healing and money:** the rest card warns when your lifestyle is below the wound's minimum (Light: Low, Moderate: Middle, Serious: High, Deadly: a hospital). A doctor's care, a hospital and intensive care are charged by the day; an NPC's first aid on your character comes with a paramedic's bill and a Pay button. A paid-up DocWagon Gold or Platinum contract takes 10 or 50 percent off care.
-- **Healing spells:** Treat and Heal must be sustained for 5, 10, 15 or 20 Combat Turns by the wound; successes left after healing every box shorten that time.
-- **Patches:** dermal armor lowers a patch's rating, blood filtration stops all but the trauma patch. A magician using a stim patch rolls Magic against its rating. An antidote patch on someone dying of a toxin lets the GM stabilise them.
-- **Bioware:** a nephritic screen takes 1 Power off diseases and injected toxins; a trauma damper turns one box of a Physical hit into Stun; a pain editor's wearer isn't knocked out by Stun.
-- **Addiction:** the addiction tests come when a dose wears off. A drug can be both physically and mentally addictive. In forced withdrawal the rating drops by 1 a day. Each week addicted the GM gets a card for the Essence lost. After a recovery comes a rest of the drug's rating in days at +1.
-- **DocWagon and neuro-stun:** a DocWagon call rolls the unit and 3D6 minutes (the GM adds the area). Neuro-stun disorients for an hour (+2 to every target number) even when resisted.
-
-## The Unified Rules Revamp (alternate rules)
-
-The GM chooses the world's **Rules source** (Configure Settings, or the GM panel's Setup tab). **SR2E Book Rules** is the default and is not changed by any of this. **SR2E Unified Rules Revamp** is the GM's alternate ruleset: the Unified Rules Revamp follows the community document *Shadowrun Classic: Unified Rule Revamp* (v1.2), with a few house rules where it is silent. The GM's own house rules still win over it, and the house rules window marks every row it changes (search for "revamp"). A switch reaches every player at once.
-
-Using the Unified Rules Revamp changes these:
-
-- **Tests and Karma:** skill and attribute cards point out critical successes; the roll dialogs have a Difficulty list (knowledge skills get the knowledge table); ties on opposed perception and social tests go to whoever made the test; you can buy extra dice from your Karma Pool (one point a die). Metahumans start with a Karma Pool of 2, and each award puts its first point into the pool. Attributes cost the new rating × 1.5 (past the racial maximum, with the GM's leave, × 3), languages × 1; your native language is free at Intelligence + 2. Training takes Karma × 8 hours. Magic is capped at Essence rounded down.
-- **Combat:** you don't dodge gunfire: Defend puts your Combat Pool dice into the resistance test, and if their successes beat the attacker's it is a clean miss. Damage stages on the resistance test (the attack's successes against yours, 2 either way per level). Full defense in melee adds no dice. A hit that hurts calls for a knockdown test. Initiative ties go to Reaction, then natural Reaction. Shotguns fire slugs unless loaded with shot. Strong shooters take less recoil; tracers only help full auto. Heavy armor costs Combat Pool dice; a second layer adds half. Charging is +1 Power; graded cover, running and sprinting targets and more are in the Attack dialog.
-- **Health:** Stun past a full track goes onto Physical box for box. Bleeding is a box every 10 minutes, and death comes one box past Overflow. First aid lowers a wound one level (Deadly: stabilise only) and shows the treatment time; a better healer can try again. A trauma patch needs a Body test. Stun recovery is the better of Body and Willpower vs 2. A Deadly wound heals only in intensive care; a magician treated without the +2 makes a Magic loss test. Climbing, jumping, swimming and falling use Fitness; trolls run at Quickness × 2.
-- **Social and perception:** the Perceive and Sneak dialogs list sound, smell, touch and taste rows; Negotiation is against Intelligence; haggling moves the price 10% per net success, and the seller rolls against your Intelligence; visible armor in a luxury setting is +2.
-- **Magic:** you roll the spell's Force (plus Spell Pool) to cast. Summoning above your Charisma gives Physical drain; one nature spirit at a time. Astral initiative is 2 × Intelligence + 15 + 1D6. Ward drain is Force + successes.
-- **Vehicles and rigging:** Control Pool dice on a driving test are capped at your skill, and don't go on gunnery or sensor tests (shoot with the Combat Pool), but do help your vehicle resist damage. Rigger feedback comes only from Serious (6M) or Deadly (6S) hits, resisted with Body. Small arms lose Power by Body + Armor. Passengers are hurt only when shot at, or in a crash or ram. A damaged vehicle is slower. A sensor lock is a Complex Action.
-- **Drones and security:** intercepting a drone link needs a remote control deck (break the encryption first); card-reader casings are twice as hard; a passkey and a sequencer roll against the lock; a weapon detector finds everything no better than its highest die; dump shock leaves you disoriented (+2 TN) for a few turns.
-
-Rules the Revamp describes but the system can't run (for example the alert track, an astral combat pool, team tactics) are listed for the GM in `docs/VERIFY.md`.
+**For the GM:** the **Set up your campaign** walkthrough takes you through a new world in order: the starter demo, the rules source, house rules, initiative, the item catalogue, characters, players, tokens, a scene, NPCs and a first combat. It is a tour plus a GM journal, *SR2e: set up your campaign*, with a page for each step, so you can stop and come back. Start it from the welcome window of a new world, the **Set up your campaign** button at the top of the GM panel's **Setup**, or the SR2e tools window.
 
 ## Edit mode, Play mode and the toolbar
 
@@ -257,109 +175,13 @@ You can also drag an item from the Items sidebar or a compendium onto the sheet.
 
 **Reference** (the open book in the title bar of a character or NPC sheet) opens a pane beside the sheet that searches the Catalogue, the guide and the rules interpretations at once. Click a result to open it. Drag a Catalogue entry onto the sheet to open the shop with it ticked: you still find and buy it as usual (spells and adept powers open Learn).
 
-## The summary bar
+## All the tools
 
-The summary bar sits under the header on character and NPC sheets. The monitor, pools and initiative are in the [status strip](#layouts-the-status-strip-and-your-turn) just below it.
+Every SR2e tool is in one window, **SR2e tools**. For everyone: the guide, your sheet, Defend, Resist, rolling initiative, ending your turn, the newest chat card, roll privacy, your look and settings, the tours and Report a bug. For the GM also: the GM panel and its parts (the calculator, undo and its history, requests, setup), the NPC generator, awards, the house rules, the Skill Web, the macros and the GM panel tour. Each tool has a line on what it does, and its hotkey if it has one.
 
-- Grey chips list things acting on the character (statuses, sustained spells, encumbrance and so on).
-- The pin bar: rows you pinned, one click to use.
-- **Setup**: when something on the sheet looks wrong (an attribute at 0, ware not installed) this line lists it. Click an entry to go to it.
+Open it with <kbd>Alt</kbd>+<kbd>T</kbd>, the **SR2e tools** button at the bottom of the **Actors** sidebar, the **SR2e tools** button at the top of this guide's topic list, or the toolbox in Foundry's toolbar on the left (shown while a scene is on the canvas). The toolbox group also has the most used tools as buttons of their own; its first tool selects tokens as usual.
 
-The quick buttons: **Attack**, **First aid**, **Rest**, **Perceive**, **Notice**, **Pay** (negotiate a job's pay; character sheets only), **Sneak**, **Athletics**, **Search** and **Social**. Others show only when they fit:
-
-- Magic: **Cast** with spells, **Summon** with Conjuring, **Assense** and **Astral attack** when astral.
-- Trouble: **Reload** with a magazine weapon, **Clear jam** for a jammed weapon, **Put out fire** while burning, **Stand up** while prone, **Break free** while someone holds you.
-- Combat: **Initiative** when there is a combat; in a running combat **Full defense** and **Hold** (grab and pin the targeted token); in your action phase **Delay** (then **Act now**, and **Done** when the delayed action is over).
-- Groups: **Rally** with Leadership (rally a broken group), **Morale** for a group or an NPC with a Professional Rating.
-- Matrix and rigging: **Jack in** / **Jack out** with a deck, **Hitch** / **Unhitch** (ride a decker's hitcher jack), **Drive** at the controls of a vehicle, **Drone link** when there are vehicles, **Jam** with a jammer, **Bypass** when a site has locks.
-
-Hover a button to see what it does.
-
-## Layouts, the status strip and your turn
-
-Each player picks how character, NPC and spirit sheets look for them: the layout picker in the sheet's toolbar, or Configure Settings: *Sheets: layout*. It changes every sheet you open, not the other players'.
-
-- **Tabs** (the default): one tab at a time.
-- **Combat column**: the tabs plus an always-open column on the right with **Defense** (Resist, Full defense in a running combat, First aid), **Weapons** (Attack, or a button per firing mode for a firearm; reload; rounds left; the hand icon draws a holstered weapon; an *Unarmed* row), **Spells** (Cast) and **Actions** (the quick buttons). In a narrow window the column moves under the strip.
-- **Compact**: no tab bar; every tab is a folding section in one column, for narrow windows. Main and Combat start open. Click a section's header (or press <kbd>Enter</kbd> on it) to fold or open it; the sheet remembers. The find box still finds rows in folded sections.
-
-The **status strip** stays at the top of the sheet with the tabs while you scroll:
-
-- A small condition monitor (**P** Physical, **S** Stun, **OF** Overflow, in the same wound groups as the [monitor](#condition-monitor)), the wound TN modifier and the character's state.
-- **Init**: Reaction + dice before the roll, the initiative this pass in a running combat.
-- The pools as pips: **C** Combat, **Sp** Spell, **H** Hacking, **Ct** Control (only while jumped in), **KP** Karma; a pool shows only when the character has it. Filled pips are dice left (the number beside them is exact); click a pip to set the number (see [Dice pools](#dice-pools)).
-- The readied weapon (the one you last attacked with, else a pinned one, else the first ready gun) with its mode and rounds left. Click it to attack; Shift-click to attack at once with its remembered choices.
-
-**Your turn**: in a running combat, when it is your character's action phase, the strip says so. Unless the GM's house rule *Actions per phase* is off, it shows a pip for each action left, and buttons that need more than you have left are greyed out (hover one for why). Warn (the default) lets you click and warns you; block stops the click (the GM can always click). A projecting magician's or an unmaterialized spirit's physical actions are greyed the same way.
-
-In Foundry's combat tracker, your own combatants show their pools, and get a shield button for full defense (out of turn it costs initiative only under the old full-defense house rule) and **Delay** in your action phase (then **Act now** and **Done**), like the sheet's quick buttons.
-
-Other choices for yourself in Configure Settings, section *Look and layout*: *Windows: remember size and place* (SR2e's sheets and windows open where you left them; dialogs don't) and *Notifications: group bursts* (several notices at once become one, and a repeat shows ×2, ×3).
-
-## Your look: theme, colours and text size
-
-Each player picks the look of SR2e's own windows and chat cards for themselves (Foundry's sidebar keeps its own look). In **Configure Settings**, SR2e:
-
-- **Look: theme**: *Street* (dark gunmetal, the default), *Corp* (a shaded light theme) or *High contrast*.
-- **Look: colour preset**: the accent colour (Gunmetal cyan, Phosphor green, Magenta or Amber).
-- **Look: window opacity (%)**: 50 to 100. 100 is solid and easiest to read; lower lets the map show through.
-- **Look: text size (%)**: 90 to 130 inside SR2e's windows and cards.
-- **Look: reduced motion**: no glows or flashes. Your computer's reduced-motion setting is always honoured too.
-- **Dice colours on chat cards**: default (green and grey), colourblind-safe (blue and orange, with shapes as well as colour) or high contrast (black and white). They work with every theme and also colour the [outcomes](#chat-cards-defend-resist-and-apply).
-
-These sit in the section *Look and layout*, with the [layout](#layouts-the-status-strip-and-your-turn) settings, except *Dice colours on chat cards*, which is under *Rolls, dice and chat*. The other sections are *Rolls, dice and chat*, *Tokens and the map*, *GM and world* and *Other*.
-
-More choices for yourself in Configure Settings: *Floating damage numbers* (boxes of damage and healing float over tokens), *Turn pings* (a ping on the token whose turn it is), *Sound cues* (off by default: a sound on your turn, when one of your characters is attacked or hit, and on a disaster; set the volume and the sound files below it) and, with the Dice So Nice module, *Dice So Nice: SR2e colours*.
-
-The GM can name a **Portrait folder** (for example `avatars`): a character named Rook then takes `avatars/Rook.webp` (or .png, .jpg) as its picture, as long as it still has the default picture. With **Portraits for tokens too** (on by default) it becomes the token picture as well. A picture you set by hand is kept. A portrait found by name replaces the system's [default art](#pictures-and-tokens).
-
-## Shortcuts, hotkeys and token actions
-
-- **Shift-click** a roll button (on a sheet, a chat card, the token HUD or the GM panel) to skip the dialog.
-- <kbd>Alt</kbd>+<kbd>D</kbd>: Defend against the newest attack on a character you own that you haven't defended yet.
-- <kbd>Alt</kbd>+<kbd>R</kbd>: Resist the newest damage to a character you own.
-- <kbd>Alt</kbd>+<kbd>E</kbd>: end your turn in combat.
-- <kbd>Alt</kbd>+<kbd>I</kbd>: roll initiative for your tokens that have none yet.
-- <kbd>Alt</kbd>+<kbd>S</kbd>: open the sheet of your selected token (or of your character).
-- <kbd>Alt</kbd>+<kbd>C</kbd>: go to the newest chat card that has a button (the keyboard focus moves to its first button).
-- <kbd>Alt</kbd>+<kbd>H</kbd>: open this guide.
-- <kbd>Alt</kbd>+<kbd>G</kbd>: open the GM panel (GM only).
-- <kbd>Alt</kbd>+<kbd>T</kbd>: open the [SR2e tools](#all-the-tools) window, with every tool in one place.
-- Drag a row (a weapon, a spell, a skill, a critter power) onto Foundry's hotbar to make a macro that uses it.
-- <kbd>Alt</kbd>+<kbd>P</kbd>: open the **party view**: your own characters in full, the others as far as you may see them (also a button in the SR2e tools and at the bottom of the Actors sidebar).
-
-The **SR2e Macros** compendium (Compendium Packs sidebar) has ready macros: *SR2 test…* (type a test such as `Firearms tn 5`), *Attack*, *Cast a spell*, *Perception*, *Full defense* and *Roll initiative* for your selected token, and *Defend against the newest attack*. Drag one to your hotbar. The others (the GM panel, the NPC generator, undo, a smoke cloud, exporting item templates) are for the GM.
-
-Change the keys in Foundry's **Configure Controls** (they are listed under the system's name there).
-
-**Using the keyboard.** Every button, link and box on the sheets, in the dialogs, on chat cards and in the GM panel can be reached with <kbd>Tab</kbd> (<kbd>Shift</kbd>+<kbd>Tab</kbd> goes back) and pressed with <kbd>Enter</kbd> or <kbd>Space</kbd>; <kbd>Shift</kbd>+<kbd>Enter</kbd> (or <kbd>Shift</kbd>+<kbd>Space</kbd>) is a Shift-click (a roll without the dialog). The control that has the focus shows a ring around it.
-
-- A row of tabs is one stop: the arrow keys move along it and <kbd>Enter</kbd> opens a tab.
-- Each condition monitor track (Physical, Stun, Overflow) and each pool in the status strip is one stop too: the arrow keys move along its boxes or pips (<kbd>Home</kbd> and <kbd>End</kbd> jump to the ends), and <kbd>Enter</kbd> fills up to that box or sets the pool there.
-- A heading that folds its section: its small arrow is the fold button (<kbd>Enter</kbd> folds or unfolds it).
-- A dialog puts the focus in its first field, <kbd>Enter</kbd> rolls and <kbd>Esc</kbd> closes it; the focus then goes back to the button that opened it. After a click changes the sheet, the focus stays on the same control.
-
-Screen readers get a name for every icon button (the same text as its tooltip), the condition monitors and pools read out as, for example, *Physical: 3 of 10 boxes*, and each box says whether it is filled. With Windows' high-contrast mode on, the focus ring and filled boxes use the system's colours.
-
-Right-click a token to open its HUD. The SR2e buttons are in the left column. On your own token: **Attack** (pick a weapon), **Cast a spell** if you know one, and **Defend** when an attack on you is waiting. On someone else's token: *you* **attacks** *them*, which targets that token and opens your attack (for your selected token, or your assigned character).
-
-Hovering over a token you own shows its pools, monitors, initiative and state (Configure Settings: *Pools on token hover*).
-
-With the Token Action HUD Core module (it needs socketlib), the HUD lists your SR2e actions: no extra system module is needed.
-
-## Printing a sheet and reporting a bug
-
-**Print a sheet.** The **Print** button (a printer) in the title bar of a character, NPC or spirit sheet opens a small window: tick *Empty condition monitor* for a sheet to fill in at the table, or *Leave out the biography and notes*. Then:
-
-- **Print** opens your browser's print dialog. Choose a printer, or *Save as PDF* to keep a file.
-- **Open as a page** shows the sheet in a new browser tab, to print or save from there. If nothing opens, allow pop-ups for your Foundry address.
-- **Save as a file** downloads the sheet as a web page (`.html`): open it in any browser and print it from there. Use it when neither of the others works (some desktop-app setups).
-
-If you own the character, a third box, *Include the notes' secret sections*, puts the secret parts of the notes on the paper too; they are left out otherwise (so a GM can print an NPC to hand out).
-
-The printout is black on white with thin lines, so it uses little ink: the name, attributes, derived values and pools, the condition monitor (filled boxes are grey with a slash), then skills, weapons, armor, cyberware and bioware, spells, powers, foci, Matrix gear, gear, contacts, edges and flaws, and the notes. Empty lists are left out. You can print any sheet you can see.
-
-**Report a bug.** The **Report a bug** button at the top of this guide's topic list (also in Configure Settings, under the system's settings) opens a text ready to paste into a new issue on the project's GitHub page. It holds the system and Foundry versions, your browser, your active modules, the rules source, the house rules your GM changed and the system's recent errors in this browser. Press **Copy**, paste it into the issue and describe what happened. **Nothing is sent anywhere by itself.** Read it before posting: error messages can name things in your world. (Configure Settings: *Keep recent errors for bug reports* turns the error log off in your browser.)
+The guide itself opens with <kbd>Alt</kbd>+<kbd>H</kbd>, the book icon in the title bar of every SR2e sheet, or the small **?** beside a heading (that part's topic). [Shortcuts, hotkeys and token actions](#shortcuts-hotkeys-and-token-actions) lists every hotkey.
 
 ## Troubleshooting
 
@@ -379,28 +201,6 @@ Something not working? Look for it below. Most problems have a simple cause: a s
 - **A world from before v0.93.1** (system id `sr2e`) must be moved to the new id `shadowrun2e_unified`: see `docs/MOVING.md`. Macros keep working: `game.sr2e` and the `sr2e.*` hooks didn't change.
 
 The full page is `docs/TROUBLESHOOTING.md` on the project's GitHub. To report a bug, press **Report a bug** (in this guide, or the SR2e tools window, <kbd>Alt</kbd>+<kbd>T</kbd>), press **Copy** and paste the text into the *Bug report* form on the GitHub issue tracker, with the steps that make it happen. Nothing is sent by itself; read the text before posting.
-
-## Rules interpretations (†)
-
-Where the rules as written leave something unclear, the system uses the creator's reading and marks it with a small **†**: beside a value (the narrow Spell Pool dice on the strip) or as a line at the foot of a chat card. Hover a † for a one-line summary; click it to open **Rules interpretations** at that entry.
-
-- Each entry says what the rules leave unclear, how the system resolves it, and the sources.
-- Each names the house rule that changes it; the GM can open the house rules from there.
-- The whole list opens from the SR2e tools window (Rules interpretations).
-
-They are interpretations, not rulings: the GM's call always wins.
-
-## Credits and licence
-
-**Built with AI.** This system was written by an AI model, Anthropic's Claude, under the direction of its human owner: the code, the rules numbers and this guide. The owner chose what to build and made the design and rules decisions (the licence, no book content, following the official books by default, the security model, the look); Claude made the smaller calls. The numbers first came from the AI's memory of the books; in v0.92.3 the AI checked the default rules against the books and corrected them (a person has not re-checked that yet), and every number is listed with its source in `docs/VERIFY.md`. Check anything that looks off against your rulebook and tell your GM; the GM can correct values in the house rules. It has not yet been play-tested at a real table.
-
-This is an **unofficial** fan system for Shadowrun, Second Edition. It is not affiliated with or endorsed by The Topps Company, Catalyst Game Labs or Black Book Editions. Shadowrun and Matrix are registered trademarks and/or trademarks of The Topps Company, Inc.
-
-It contains **no rulebook text or art**: it automates the rules, and you need your own copy of the rulebook for them. The default pictures and tokens (people, critters, spirits, vehicles and drones, IC and the rest) and the Scene builder's backdrops are the system's own art, drawn by the AI for it (vector art written as code in `src/art/`), under the same licence; they show no book art, logos or trademarks. The cover picture (the runner team in the neon alley, also the background of new worlds on the setup screen) was painted with another AI, the open-weight Qwen-Image 2.1 model run on the owner's own PC, by the project's owner from a brief Claude wrote; Claude added the title. It is under the same licence and shows no book art, logos or trademarks either. The game numbers it needs (rule constants, starter item templates, a totem table) were written from memory; the GM can check them against the book and change them as house rules.
-
-The system is licensed under **CC BY-SA 4.0** (the `LICENSE.md` file in the system folder). It started from the project setup of SRA2, the community Shadowrun Anarchy 2 system by the Anarchy development team: only the build configuration and folder layout came from SRA2; all of the game code, sheets, art and text were written for this system. The fonts (Chakra Petch, JetBrains Mono, Inter) are under the SIL Open Font License.
-
-**If you hold rights in Shadowrun** and object to any part of this system, open an issue on the project's GitHub page or contact its owner there. The owner will reply within a week and take the named part (or the whole project) down while it is discussed.
 
 # Rolling and chat cards
 
@@ -632,7 +432,7 @@ Every new actor gets a picture and token of the system's own (unless it already 
 - **Picture and token** (a character's Bio tab; an NPC sheet's folded section): *Figure* picks the masculine or feminine portrait (a new character gets one from its name), and *Archetype* the badge. *Automatic* works it out: a mage or shaman from the tradition, an adept, a rigger from a control rig, a decker from a cyberdeck, a street samurai from wired or boosted reflexes or cyberweapons, a face from a high Charisma; a generated NPC keeps the generator's role. *None* shows the portrait without a badge.
 - While the picture is the default art the system gave, it follows these choices (on the GM's screen, which also updates the actor's linked tokens on the map), the metatype, a vehicle's category or a spirit's kind by itself. A picture you set by hand (even one of the system's art files, or one found by name, see [Your look](#your-look-theme-colours-and-text-size)) is never replaced; **Use the default art** puts the default back on the picture, the token and linked tokens on the map (asking first).
 - Only the actor's own picture and token change, and linked tokens already on the map. Tokens of unlinked NPCs placed earlier keep the picture they had.
-- **Default token art** (GM panel, Setup tab): how many actors still show Foundry's stand-in, and a button to give them all the default art. The world setting *Default token art* (Configure Settings, SR2e) turns it off: new actors keep Foundry's stand-in, and the default art already given no longer follows changes.
+- **Default token art** (GM panel, **Setup**): how many actors still show Foundry's stand-in, and a button to give them all the default art. The world setting *Default token art* (Configure Settings, SR2e) turns it off: new actors keep Foundry's stand-in, and the default art already given no longer follows changes.
 
 **What the rim colour means.** The rim says what kind of thing a token is, in the same colours as the sheets' tabs and the strips on chat cards (the Street theme's shades; the other themes use lighter or darker shades of the same colours). The colours are chosen to stay apart with each kind of colour blindness, and the badge and the picture tell them apart as well:
 
@@ -766,7 +566,7 @@ It lists what the shop reads: the GM’s catalogue, the system’s generic templ
 
 ## New entries
 
-Something the catalogue doesn't have (or there is no catalogue at all)? Make a new entry from your own book: **New entry…** in the shop (the Add window), in the SR2e tools window, or the GM panel's Setup tab.
+Something the catalogue doesn't have (or there is no catalogue at all)? Make a new entry from your own book: **New entry…** in the shop (the Add window), in the SR2e tools window, or the GM panel's **Setup**.
 
 - Pick the **Kind**: weapon, armor, gear, cyberware, bioware, spell, adept power, focus, program, cyberdeck, vehicle or drone. The form shows the fields its stat line has, each with a hint.
 - **Paste the stat line** and press **Read it**: the name, numbers and codes fill the fields (damage like 9M, Availability like 4/48 hrs, ammo like 15(c), drain like (F/2)+1S, cost, Street Index and the rest in the book's column order). Check them: what was read and what wasn't is listed, and words it doesn't know are never kept.
@@ -997,11 +797,139 @@ A vehicle or drone sheet has its ratings (Handling, Speed, Accel, Body, Armor, S
 
 A drone's **Link encryption** guards its remote link against [Drone link](#rigging). Guided missiles fired at a vehicle lock on to its Signature, and sensor locks run out after a few Combat Turns without a new sensor test.
 
+# Sheets, settings and help
+
+## The summary bar
+
+The summary bar sits under the header on character and NPC sheets. The monitor, pools and initiative are in the [status strip](#layouts-the-status-strip-and-your-turn) just below it.
+
+- Grey chips list things acting on the character (statuses, sustained spells, encumbrance and so on).
+- The pin bar: rows you pinned, one click to use.
+- **Setup**: when something on the sheet looks wrong (an attribute at 0, ware not installed) this line lists it. Click an entry to go to it.
+
+The quick buttons: **Attack**, **First aid**, **Rest**, **Perceive**, **Notice**, **Pay** (negotiate a job's pay; character sheets only), **Sneak**, **Athletics**, **Search** and **Social**. Others show only when they fit:
+
+- Magic: **Cast** with spells, **Summon** with Conjuring, **Assense** and **Astral attack** when astral.
+- Trouble: **Reload** with a magazine weapon, **Clear jam** for a jammed weapon, **Put out fire** while burning, **Stand up** while prone, **Break free** while someone holds you.
+- Combat: **Initiative** when there is a combat; in a running combat **Full defense** and **Hold** (grab and pin the targeted token); in your action phase **Delay** (then **Act now**, and **Done** when the delayed action is over).
+- Groups: **Rally** with Leadership (rally a broken group), **Morale** for a group or an NPC with a Professional Rating.
+- Matrix and rigging: **Jack in** / **Jack out** with a deck, **Hitch** / **Unhitch** (ride a decker's hitcher jack), **Drive** at the controls of a vehicle, **Drone link** when there are vehicles, **Jam** with a jammer, **Bypass** when a site has locks.
+
+Hover a button to see what it does.
+
+## Layouts, the status strip and your turn
+
+Each player picks how character, NPC and spirit sheets look for them: the layout picker in the sheet's toolbar, or Configure Settings: *Sheets: layout*. It changes every sheet you open, not the other players'.
+
+- **Tabs** (the default): one tab at a time.
+- **Combat column**: the tabs plus an always-open column on the right with **Defense** (Resist, Full defense in a running combat, First aid), **Weapons** (Attack, or a button per firing mode for a firearm; reload; rounds left; the hand icon draws a holstered weapon; an *Unarmed* row), **Spells** (Cast) and **Actions** (the quick buttons). In a narrow window the column moves under the strip.
+- **Compact**: no tab bar; every tab is a folding section in one column, for narrow windows. Main and Armory start open. Click a section's header (or press <kbd>Enter</kbd> on it) to fold or open it; the sheet remembers. The find box still finds rows in folded sections.
+
+The **status strip** stays at the top of the sheet with the tabs while you scroll:
+
+- A small condition monitor (**P** Physical, **S** Stun, **OF** Overflow, in the same wound groups as the [monitor](#condition-monitor)), the wound TN modifier and the character's state.
+- **Init**: Reaction + dice before the roll, the initiative this pass in a running combat.
+- The pools as pips: **C** Combat, **Sp** Spell, **H** Hacking, **Ct** Control (only while jumped in), **KP** Karma; a pool shows only when the character has it. Filled pips are dice left (the number beside them is exact); click a pip to set the number (see [Dice pools](#dice-pools)).
+- The readied weapon (the one you last attacked with, else a pinned one, else the first ready gun) with its mode and rounds left. Click it to attack; Shift-click to attack at once with its remembered choices.
+
+**Your turn**: in a running combat, when it is your character's action phase, the strip says so. Unless the GM's house rule *Actions per phase* is off, it shows a pip for each action left, and buttons that need more than you have left are greyed out (hover one for why). Warn (the default) lets you click and warns you; block stops the click (the GM can always click). A projecting magician's or an unmaterialized spirit's physical actions are greyed the same way.
+
+In Foundry's combat tracker, your own combatants show their pools, and get a shield button for full defense (out of turn it costs initiative only under the old full-defense house rule) and **Delay** in your action phase (then **Act now** and **Done**), like the sheet's quick buttons.
+
+Other choices for yourself in Configure Settings, section *Look and layout*: *Windows: remember size and place* (SR2e's sheets and windows open where you left them; dialogs don't) and *Notifications: group bursts* (several notices at once become one, and a repeat shows ×2, ×3).
+
+## Your look: theme, colours and text size
+
+Each player picks the look of SR2e's own windows and chat cards for themselves (Foundry's sidebar keeps its own look). In **Configure Settings**, SR2e:
+
+- **Look: theme**: *Street* (dark gunmetal, the default), *Corp* (a shaded light theme) or *High contrast*.
+- **Look: colour preset**: the accent colour (Gunmetal cyan, Phosphor green, Magenta or Amber).
+- **Look: window opacity (%)**: 50 to 100. 100 is solid and easiest to read; lower lets the map show through.
+- **Look: text size (%)**: 90 to 130 inside SR2e's windows and cards.
+- **Look: reduced motion**: no glows or flashes. Your computer's reduced-motion setting is always honoured too.
+- **Dice colours on chat cards**: default (green and grey), colourblind-safe (blue and orange, with shapes as well as colour) or high contrast (black and white). They work with every theme and also colour the [outcomes](#chat-cards-defend-resist-and-apply).
+
+These sit in the section *Look and layout*, with the [layout](#layouts-the-status-strip-and-your-turn) settings, except *Dice colours on chat cards*, which is under *Rolls, dice and chat*. The other sections are *Rolls, dice and chat*, *Tokens and the map*, *GM and world* and *Other*.
+
+More choices for yourself in Configure Settings: *Floating damage numbers* (boxes of damage and healing float over tokens), *Turn pings* (a ping on the token whose turn it is), *Sound cues* (off by default: a sound on your turn, when one of your characters is attacked or hit, and on a disaster; set the volume and the sound files below it) and, with the Dice So Nice module, *Dice So Nice: SR2e colours*.
+
+The GM can name a **Portrait folder** (for example `avatars`): a character named Rook then takes `avatars/Rook.webp` (or .png, .jpg) as its picture, as long as it still has the default picture. With **Portraits for tokens too** (on by default) it becomes the token picture as well. A picture you set by hand is kept. A portrait found by name replaces the system's [default art](#pictures-and-tokens).
+
+## Shortcuts, hotkeys and token actions
+
+- **Shift-click** a roll button (on a sheet, a chat card, the token HUD or the GM panel) to skip the dialog.
+- <kbd>Alt</kbd>+<kbd>D</kbd>: Defend against the newest attack on a character you own that you haven't defended yet.
+- <kbd>Alt</kbd>+<kbd>R</kbd>: Resist the newest damage to a character you own.
+- <kbd>Alt</kbd>+<kbd>E</kbd>: end your turn in combat.
+- <kbd>Alt</kbd>+<kbd>I</kbd>: roll initiative for your tokens that have none yet.
+- <kbd>Alt</kbd>+<kbd>S</kbd>: open the sheet of your selected token (or of your character).
+- <kbd>Alt</kbd>+<kbd>C</kbd>: go to the newest chat card that has a button (the keyboard focus moves to its first button).
+- <kbd>Alt</kbd>+<kbd>H</kbd>: open this guide.
+- <kbd>Alt</kbd>+<kbd>G</kbd>: open the GM panel (GM only).
+- <kbd>Alt</kbd>+<kbd>T</kbd>: open the [SR2e tools](#all-the-tools) window, with every tool in one place.
+- Drag a row (a weapon, a spell, a skill, a critter power) onto Foundry's hotbar to make a macro that uses it.
+- <kbd>Alt</kbd>+<kbd>P</kbd>: open the **party view**: your own characters in full, the others as far as you may see them (also a button in the SR2e tools and at the bottom of the Actors sidebar).
+
+The **SR2e Macros** compendium (Compendium Packs sidebar) has ready macros: *SR2 test…* (type a test such as `Firearms tn 5`), *Attack*, *Cast a spell*, *Perception*, *Full defense* and *Roll initiative* for your selected token, and *Defend against the newest attack*. Drag one to your hotbar. The others (the GM panel, the NPC generator, undo, a smoke cloud, exporting item templates) are for the GM.
+
+Change the keys in Foundry's **Configure Controls** (they are listed under the system's name there).
+
+**Using the keyboard.** Every button, link and box on the sheets, in the dialogs, on chat cards and in the GM panel can be reached with <kbd>Tab</kbd> (<kbd>Shift</kbd>+<kbd>Tab</kbd> goes back) and pressed with <kbd>Enter</kbd> or <kbd>Space</kbd>; <kbd>Shift</kbd>+<kbd>Enter</kbd> (or <kbd>Shift</kbd>+<kbd>Space</kbd>) is a Shift-click (a roll without the dialog). The control that has the focus shows a ring around it.
+
+- A row of tabs is one stop: the arrow keys move along it and <kbd>Enter</kbd> opens a tab.
+- Each condition monitor track (Physical, Stun, Overflow) and each pool in the status strip is one stop too: the arrow keys move along its boxes or pips (<kbd>Home</kbd> and <kbd>End</kbd> jump to the ends), and <kbd>Enter</kbd> fills up to that box or sets the pool there.
+- A heading that folds its section: its small arrow is the fold button (<kbd>Enter</kbd> folds or unfolds it).
+- A dialog puts the focus in its first field, <kbd>Enter</kbd> rolls and <kbd>Esc</kbd> closes it; the focus then goes back to the button that opened it. After a click changes the sheet, the focus stays on the same control.
+
+Screen readers get a name for every icon button (the same text as its tooltip), the condition monitors and pools read out as, for example, *Physical: 3 of 10 boxes*, and each box says whether it is filled. With Windows' high-contrast mode on, the focus ring and filled boxes use the system's colours.
+
+Right-click a token to open its HUD. The SR2e buttons are in the left column. On your own token: **Attack** (pick a weapon), **Cast a spell** if you know one, and **Defend** when an attack on you is waiting. On someone else's token: *you* **attacks** *them*, which targets that token and opens your attack (for your selected token, or your assigned character).
+
+Hovering over a token you own shows its pools, monitors, initiative and state (Configure Settings: *Pools on token hover*).
+
+With the Token Action HUD Core module (it needs socketlib), the HUD lists your SR2e actions: no extra system module is needed.
+
+## Printing a sheet and reporting a bug
+
+**Print a sheet.** The **Print** button (a printer) in the title bar of a character, NPC or spirit sheet opens a small window: tick *Empty condition monitor* for a sheet to fill in at the table, or *Leave out the biography and notes*. Then:
+
+- **Print** opens your browser's print dialog. Choose a printer, or *Save as PDF* to keep a file.
+- **Open as a page** shows the sheet in a new browser tab, to print or save from there. If nothing opens, allow pop-ups for your Foundry address.
+- **Save as a file** downloads the sheet as a web page (`.html`): open it in any browser and print it from there. Use it when neither of the others works (some desktop-app setups).
+
+If you own the character, a third box, *Include the notes' secret sections*, puts the secret parts of the notes on the paper too; they are left out otherwise (so a GM can print an NPC to hand out).
+
+The printout is black on white with thin lines, so it uses little ink: the name, attributes, derived values and pools, the condition monitor (filled boxes are grey with a slash), then skills, weapons, armor, cyberware and bioware, spells, powers, foci, Matrix gear, gear, contacts, edges and flaws, and the notes. Empty lists are left out. You can print any sheet you can see.
+
+**Report a bug.** The **Report a bug** button at the top of this guide's topic list (also in Configure Settings, under the system's settings) opens a text ready to paste into a new issue on the project's GitHub page. It holds the system and Foundry versions, your browser, your active modules, the rules source, the house rules your GM changed and the system's recent errors in this browser. Press **Copy**, paste it into the issue and describe what happened. **Nothing is sent anywhere by itself.** Read it before posting: error messages can name things in your world. (Configure Settings: *Keep recent errors for bug reports* turns the error log off in your browser.)
+
+## Rules interpretations (†)
+
+Where the rules as written leave something unclear, the system uses the creator's reading and marks it with a small **†**: beside a value (the narrow Spell Pool dice on the strip) or as a line at the foot of a chat card. Hover a † for a one-line summary; click it to open **Rules interpretations** at that entry.
+
+- Each entry says what the rules leave unclear, how the system resolves it, and the sources.
+- Each names the house rule that changes it; the GM can open the house rules from there.
+- The whole list opens from the SR2e tools window (Rules interpretations).
+
+They are interpretations, not rulings: the GM's call always wins.
+
+## Credits and licence
+
+**Built with AI.** This system was written by an AI model, Anthropic's Claude, under the direction of its human owner: the code, the rules numbers and this guide. The owner chose what to build and made the design and rules decisions (the licence, no book content, following the official books by default, the security model, the look); Claude made the smaller calls. The numbers first came from the AI's memory of the books; in v0.92.3 the AI checked the default rules against the books and corrected them (a person has not re-checked that yet), and every number is listed with its source in `docs/VERIFY.md`. Check anything that looks off against your rulebook and tell your GM; the GM can correct values in the house rules. It has not yet been play-tested at a real table.
+
+This is an **unofficial** fan system for Shadowrun, Second Edition. It is not affiliated with or endorsed by The Topps Company, Catalyst Game Labs or Black Book Editions. Shadowrun and Matrix are registered trademarks and/or trademarks of The Topps Company, Inc.
+
+It contains **no rulebook text or art**: it automates the rules, and you need your own copy of the rulebook for them. The default pictures and tokens (people, critters, spirits, vehicles and drones, IC and the rest) and the Scene builder's backdrops are the system's own art, drawn by the AI for it (vector art written as code in `src/art/`), under the same licence; they show no book art, logos or trademarks. The cover picture (the runner team in the neon alley, also the background of new worlds on the setup screen) was painted with another AI, the open-weight Qwen-Image 2.1 model run on the owner's own PC, by the project's owner from a brief Claude wrote; Claude added the title. It is under the same licence and shows no book art, logos or trademarks either. The game numbers it needs (rule constants, starter item templates, a totem table) were written from memory; the GM can check them against the book and change them as house rules.
+
+The system is licensed under **CC BY-SA 4.0** (the `LICENSE.md` file in the system folder). It started from the project setup of SRA2, the community Shadowrun Anarchy 2 system by the Anarchy development team: only the build configuration and folder layout came from SRA2; all of the game code, sheets, art and text were written for this system. The fonts (Chakra Petch, JetBrains Mono, Inter) are under the SIL Open Font License.
+
+**If you hold rights in Shadowrun** and object to any part of this system, open an issue on the project's GitHub page or contact its owner there. The owner will reply within a week and take the named part (or the whole project) down while it is discussed.
+
 # GM: running the game
 
 ## The GM panel
 
-Open it with <kbd>Alt</kbd>+<kbd>G</kbd>, the **GM panel** button in the Actors sidebar or the [SR2e tools](#all-the-tools) window. Tabs: Scene, Combat, Party, NPCs, World, Tools, Log, Requests, Setup. The **Undo** button sits just under them.
+Open it with <kbd>Alt</kbd>+<kbd>G</kbd>, the **GM panel** button in the Actors sidebar or the [SR2e tools](#all-the-tools) window. Its tabs are Scene, Combat, Party, NPCs, World and Requests. The row just under them has the **Undo** button and three more: **History** (the undo log and the recent rolls) and **Setup** open in the panel in place of a tab, and **Tools** opens the [SR2e tools](#all-the-tools) window. Click a tab to go back to it.
 
 On sheets and chat cards, parts meant for the GM (buttons marked *(GM)* and the *GM:* row on cards) have a striped amber edge (a striped underline on small buttons). A player may see one on a sheet, but the system refuses it if they click it.
 
@@ -1059,6 +987,7 @@ The tracker's header has **Surprise test** (every combatant rolls; hover it for 
 - A card with several targets has **Resist all…**: tick who resists now (no pool dice). Targets who are done, or whose player is logged in, start unticked.
 - A damage card has **Apply unresisted** (full damage, no test or armor). A blast, or a shot fired through a wall, has **Barriers…** (damage the walls) instead.
 - Other buttons marked *(GM)* finish what a player's test started, for example **Create it (GM)** and **Create ward (GM)** after a summoning or a ward, **Start the fire (GM)**, **Team arrives (GM)** for DocWagon, **The deed is done (GM)**, **Combine with the last blast (GM)**, **Apply to the wall (GM)** and **Add it (GM)** for a grimoire. A **Detonate** for a charge that is no longer on record (its explosive is gone, or the card is old) goes off only after you confirm its Power.
+- **Target on another scene.** Before you resist for a target that a player's card names, you are asked first when the target's token is on a different scene from the card's: a player can post a card at any target, so resist only if it matches what happened. A target counts as on the card's scene only when it has a real token there; a target with no token anywhere (theatre of the mind, a passenger) is not asked about.
 
 **Apply (GM) and the security model.** Players are not trusted: anyone can post a chat card that looks like a system card, with any data.
 
@@ -1077,13 +1006,15 @@ The tracker's header has **Surprise test** (every combatant rolls; hover it for 
 
 The **Undo** button just under the GM panel's tabs takes back the newest step, whoever made it. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> does the same. <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes back whichever came last: a canvas edit on the layer you are on, or your own newest logged step (a player's steps are undone from the panel).
 
-The **Log** tab lists the steps, newest first. Each is one person's burst of changes; open it to see the lines. **to here** undoes every step down to that one. The log keeps the last 50 steps by default (house rules, GM tools); a step marked *partly* grew too big and can only be partly undone. The broom forgets the log (it changes nothing in the world). **What undo can't do** lists the limits. Changes are logged only while a GM has the world open in that browser.
+**History**, in the GM panel's top row, lists the steps, newest first. Each is one person's burst of changes; open it to see the lines. **to here** undoes every step down to that one. The log keeps the last 50 steps by default (house rules, GM tools); a step marked *partly* grew too big and can only be partly undone. The broom forgets the log (it changes nothing in the world). **What undo can't do** lists the limits. Changes are logged only while a GM has the world open in that browser.
+
+**A player's step asks first.** When the step you undo came from a player's client, the *Undo anyway?* window lists the values undo would write back, field by field. A player's client can report any value, so check them: nothing is written until you confirm.
 
 **Recent rolls**: click one to show its card in the chat log.
 
 # GM: setup and world
 
-## Setup tab: players, tokens, kits and the catalogue
+## Setup: players, tokens, kits and the catalogue
 
 - **Starter demo**: **Create the demo** makes a small world to try the system in: four runners (a street samurai, a mage, a decker and a rigger, as full characters), a gang, a corporate host with its security sheaf, a secured building (a maglocked door, a camera, an alarm), the runners' safehouse, the rigger's car and drone, a night scene with walls, a door and lamps, and the journal *SR2e demo: try this*, whose pages walk through a fight, a spell, the Matrix, rigging and a chase, security, and printing. It is the same in every world (the generators with a fixed seed), and everything goes in folders named "Demo (SR2e)". Give the runners to your players under *Players and characters*. **Remove the demo** (it asks first) deletes everything the demo made, wherever you moved it, the combats on its scene and demo tokens you placed on other scenes. Copies you made of demo documents (duplicated or imported) stay. A player given the rigger also needs to own the demo's vehicle and drone (*Configure Ownership*).
 - **Rules source**: *Play with* SR2E Book Rules or the SR2E Unified Rules Revamp (see [the Unified Rules Revamp](#the-unified-rules-revamp-alternate-rules)). It asks first, then changes the rules for everyone at once; your house rules still win.
@@ -1092,19 +1023,20 @@ The **Log** tab lists the steps, newest first. Each is one person's burst of cha
 - **Token setup**: linked tokens, Physical and Stun bars, vision from eyes and cyberware, who sees names and bars, disposition, and whether tokens already on scenes change too (*Relink unlinked ones* drops those tokens' own changes). Apply it to **The party's tokens** or **Pick actors…**.
 - **Portraits by name**: with a *Portrait folder* set in Configure Settings (see [Your look](#your-look-theme-colours-and-text-size)), **Find portraits for every actor** gives each actor that still has the default picture the one named after it.
 - **Starter kits**: bundles of items. Make one from a sheet (+) or empty (the box), drop items on it, edit it (pencil), and give it to actors (the gift): it asks whether things arrive ready to use (installed, worn, bonded). Players find kits on the Add window's Kits tab.
-- **Item catalogue**: the world's item templates, which show first in every [Add window](#the-shop-the-add-window). **Paste spreadsheet rows…**, **Export as CSV**, **Manage templates…**, save or load a catalogue file, and templates to or from a compendium. A catalogue file holds templates and kits (to take to another world) and can also hold vehicles and drones, NPCs, critters and spirits, so one file can bring a whole data set into a world. **Import a file…** reads a catalogue file, and your own data too: spreadsheets (.xlsx, .ods, .csv, .tsv), JSON lists, Markdown notes and .zip files of them, with a step to match their columns to the fields (the system's docs, BRING-YOUR-OWN-DATA.md, show how to lay them out); it shows what the files make and asks first. New actors go in the folder *Catalogue (SR2e)*, sorted into subfolders (vehicles and drones by kind, spirits, critters, NPCs; actors left at the top of the folder by an earlier load are sorted too, and anything you moved elsewhere stays put); an actor already in the world with the same name is never replaced. With *Fill in missing values* ticked, items already in the world with the same type and name (on characters too, and on actors the file also has) get the file's descriptive values (cost, Availability, a damage code, ranges, Essence…) only where theirs are still empty or zero. A value someone set is kept, and ratings, quantities, ammo, accessories and on/off switches are never changed. An actor already in the world is never changed itself. Any item sheet also has **Save as template**.
+- **Item catalogue**: the world's item templates, which show first in every [Add window](#the-shop-the-add-window). **Paste spreadsheet rows…**, **Export as CSV**, **Manage templates…**, **Save a catalogue file**, and templates to or from a compendium. A catalogue file holds templates and kits (to take to another world) and can also hold vehicles and drones, NPCs, critters and spirits, so one file can bring a whole data set into a world. **Import a file…**, the main button here, loads a catalogue file, and your own data too: spreadsheets (.xlsx, .ods, .csv, .tsv), web pages with tables, JSON lists, Markdown notes and .zip files of them, with a step to match their columns to the fields (the system's docs, BRING-YOUR-OWN-DATA.md, show how to lay them out); it shows what the files make and asks first. New actors go in the folder *Catalogue (SR2e)*, sorted into subfolders (vehicles and drones by kind, spirits, critters, NPCs; actors left at the top of the folder by an earlier load are sorted too, and anything you moved elsewhere stays put); an actor already in the world with the same name is never replaced. With *Fill in missing values* ticked, items already in the world with the same type and name (on characters too, and on actors the file also has) get the file's descriptive values (cost, Availability, a damage code, ranges, Essence…) only where theirs are still empty or zero. A value someone set is kept, and ratings, quantities, ammo, accessories and on/off switches are never changed. An actor already in the world is never changed itself. Any item sheet also has **Save as template**.
 - **Characters from a stat block**: paste a character write-up to make a new character.
 - **Modules**: which helpful modules are on, a tour of the GM panel, and a link to this guide.
+- **Set up your campaign** and the tours: the buttons at the top of Setup start the campaign walkthrough (see [Your first session](#your-first-session)) and the three tours.
 
 ## The catalogue compendium
 
-Since v0.94.2 your own catalogue entries (templates) are items in a world compendium, **SR2e catalogue** (`world.sr2e-item-templates`), not one big world setting. The shop, the Add window, the Catalogue and the item sheet's template list read it. Open it from the Setup tab (**Open the catalogue compendium**); you can drag items into it or edit them there. Players need *Observer* on it to buy from it (it is made that way).
+Since v0.94.2 your own catalogue entries (templates) are items in a world compendium, **SR2e catalogue** (`world.sr2e-item-templates`), not one big world setting. The shop, the Add window, the Catalogue and the item sheet's template list read it. Open it from the GM panel's **Setup** (**Open the catalogue compendium**); you can drag items into it or edit them there. Players need *Observer* on it to buy from it (it is made that way).
 
-The first time you load the world in v0.94.2, the old setting's templates are copied into the compendium; nothing is deleted. The Setup tab then offers **Remove the old copy**: it removes the setting's copy only after you confirm, and only when every template is in the compendium. Starter kits stay in their setting, and catalogue vehicles and drones stay world actors in the *Catalogue (SR2e)* folder.
+The first time you load the world in v0.94.2, the old setting's templates are copied into the compendium; nothing is deleted. The GM panel's **Setup** then offers **Remove the old copy**: it removes the setting's copy only after you confirm, and only when every template is in the compendium. Starter kits stay in their setting, and catalogue vehicles and drones stay world actors in the *Catalogue (SR2e)* folder.
 
 To copy the catalogue to another world:
 
-- **A catalogue file** (simplest; it also carries kits and catalogue vehicles): **Save a catalogue file** on the Setup tab in this world, then **Import a file…** in the other. The templates go into that world's compendium. **Export as CSV** and **Paste spreadsheet rows** move templates through a spreadsheet the same way.
+- **A catalogue file** (simplest; it also carries kits and catalogue vehicles): **Save a catalogue file** in the GM panel's **Setup** in this world, then **Import a file…** in the other. The templates go into that world's compendium. **Export as CSV** and **Paste spreadsheet rows** move templates through a spreadsheet the same way.
 - **Foundry's compendiums**: a world compendium belongs to its world, so drag the items from *SR2e catalogue* into a compendium of a module you share between worlds (your own content module), then in the other world drag them from there into its *SR2e catalogue*. For a few entries, an item's *Export Data* and *Import Data* also work. Items keep their template id and *In the shop* mark.
 
 Keep what you typed from your books for your own group.
@@ -1165,3 +1097,100 @@ Many values were first entered from memory; in v0.92.3 the defaults were checked
 **Presets** at the top of the window set many things in one click: *Book rules* (the book's rules, every house rule cleared, the automation settings at their defaults), *Revamp* (the Unified Rules Revamp as the rules source, house rules cleared) and *Light automation* (the book's rules with astral wards that warn instead of stopping a token). A window lists what will change before anything does; the preset that matches the world now is ticked.
 
 Configure Settings, SR2e system: **Automation** gathers everything the system does by itself (applying GM cards, NPCs resisting, the Defend window, floating damage, detection rolls, wards, the Karma refresh, the cyberware damage check, IC launches) in one window, apart from the rules. At its top, **Manual table** switches all of it off for a table that wants to do things by hand: rolls, cards and their buttons still work, and people click Apply themselves. Your stored settings aren't changed, so switching it off puts everything back.
+
+# What changed
+
+## Rules updated in v0.79.0
+
+v0.79.0 corrected rules to follow the official SR2 rulebooks (the core rules and Rigger 2). The GM can put any of them back under the GM's house rules (search for the subject; the old choice is the second one).
+
+- **Ranged combat:** recoil follows the book's table (a second semi-automatic shot +1, each burst +3, a second burst in the same phase +6, full auto +1 per round fired). You can't add more Combat Pool dice to an attack than your skill rating; resisting damage has no limit. Reloading a clip takes both Simple Actions (remove, then insert; a smartgun ejects for free); belts, revolvers and other feeds take a Complex Action. Smartlink II is −2, like Smartlink I. Flechette adds a damage level only against no armor. Thrown grenades scatter 1D6 m (aerodynamic 2D6), launched ones 3D6. Rifles, the LMG, the taser, the missile launcher, bows, crossbows, shuriken and grenades use the book's range table.
+- **Surprise:** the surprise turn goes in order of surprise successes, and you can't attack someone who rolled more successes than you.
+- **Seeing:** minimal light is +6 for normal eyes. Natural (metatype) low-light and thermographic vision are better than cybereyes. Glare, mist and heavy smoke are new choices, and rain and fog count as light or heavy smoke.
+- **Melee:** the shorter reach takes +1 per point on its own roll; superior position (−1) is on.
+- **Notice:** tick every sight row that applies (very small, partly hidden, brightly colored, very obvious, not obvious); the result reads in the book's four steps.
+- **Healing:** Physical damage heals in stages, one wound level per Rest test (days, not hours); a failed first self-recovery test means you need a doctor. First aid is TN 4/6/8/10, +4 without a medkit, +2 for a magician patient.
+- **Social:** Etiquette, Leadership and Negotiation roll only your side, against the target's attribute; one success gets you what you asked. Pick what you want on the book's scale, from "advantageous to them" (−2) to "disastrous to them" (+6). A suspicious NPC is +2.
+- **Karma:** an active skill costs the new rating × 2, a concentration × 1.5 and a specialization × 1, whatever your attribute.
+- **Magic:** your Spell Pool is your Sorcery rating (plus an active power focus); at most your Magic rating of it goes on a spell's success test, any amount on drain. Spell defense dice you use are spent until the pools refresh. An ally's spell defense can protect you when you share a player, a fight or a scene (and aren't on opposite sides), or when its mage covers you: target your tokens and press **Cover targets** next to the spell defense box.
+- **Vehicles:** driving over the Speed rating is +1. Crashes and rams hurt by speed (up to 20 m/turn Light, 60 Moderate, 200 Serious, faster Destroyed). Fixed mounts and turrets halve recoil; a pintle compensates 2, the new ring mount 6. The Sensor dialog has the Rigger 2 rows (line of sight, terrain, a concealing spirit), and sensor-enhanced gunnery rolls Gunnery + half the Sensor against the target's Signature. A repair fixes all the damage in 16 hours per box ÷ successes.
+- **Rigging:** dumped from a remote control deck (your drone destroyed, or your link jammed), you resist (deck rating + 4)S Stun with Body. Radio ranges follow the Rigger 2 flux table (250 m at 0, up to 25 km at 9); a deck with no signal of its own has flux 2.
+
+## Combat rules updated in v0.92.3
+
+v0.92.3 brought combat closer to the SR2 core rulebook. The GM can put each change back under the GM's house rules (the *v0.92.3* rows; the old choice is the second one). Under the Unified Rules Revamp nothing here changes.
+
+- **Gunfire:** you don't dodge. **Defend** puts your Combat Pool dice into the damage resistance test (Body + pool against Power − armor). If the pool dice alone score more successes than the attacker, it is a clean miss. Otherwise the attacker's successes are set against yours: every 2 more on either side moves the damage one level up or down, and a tie does the weapon's base damage.
+- **Staging:** every 2 net successes raise the damage one level, for gunfire, melee and combat spells alike.
+- **Combat Pool:** it refills at the start of each of your actions. Dice left at the end of a Combat Turn last until your first action of the next one.
+- **Melee:** a tie goes to the attacker (base damage). Full defense adds no dice and costs no initiative: no Combat Pool on your melee test, and your pool dice go to the resistance test, a clean miss if their successes beat the attacker's. Light, smoke and weather count half in melee (not full darkness). Subduing is +2 TN, and each further target in the same phase is +2.
+- **Knockdown:** every hit that hurts calls for a Body test against half the Power (gel rounds: the Power; melee: the attacker's Strength). Beat half the wound (Light 1, Moderate 2, Serious 3) to stay put; some successes stagger you 1 m back; none, or a Deadly wound, knocks you down.
+- **Grenades and rockets:** each target's resistance successes are set against the thrower's, as for gunfire. Aerodynamic grenades and launchers lose 4 m of scatter per success; rockets and missiles scatter 2D6 m (a missile also its Intelligence in metres less). Anti-personnel rockets lose 1 Power per half metre.
+- **Firearms:** shotguns fire slugs unless loaded with shot, which follows the flechette rules and widens every choke metres (−1 Power and −1 TN each time). Flechette against armor uses double Impact or plain Ballistic, whichever is higher. Tracers help only full auto beyond short range. Full auto at several targets is +2 per new target, and a smartlinked smartgun wastes no rounds between them. Two rounds left fire a short burst (+2 Power, no extra level). A barrier rated above the Power stops the shot, and counts double against flechette and explosive rounds. Cylinders and internal magazines reload Quickness rounds per Complex Action. A weapon must be readied (a Simple Action) before use.
+- **Attack dialog and armor:** target running (+2), target stationary (−1), attacker in melee (+2 per opponent), difficult ground and smart goggles (−1) are new rows. Heavy armor costs a Combat Pool die per point of Ballistic over your Quickness, instead of Quickness.
+- **Initiative and actions:** ties go to Reaction, then natural Reaction. A wound changes your initiative at the next roll, not mid-turn. A delayed action lasts through the Combat Turn and into the next, but using pool dice while you wait loses it. Ambushers waiting on a delayed action roll the surprise test at TN 2.
+
+## Gunfire rules added in v0.95.0
+
+v0.95.0 added more of the SR2 rulebooks' ranged combat. The GM can switch each rule under the GM's house rules (the *FIRE_V95* rows in Ranged combat). They work the same under the Unified Rules Revamp.
+
+- **Laser sight:** in mist, fog, rain or snow, or with smoke between you and the target, the Attack window leaves the laser sight unticked, and the attack drops its bonus even if you tick it.
+- **Two guns:** tick *Using a second firearm* for both guns. Each gun then counts only its own rounds for recoil, and the recoil the other gun could not compensate is added (*Recoil from the other gun*).
+- **Aiming:** if you aim in one Combat Phase and shoot in a later one, using any pool dice in between loses the aim. Combat Pool dice on the aimed shot itself lose it too; the Attack window's preview shows the TN change as you type the dice.
+- **Explosive rounds:** if every die of the attack shows a 1, the round goes off in the gun. A card follows with a **Resist** button for the shooter: the weapon's normal damage, no Combat Pool. If a Karma re-roll or an avoided disaster changes the roll, ignore that card.
+- **Shotgun shot:** a target with others in the spread between it and the gun rolls one more resistance die for each of them. The resistance card says how many.
+- **Blasts indoors:** walls strong enough to hold send the blast back. Each target's Power on the blast card includes the returning wave (*+N rebound*), worked out along the line from the blast through that target.
+- **Stray shots** (optional, off): after full auto is walked between targets without a smartlinked smartgun, a card says rounds may have strayed. The GM clicks **Who is in the way (GM)** and gets a list of everyone in between, with a **Roll (GM)** button each. A hit posts the damage with a Resist button.
+- **Suppressive fire** (optional, off): with the Fields of Fire choice, the **Suppress** button asks for the rounds and the width of the area during a combat. The rounds must divide evenly by the metres. When someone shows themselves there, the GM targets their token and clicks **Test the targeted tokens (GM)** on the card. After 10 Combat Phases, or once the combat ends, the card no longer works.
+
+## Melee, actions and pools added in v0.95.0
+
+v0.95.0 adds book rules for melee, actions and Dice Pools. The GM can switch each one off under the GM's house rules (the *v0.95.0* rows; the old way is the second choice).
+
+- **Too hurt to act:** when your wounds take your Reaction to 0 or less you take no actions in the fight. You get no turn, your action buttons are greyed and say why, and the tracker's banner names you.
+- **Quick draw:** attack with a holstered pistol (Concealability 4 or more, single shot, semi-automatic or burst) on your action and you are asked: quick draw, or draw first. Quick draw is a Reaction test against 4 (+2 without a quick-draw holster, +2 with a second firearm). One success draws and fires in the same action. A failure spends the action and you don't fire this phase. Drawing first costs a Simple Action and always works. A quick-draw holster no longer draws for free.
+- **Surprise:** if you beat no opponent on the surprise test and at least one beat you, you take no actions at all in the surprise turn. Allies never count as opponents: player characters stand with friendly tokens, everyone else by their token's disposition.
+- **Subduing:** only a weapon that does Stun damage can subdue (fists, a club, a stun baton). The Stun your subduing blows do is remembered. When they fill someone's Stun track, **Hold** takes control of them, if you are close. Only your subduing Stun counts. It then wears off one box a minute. **Hold** again on your action is the maintenance test: your best of Unarmed Combat, Strength and Quickness against their lowest, while they resist the same way at +2. Each net success puts a box back. **Let go** on the card takes the rest of the subduing Stun off.
+- **Against a wall:** a knockdown test that staggers you back into a wall leaves you against it: +2 to your melee attack and defense tests until your token moves. The GM can also set or clear the status on the token.
+- **Interception:** in a fight, when a token passes within 1 m of an opponent without stopping beside them, that opponent's player and the GM get a whispered card. **Intercept** makes a free melee attack on the one passing: target number 4, changed only by reach, your own movement and your condition, with Combat Pool dice if you like. The one passing defends as on full defense and can't counterattack. It costs no action.
+- **Pools:** the Spell and Hacking Pools now refill at the start of each of your actions, like the Combat Pool, and dice left at the end of a Combat Turn last until your first action of the next. If you get no action in a Combat Turn, they refill at the next one. Spell defense dice go back to the Spell Pool when your action starts, and you are told, so allot them again. The Control and Task Pools still refill each Combat Turn.
+
+## Book rules added in v0.95.0: Team Karma, training, contacts and more
+
+These rules follow the SR2 books and are on by default; each has a switch in the house rules window (search for "v0.94.2" to find the old behaviour). Contact upkeep is an optional rule and ships off.
+
+- **Team Karma Pool:** open *Team Karma* in the SR2e tools. The GM adds the members: each pays 1 point of their own Karma Pool, and a new team starts with 2 more. A member can give more points (they never come back). Wherever you spend Karma Pool (re-roll, avoid a disaster, buy a success, Karma dice in a roll window, with a tick for the team pool) a member is asked whether it comes from their own pool or the team's. Agree at the table first. The pool refreshes when the GM refreshes Karma Pools. When a member leaves, the GM presses *Leaves*: the pool loses half (nothing if the character died).
+- **Racism:** the GM selects NPC tokens and uses *Book rules (GM)* in the SR2e tools to roll their racism. A social test against such an NPC adds the points for the speaker's metatype by itself; the speaker's secret Charisma test (rolled once, shown to the GM only) takes points off. NPCs the GM has not rolled for keep the metatype table.
+- **Training:** with timed training on, the *Instructor* button on a training first offers your own training test. Its successes divide the time; an instructor then adds one success for every two of theirs. A Karma re-roll of either test changes the time again.
+- **Jumping and water:** the Athletics window asks how many metres a jump must clear and shows how far you jump without a test. Under "In the water" you can swim, tread water or float; the ticks are the treading-water conditions.
+- **Lifestyle:** a missed payment is rolled for by the GM's client each month: usually your credit covers it, otherwise the lifestyle drops a level and the card has a button to pay the debt. A lifestyle owned outright (Middle or better) can be sold from the *Pay* button.
+- **Contacts:** after legwork the GM gets a private card with the time it takes to arrange the meet and a button to work out the contact's fee; the fee card has a Pay button. With contact upkeep on, a card asks for each contact's yearly upkeep.
+- **Groups (GM):** *Book rules (GM)* also rolls one Perception test for the selected tokens and gives a leaderless group's averaged ratings for social tests.
+
+## Book rules added in v0.96.0: healing, medical bills, patches and addiction
+
+These rules follow the SR2 books and are on by default; each has a switch in the house rules window (search for "v0.95.1" to find the old behaviour).
+
+- **Resting off Stun:** if a rest stops before your Stun track is clear, the next rest rolls again but never counts more successes than the first roll. A clear track starts afresh.
+- **Healing and money:** the rest card warns when your lifestyle is below the wound's minimum (Light: Low, Moderate: Middle, Serious: High, Deadly: a hospital). A doctor's care, a hospital and intensive care are charged by the day; an NPC's first aid on your character comes with a paramedic's bill and a Pay button. A paid-up DocWagon Gold or Platinum contract takes 10 or 50 percent off care.
+- **Healing spells:** Treat and Heal must be sustained for 5, 10, 15 or 20 Combat Turns by the wound; successes left after healing every box shorten that time.
+- **Patches:** dermal armor lowers a patch's rating, blood filtration stops all but the trauma patch. A magician using a stim patch rolls Magic against its rating. An antidote patch on someone dying of a toxin lets the GM stabilise them.
+- **Bioware:** a nephritic screen takes 1 Power off diseases and injected toxins; a trauma damper turns one box of a Physical hit into Stun; a pain editor's wearer isn't knocked out by Stun.
+- **Addiction:** the addiction tests come when a dose wears off. A drug can be both physically and mentally addictive. In forced withdrawal the rating drops by 1 a day. Each week addicted the GM gets a card for the Essence lost. After a recovery comes a rest of the drug's rating in days at +1.
+- **DocWagon and neuro-stun:** a DocWagon call rolls the unit and 3D6 minutes (the GM adds the area). Neuro-stun disorients for an hour (+2 to every target number) even when resisted.
+
+## The Unified Rules Revamp (alternate rules)
+
+The GM chooses the world's **Rules source** (Configure Settings, or the GM panel's **Setup**). **SR2E Book Rules** is the default and is not changed by any of this. **SR2E Unified Rules Revamp** is the GM's alternate ruleset: the Unified Rules Revamp follows the community document *Shadowrun Classic: Unified Rule Revamp* (v1.2), with a few house rules where it is silent. The GM's own house rules still win over it, and the house rules window marks every row it changes (search for "revamp"). A switch reaches every player at once.
+
+Using the Unified Rules Revamp changes these:
+
+- **Tests and Karma:** skill and attribute cards point out critical successes; the roll dialogs have a Difficulty list (knowledge skills get the knowledge table); ties on opposed perception and social tests go to whoever made the test; you can buy extra dice from your Karma Pool (one point a die). Metahumans start with a Karma Pool of 2, and each award puts its first point into the pool. Attributes cost the new rating × 1.5 (past the racial maximum, with the GM's leave, × 3), languages × 1; your native language is free at Intelligence + 2. Training takes Karma × 8 hours. Magic is capped at Essence rounded down.
+- **Combat:** you don't dodge gunfire: Defend puts your Combat Pool dice into the resistance test, and if their successes beat the attacker's it is a clean miss. Damage stages on the resistance test (the attack's successes against yours, 2 either way per level). Full defense in melee adds no dice. A hit that hurts calls for a knockdown test. Initiative ties go to Reaction, then natural Reaction. Shotguns fire slugs unless loaded with shot. Strong shooters take less recoil; tracers only help full auto. Heavy armor costs Combat Pool dice; a second layer adds half. Charging is +1 Power; graded cover, running and sprinting targets and more are in the Attack dialog.
+- **Health:** Stun past a full track goes onto Physical box for box. Bleeding is a box every 10 minutes, and death comes one box past Overflow. First aid lowers a wound one level (Deadly: stabilise only) and shows the treatment time; a better healer can try again. A trauma patch needs a Body test. Stun recovery is the better of Body and Willpower vs 2. A Deadly wound heals only in intensive care; a magician treated without the +2 makes a Magic loss test. Climbing, jumping, swimming and falling use Fitness; trolls run at Quickness × 2.
+- **Social and perception:** the Perceive and Sneak dialogs list sound, smell, touch and taste rows; Negotiation is against Intelligence; haggling moves the price 10% per net success, and the seller rolls against your Intelligence; visible armor in a luxury setting is +2.
+- **Magic:** you roll the spell's Force (plus Spell Pool) to cast. Summoning above your Charisma gives Physical drain; one nature spirit at a time. Astral initiative is 2 × Intelligence + 15 + 1D6. Ward drain is Force + successes.
+- **Vehicles and rigging:** Control Pool dice on a driving test are capped at your skill, and don't go on gunnery or sensor tests (shoot with the Combat Pool), but do help your vehicle resist damage. Rigger feedback comes only from Serious (6M) or Deadly (6S) hits, resisted with Body. Small arms lose Power by Body + Armor. Passengers are hurt only when shot at, or in a crash or ram. A damaged vehicle is slower. A sensor lock is a Complex Action.
+- **Drones and security:** intercepting a drone link needs a remote control deck (break the encryption first); card-reader casings are twice as hard; a passkey and a sequencer roll against the lock; a weapon detector finds everything no better than its highest die; dump shock leaves you disoriented (+2 TN) for a few turns.
+
+Rules the Revamp describes but the system can't run (for example the alert track, an astral combat pool, team tactics) are listed for the GM in `docs/VERIFY.md`.

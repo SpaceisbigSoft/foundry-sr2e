@@ -12,7 +12,7 @@ Every test still starts with a click on its button; **Automatic** means that aft
 
 ## No modules needed
 
-SR2e needs no Foundry module. It works with these when they are active (the GM panel's Setup tab, **Modules**, shows which are on):
+SR2e needs no Foundry module. It works with these when they are active (the GM panel's **Setup** view, *Modules*, shows which are on):
 
 | Module | What it adds |
 |---|---|
@@ -215,7 +215,7 @@ Known gaps: in the 4 *Core mechanics and characters* entries.
 | Undo log | **Automatic** | The last 50 steps by default, while a GM has the world open. |
 | House rules window | **Automatic** | Searchable; shows each default and what changed. |
 | Starter demo | **Automatic** | Four runners, a scene, a site, a host and a walk-through journal; removable. |
-| Starter kits, item catalogue from your own data | **Partly** | The GM fills it (pasted rows or a catalogue file). |
+| Starter kits, item catalogue from your own data | **Partly** | The GM fills it (pasted rows, or **Import a file…**: spreadsheets, notes, a catalogue file). |
 | Encounter notes | **By hand** | Hidden on screen, but readable from a player's console. |
 
 Known gaps: building-security items are among the 28 in *Vehicles, rigging and building security* in `docs/VERIFY.md`.

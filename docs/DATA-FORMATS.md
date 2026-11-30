@@ -26,7 +26,7 @@ Contents:
 
 Source: `src/module/rules/catalogcsv.ts` (parsing), `src/module/applications/catalogue.ts` (the window).
 
-**Where:** GM panel, **Setup** tab, *Item catalogue*: **Paste spreadsheet rows…**. The window has a *Type for rows without a Type column* list and a text box; a preview under the box shows, 200 ms after you stop typing, how many templates the rows make, what each column became (a column shown in warning colour is ignored) and the first errors. **Make the templates** saves them. From a macro: `game.sr2e.api.pasteCatalogueRows(text, defaultType)` (no window; returns how many templates were added or replaced). GM only: a player gets *Only the GM can change the catalogue.* and 0.
+**Where:** GM panel, **Setup** (in the top row), *Item catalogue*: **Paste spreadsheet rows…**. The window has a *Type for rows without a Type column* list and a text box; a preview under the box shows, 200 ms after you stop typing, how many templates the rows make, what each column became (a column shown in warning colour is ignored) and the first errors. **Make the templates** saves them. From a macro: `game.sr2e.api.pasteCatalogueRows(text, defaultType)` (no window; returns how many templates were added or replaced). GM only: a player gets *Only the GM can change the catalogue.* and 0.
 
 Each row becomes a **world item template** (the `itemTemplates` setting, [section 9](#9-world-settings-worth-backing-up)). Templates show first in every Add window and in the shop.
 
@@ -738,7 +738,7 @@ Cyberware: Smartlink
 
 Source: `src/module/rules/newentry.ts` (`parseStatLine`, `buildEntry`), `src/module/applications/newentry.ts`.
 
-**Where:** **New entry…** in the shop (the Add window), the SR2e tools window and the GM panel's **Setup** tab. Pick the **Kind**, paste one line into *Paste the stat line* and press **Read it**: the fields fill in, with lists of what was read and of the words that were not read. The pasted line is not kept; words it doesn't know are never stored. The GM saves the entry as a world template (or a vehicle actor in *Catalogue (SR2e)*) and/or gives it to a character; a player sends it to the GM as a request.
+**Where:** **New entry…** in the shop (the Add window), the SR2e tools window and the GM panel's **Setup** view. Pick the **Kind**, paste one line into *Paste the stat line* and press **Read it**: the fields fill in, with lists of what was read and of the words that were not read. The pasted line is not kept; words it doesn't know are never stored. The GM saves the entry as a world template (or a vehicle actor in *Catalogue (SR2e)*) and/or gives it to a character; a player sends it to the GM as a request.
 
 ### Example
 

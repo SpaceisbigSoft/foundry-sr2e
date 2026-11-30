@@ -68,7 +68,9 @@ const topic = (id: string, audience: GuideTopic['audience'], headings: string[],
 
 export const GUIDE_TOPICS: GuideTopic[] = [
   // ---------------------------------------------------------------- getting started
-  topic('getting-started', 'both', [], ['p', 'p', 'p', 11, 'p', 'p']),
+  topic('getting-started', 'both', [], ['p', 'p', 'p', 11, 'p', 'p', 'p']),
+  // 0.99.7 (docs): the first things to know, for a player and for the GM (the campaign walkthrough).
+  topic('first-session', 'both', [], ['p', 5, 'p']),
   // v0.89.8: the SR2e tools window (applications/tools.ts); its headings name this topic (data-help).
   topic('tools', 'both', [], ['p', 'p', 'p']),
   topic('rules-v079', 'both', [], ['p', 11]),
@@ -158,27 +160,32 @@ export const GUIDE_TOPICS: GuideTopic[] = [
   topic('gm-combat', 'gm', ['Combat', 'NPCs and groups', 'On this scene'], ['p', 'p', 'p', 'p', 'p', 'p', 'p']),
   topic('gm-party', 'gm', ['Party', 'Money and Karma'], ['p', 'p']),
   topic('gm-tools', 'gm', ['NPC generator', 'Preview', 'Dice and TN calculator'], [3]),
-  topic('gm-setup', 'gm', ['Start of the session', 'End of the session', 'Players and characters', 'Token setup', 'Starter kits', 'Item catalogue', 'Characters from a stat block', 'Modules', 'Rules source', 'Portraits by name', 'Starter demo'], [10]),
+  topic('gm-setup', 'gm', ['Start of the session', 'End of the session', 'Players and characters', 'Token setup', 'Starter kits', 'Item catalogue', 'Characters from a stat block', 'Modules', 'Rules source', 'Portraits by name', 'Starter demo'], [11]),
   topic('gm-world', 'gm', ['Magical groups', 'Building security', 'Safehouses', 'Security sheaf', 'IC', 'Data stores', 'Deckers here', 'Security deckers', 'Subsystem data bombs', 'Comcalls', 'Devices', 'Guards', 'Security steps', 'Security rigger', 'Turrets and drones', 'People', 'Build it'], ['p', 4, 'p']),
   // v0.91.7
   topic('scene-builder', 'gm', [], ['p', 7, 'p', 'p']),
   // v0.94.2: the GM's catalogue in a world compendium, and copying it to another world (applications/catalogue942.ts).
   topic('gm-catalogue', 'gm', [], ['p', 'p', 'p', 2, 'p']),
-  topic('gm-undo', 'gm', ['Undo', "What undo can't do", 'Recent rolls'], ['p', 'p', 'p']),
-  topic('gm-cards', 'gm', [], [8, 'p', 10]),
+  topic('gm-undo', 'gm', ['Undo', "What undo can't do", 'Recent rolls'], ['p', 'p', 'p', 'p']),
+  topic('gm-cards', 'gm', [], [9, 'p', 10]),
   topic('house-rules', 'gm', [], ['p', 'p', 'p', 'p', 'p', 5, 'p', 'p', 'p']),
 ];
 
 // ---------------------------------------------------------------- categories
 
-/** v0.76.0: the guide's categories, in order (the help window's sidebar and the Markdown contents). Labels never equal a topic title (Markdown anchors). */
+/**
+ * v0.76.0: the guide's categories, in order (the help window's sidebar and the Markdown contents). Labels never equal a topic title (Markdown anchors).
+ * The players' categories, then the GM's, then 'changes' (for everyone) last.
+ */
 export interface GuideCategory { id: string; readonly label: string; audience: 'players' | 'gm'; topics: string[] }
 
 const category = (id: string, audience: GuideCategory['audience'], topics: string[]): GuideCategory =>
   ({ id, audience, topics, get label() { return tKey(`SR2E.Guide.Category.${guideKeyPart(id)}`); } });
 
 export const GUIDE_CATEGORIES: GuideCategory[] = [
-  category('start', 'players', ['getting-started', 'tools', 'rules-v079', 'rules-v0923-combat', 'rules-v095-fire', 'rules-v095-melee', 'rules-v095-core', 'rules-v096-health', 'rules-urr', 'sheet-tools', 'summary-bar', 'layouts', 'look', 'shortcuts', 'printing', 'troubleshooting', 'interpretations', 'credits']),
+  // 0.99.7 (docs): Start here keeps the first things to read; the rest of the old list went to 'screen' (after the
+  // other players' categories), and the rules-change topics to 'changes' at the end.
+  category('start', 'players', ['getting-started', 'first-session', 'sheet-tools', 'tools', 'troubleshooting']),
   category('rolls', 'players', ['rolling', 'targeting', 'chat-cards', 'karma-pool', 'pools', 'inline-tests', 'physical-dice']),
   category('character', 'players', ['attributes', 'condition-monitor', 'skills', 'skill-picker', 'current-tab', 'effects', 'health', 'contacts', 'bio', 'token-art']),
   category('gear', 'players', ['weapons', 'cyberware', 'gear', 'item-sheet', 'money', 'trade', 'item-piles', 'adding', 'catalogue', 'new-entry']),
@@ -186,8 +193,11 @@ export const GUIDE_CATEGORIES: GuideCategory[] = [
   category('magic', 'players', ['magic', 'conjuring', 'spells', 'spell-formulas', 'powers']),
   category('matrix', 'players', ['matrix', 'rigging']),
   category('sheets', 'players', ['npc-sheets', 'vehicles']),
+  category('screen', 'players', ['summary-bar', 'layouts', 'look', 'shortcuts', 'printing', 'interpretations', 'credits']),
   category('gm-run', 'gm', ['gm-panel', 'gm-time', 'gm-combat', 'gm-party', 'gm-cards', 'gm-undo']),
   category('gm-setup', 'gm', ['gm-setup', 'gm-catalogue', 'scene-builder', 'gm-world', 'gm-tools', 'house-rules']),
+  // 0.99.7 (docs): what each version changed in the rules, last (for players and the GM alike).
+  category('changes', 'players', ['rules-v079', 'rules-v0923-combat', 'rules-v095-fire', 'rules-v095-melee', 'rules-v095-core', 'rules-v096-health', 'rules-urr']),
 ];
 
 /** The categories with their topics, for a player or the GM (GM categories only for the GM). */

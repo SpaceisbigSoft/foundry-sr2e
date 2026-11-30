@@ -84,7 +84,7 @@ The system registers itself with Token Action HUD Core 2.x (`tokenActionHudSyste
 |---|---|
 | `kits()` | The world's starter kits (`{id, name, notes, lines: [{type, name, system, amount}]}`). |
 | `giveKit(kitIdOrName, actors, {ready = true})` | GM only: give a kit to actors (lines an actor can't hold are skipped). Returns how many got something. |
-| `setUpTokens(actors, {placed = true, relink = false})` | Set up prototype (and placed) tokens with the Setup tab's saved options. |
+| `setUpTokens(actors, {placed = true, relink = false})` | Set up prototype (and placed) tokens with the saved options of the GM panel's Setup view (*Token setup*). |
 | `importCharacter(actor, text)` | Fill a character from a pasted write-up. Players: only an unfinished character, and not past the approval queue. |
 | `pasteCatalogueRows(text, defaultType)` | GM: CSV / tab-separated rows (header first) → world item templates. |
 | `openHelp(topicId)` | Open the player guide (topic ids are in `rules/guide.ts`). |

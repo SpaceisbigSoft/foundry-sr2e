@@ -78,6 +78,10 @@ Contents: [Installing and updating](#installing-and-updating) · [The world won'
 
 ## Permissions and players
 
+**My player can't see or create their character.**
+- *Cause:* a player sees only the actors they have permission on, and by default Foundry doesn't let players create actors (its *Create New Actors* permission). An actor the GM made belongs to the GM until it is given to someone.
+- *Fix:* the GM makes the character and gives it to the player: GM panel, **Setup** (in the top row), *Players and characters*: pick the character beside the player's name, then **Save who plays whom**. The player becomes its owner and can open it. (Right-clicking the actor and choosing **Configure Ownership** works too: set the player to *Owner*.) Or let players make their own: Foundry's **Settings** sidebar, **Configure Permissions**, tick *Create New Actors* for the Player role. A player owns the actors they create.
+
 **A player's purchase or Karma spend became a "request".**
 - *Cause:* the approval queue is on (*Players' purchases and Karma wait for the GM*; off by default). It doesn't apply in the creation wizard.
 - *Fix:* the GM approves or declines it in the GM panel, **Requests** tab. Turn the setting off if you don't want it.
@@ -87,7 +91,7 @@ Contents: [Installing and updating](#installing-and-updating) · [The world won'
 - *Fix:* the GM does the import.
 
 **"Only the GM can change the catalogue."**
-- *Cause:* pasting spreadsheet rows, loading a catalogue file and saving templates are GM jobs.
+- *Cause:* pasting spreadsheet rows, **Import a file…** (catalogue files and your own data) and saving templates are GM jobs.
 - *Fix:* a player uses **New entry…** in the shop: it goes to the GM as a request, and the GM's **Review…** checks it before it is saved. Formats: `docs/DATA-FORMATS.md`.
 
 ---

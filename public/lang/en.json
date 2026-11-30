@@ -18252,6 +18252,7 @@
       "gmOnly": "This part of the guide is for the GM.",
       "Category": {
         "start": "Start here",
+        "screen": "Sheets, settings and help",
         "rolls": "Rolling and chat cards",
         "character": "Your character",
         "gear": "Gear and money",
@@ -18260,9 +18261,22 @@
         "matrix": "Matrix and rigging",
         "sheets": "NPCs and vehicles",
         "gmRun": "GM: running the game",
-        "gmSetup": "GM: setup and world"
+        "gmSetup": "GM: setup and world",
+        "changes": "What changed"
       },
       "Topic": {
+        "firstSession": {
+          "title": "Your first session",
+          "b1": "<strong>For a player:</strong>",
+          "b2": {
+            "i1": "Open your character from the <strong>Actors</strong> sidebar, or press <kbd>Alt</kbd>+<kbd>S</kbd>. If it isn't there, ask the GM to give it to you.",
+            "i2": "A new character starts on the <strong>Creation</strong> tab: <strong>Create character…</strong> opens the <a href=\"#creation-wizard\">creation wizard</a>, which takes you through the build step by step.",
+            "i3": "To roll, click a name on the sheet: an attribute, a skill, a weapon's <strong>Attack</strong>. Make your choices in the dialog and click the big button at the bottom (<a href=\"#rolling\">Rolling a test</a>).",
+            "i4": "When you are attacked, use the buttons on the chat card: <strong>Defend</strong> first, then <strong>Resist</strong> if you were hit (<a href=\"#chat-cards\">Chat cards</a>).",
+            "i5": "Lost? <kbd>Alt</kbd>+<kbd>H</kbd> opens this guide, and the small <strong>?</strong> beside a heading opens the topic for that part."
+          },
+          "b3": "<strong>For the GM:</strong> the <strong>Set up your campaign</strong> walkthrough takes you through a new world in order: the starter demo, the rules source, house rules, initiative, the item catalogue, characters, players, tokens, a scene, NPCs and a first combat. It is a tour plus a GM journal, <em>SR2e: set up your campaign</em>, with a page for each step, so you can stop and come back. Start it from the welcome window of a new world, the <strong>Set up your campaign</strong> button at the top of the GM panel's <strong>Setup</strong>, or the SR2e tools window."
+        },
         "gettingStarted": {
           "title": "Getting started",
           "b1": "This guide explains the SR2e system's screens: what to click and what happens. It does not teach the rules. For those, use your SR2 rulebook.",
@@ -18271,7 +18285,7 @@
           "b4": {
             "i1": "<strong>Main</strong>: attributes, derived values, the condition monitor and skills.",
             "i2": "<strong>Current</strong>: a read-only page of where the character stands now.",
-            "i3": "<strong>Combat</strong>: weapons and armor.",
+            "i3": "<strong>Armory</strong>: weapons and armor.",
             "i4": "<strong>Effects</strong>: everything acting on the character right now.",
             "i5": "<strong>Magic</strong>: tradition, spells, foci, spirits. Only for characters with Magic, spells, powers or foci.",
             "i6": "<strong>Matrix</strong>: only when the character owns a cyberdeck or a program.",
@@ -18282,11 +18296,12 @@
             "i11": "<strong>Bio</strong>: edges and flaws, reputation, biography and notes."
           },
           "b5": "A new character starts with the <a href=\"#creation-wizard\">creation wizard</a>. A small <strong>?</strong> beside a heading on a sheet opens this guide at the topic for that part, and the book icon in a sheet's title bar (<strong>Guide</strong>) opens the whole guide. The guide window lists every topic on the left, and its search box finds words in all of them.",
-          "b6": "For a guided walk through the sheet, open Foundry's <strong>Settings</strong> tab, then <strong>Tours</strong>: <em>SR2e: your character sheet</em> and <em>SR2e: adding things</em>."
+          "b6": "<strong>Tours.</strong> Three short tours point at each part of a window and say what it does: <em>SR2e: your character sheet</em>, <em>SR2e: adding things</em> (the Add window) and, for the GM, <em>SR2e: the GM panel</em>. Start one from the <strong>Tours</strong> button in this guide window, the <a href=\"#tools\">SR2e tools</a> window (<kbd>Alt</kbd>+<kbd>T</kbd>), or Foundry's <strong>Settings</strong> tab, then <strong>Tours</strong>. The GM also finds them at the top of the GM panel's <strong>Setup</strong>.",
+          "b7": "New to the system? <a href=\"#first-session\">Your first session</a> lists the few things to know first."
         },
         "tools": {
           "title": "All the tools",
-          "b1": "Every SR2e tool is in one window, <strong>SR2e tools</strong>. For everyone: the guide, your sheet, Defend, Resist, rolling initiative, ending your turn, the newest chat card, roll privacy, your look and settings, the tours and Report a bug. For the GM also: the GM panel and its tabs (the calculator, undo and the log, requests, setup), the NPC generator, awards, the house rules, the Skill Web, the macros and the GM panel tour. Each tool has a line on what it does, and its hotkey if it has one.",
+          "b1": "Every SR2e tool is in one window, <strong>SR2e tools</strong>. For everyone: the guide, your sheet, Defend, Resist, rolling initiative, ending your turn, the newest chat card, roll privacy, your look and settings, the tours and Report a bug. For the GM also: the GM panel and its parts (the calculator, undo and its history, requests, setup), the NPC generator, awards, the house rules, the Skill Web, the macros and the GM panel tour. Each tool has a line on what it does, and its hotkey if it has one.",
           "b2": "Open it with <kbd>Alt</kbd>+<kbd>T</kbd>, the <strong>SR2e tools</strong> button at the bottom of the <strong>Actors</strong> sidebar, the <strong>SR2e tools</strong> button at the top of this guide's topic list, or the toolbox in Foundry's toolbar on the left (shown while a scene is on the canvas). The toolbox group also has the most used tools as buttons of their own; its first tool selects tokens as usual.",
           "b3": "The guide itself opens with <kbd>Alt</kbd>+<kbd>H</kbd>, the book icon in the title bar of every SR2e sheet, or the small <strong>?</strong> beside a heading (that part's topic). <a href=\"#shortcuts\">Shortcuts, hotkeys and token actions</a> lists every hotkey."
         },
@@ -18309,7 +18324,7 @@
         },
         "rulesUrr": {
           "title": "The Unified Rules Revamp (alternate rules)",
-          "b1": "The GM chooses the world's <strong>Rules source</strong> (Configure Settings, or the GM panel's Setup tab). <strong>SR2E Book Rules</strong> is the default and is not changed by any of this. <strong>SR2E Unified Rules Revamp</strong> is the GM's alternate ruleset: the Unified Rules Revamp follows the community document <em>Shadowrun Classic: Unified Rule Revamp</em> (v1.2), with a few house rules where it is silent. The GM's own house rules still win over it, and the house rules window marks every row it changes (search for \"revamp\"). A switch reaches every player at once.",
+          "b1": "The GM chooses the world's <strong>Rules source</strong> (Configure Settings, or the GM panel's <strong>Setup</strong>). <strong>SR2E Book Rules</strong> is the default and is not changed by any of this. <strong>SR2E Unified Rules Revamp</strong> is the GM's alternate ruleset: the Unified Rules Revamp follows the community document <em>Shadowrun Classic: Unified Rule Revamp</em> (v1.2), with a few house rules where it is silent. The GM's own house rules still win over it, and the house rules window marks every row it changes (search for \"revamp\"). A switch reaches every player at once.",
           "b2": "Using the Unified Rules Revamp changes these:",
           "b3": {
             "i1": "<strong>Tests and Karma:</strong> skill and attribute cards point out critical successes; the roll dialogs have a Difficulty list (knowledge skills get the knowledge table); ties on opposed perception and social tests go to whoever made the test; you can buy extra dice from your Karma Pool (one point a die). Metahumans start with a Karma Pool of 2, and each award puts its first point into the pool. Attributes cost the new rating × 1.5 (past the racial maximum, with the GM's leave, × 3), languages × 1; your native language is free at Intelligence + 2. Training takes Karma × 8 hours. Magic is capped at Essence rounded down.",
@@ -18361,7 +18376,7 @@
           "b2": {
             "i1": "<strong>Tabs</strong> (the default): one tab at a time.",
             "i2": "<strong>Combat column</strong>: the tabs plus an always-open column on the right with <strong>Defense</strong> (Resist, Full defense in a running combat, First aid), <strong>Weapons</strong> (Attack, or a button per firing mode for a firearm; reload; rounds left; the hand icon draws a holstered weapon; an <em>Unarmed</em> row), <strong>Spells</strong> (Cast) and <strong>Actions</strong> (the quick buttons). In a narrow window the column moves under the strip.",
-            "i3": "<strong>Compact</strong>: no tab bar; every tab is a folding section in one column, for narrow windows. Main and Combat start open. Click a section's header (or press <kbd>Enter</kbd> on it) to fold or open it; the sheet remembers. The find box still finds rows in folded sections."
+            "i3": "<strong>Compact</strong>: no tab bar; every tab is a folding section in one column, for narrow windows. Main and Armory start open. Click a section's header (or press <kbd>Enter</kbd> on it) to fold or open it; the sheet remembers. The find box still finds rows in folded sections."
           },
           "b3": "The <strong>status strip</strong> stays at the top of the sheet with the tabs while you scroll:",
           "b4": {
@@ -18813,7 +18828,7 @@
             "i1": "<strong>Picture and token</strong> (a character's Bio tab; an NPC sheet's folded section): <em>Figure</em> picks the masculine or feminine portrait (a new character gets one from its name), and <em>Archetype</em> the badge. <em>Automatic</em> works it out: a mage or shaman from the tradition, an adept, a rigger from a control rig, a decker from a cyberdeck, a street samurai from wired or boosted reflexes or cyberweapons, a face from a high Charisma; a generated NPC keeps the generator's role. <em>None</em> shows the portrait without a badge.",
             "i2": "While the picture is the default art the system gave, it follows these choices (on the GM's screen, which also updates the actor's linked tokens on the map), the metatype, a vehicle's category or a spirit's kind by itself. A picture you set by hand (even one of the system's art files, or one found by name, see <a href=\"#look\">Your look</a>) is never replaced; <strong>Use the default art</strong> puts the default back on the picture, the token and linked tokens on the map (asking first).",
             "i3": "Only the actor's own picture and token change, and linked tokens already on the map. Tokens of unlinked NPCs placed earlier keep the picture they had.",
-            "i4": "<strong>Default token art</strong> (GM panel, Setup tab): how many actors still show Foundry's stand-in, and a button to give them all the default art. The world setting <em>Default token art</em> (Configure Settings, SR2e) turns it off: new actors keep Foundry's stand-in, and the default art already given no longer follows changes."
+            "i4": "<strong>Default token art</strong> (GM panel, <strong>Setup</strong>): how many actors still show Foundry's stand-in, and a button to give them all the default art. The world setting <em>Default token art</em> (Configure Settings, SR2e) turns it off: new actors keep Foundry's stand-in, and the default art already given no longer follows changes."
           },
           "b3": "<strong>What the rim colour means.</strong> The rim says what kind of thing a token is, in the same colours as the sheets' tabs and the strips on chat cards (the Street theme's shades; the other themes use lighter or darker shades of the same colours). The colours are chosen to stay apart with each kind of colour blindness, and the badge and the picture tell them apart as well:",
           "b4": {
@@ -18874,7 +18889,7 @@
         },
         "gmPanel": {
           "title": "The GM panel",
-          "b1": "Open it with <kbd>Alt</kbd>+<kbd>G</kbd>, the <strong>GM panel</strong> button in the Actors sidebar or the <a href=\"#tools\">SR2e tools</a> window. Tabs: Scene, Combat, Party, NPCs, World, Tools, Log, Requests, Setup. The <strong>Undo</strong> button sits just under them.",
+          "b1": "Open it with <kbd>Alt</kbd>+<kbd>G</kbd>, the <strong>GM panel</strong> button in the Actors sidebar or the <a href=\"#tools\">SR2e tools</a> window. Its tabs are Scene, Combat, Party, NPCs, World and Requests. The row just under them has the <strong>Undo</strong> button and three more: <strong>History</strong> (the undo log and the recent rolls) and <strong>Setup</strong> open in the panel in place of a tab, and <strong>Tools</strong> opens the <a href=\"#tools\">SR2e tools</a> window. Click a tab to go back to it.",
           "b2": "On sheets and chat cards, parts meant for the GM (buttons marked <em>(GM)</em> and the <em>GM:</em> row on cards) have a striped amber edge (a striped underline on small buttons). A player may see one on a sheet, but the system refuses it if they click it.",
           "b3": "The <strong>Scene</strong> tab works on the scene you are viewing:",
           "b4": {
@@ -18920,7 +18935,7 @@
           }
         },
         "gmSetup": {
-          "title": "Setup tab: players, tokens, kits and the catalogue",
+          "title": "Setup: players, tokens, kits and the catalogue",
           "b1": {
             "i1": "<strong>Starter demo</strong>: <strong>Create the demo</strong> makes a small world to try the system in: four runners (a street samurai, a mage, a decker and a rigger, as full characters), a gang, a corporate host with its security sheaf, a secured building (a maglocked door, a camera, an alarm), the runners' safehouse, the rigger's car and drone, a night scene with walls, a door and lamps, and the journal <em>SR2e demo: try this</em>, whose pages walk through a fight, a spell, the Matrix, rigging and a chase, security, and printing. It is the same in every world (the generators with a fixed seed), and everything goes in folders named \"Demo (SR2e)\". Give the runners to your players under <em>Players and characters</em>. <strong>Remove the demo</strong> (it asks first) deletes everything the demo made, wherever you moved it, the combats on its scene and demo tokens you placed on other scenes. Copies you made of demo documents (duplicated or imported) stay. A player given the rigger also needs to own the demo's vehicle and drone (<em>Configure Ownership</em>).",
             "i2": "<strong>Rules source</strong>: <em>Play with</em> SR2E Book Rules or the SR2E Unified Rules Revamp (see <a href=\"#rules-urr\">the Unified Rules Revamp</a>). It asks first, then changes the rules for everyone at once; your house rules still win.",
@@ -18929,9 +18944,10 @@
             "i5": "<strong>Token setup</strong>: linked tokens, Physical and Stun bars, vision from eyes and cyberware, who sees names and bars, disposition, and whether tokens already on scenes change too (<em>Relink unlinked ones</em> drops those tokens' own changes). Apply it to <strong>The party's tokens</strong> or <strong>Pick actors…</strong>.",
             "i6": "<strong>Portraits by name</strong>: with a <em>Portrait folder</em> set in Configure Settings (see <a href=\"#look\">Your look</a>), <strong>Find portraits for every actor</strong> gives each actor that still has the default picture the one named after it.",
             "i7": "<strong>Starter kits</strong>: bundles of items. Make one from a sheet (+) or empty (the box), drop items on it, edit it (pencil), and give it to actors (the gift): it asks whether things arrive ready to use (installed, worn, bonded). Players find kits on the Add window's Kits tab.",
-            "i8": "<strong>Item catalogue</strong>: the world's item templates, which show first in every <a href=\"#adding\">Add window</a>. <strong>Paste spreadsheet rows…</strong>, <strong>Export as CSV</strong>, <strong>Manage templates…</strong>, save or load a catalogue file, and templates to or from a compendium. A catalogue file holds templates and kits (to take to another world) and can also hold vehicles and drones, NPCs, critters and spirits, so one file can bring a whole data set into a world. <strong>Import a file…</strong> reads a catalogue file, and your own data too: spreadsheets (.xlsx, .ods, .csv, .tsv), JSON lists, Markdown notes and .zip files of them, with a step to match their columns to the fields (the system's docs, BRING-YOUR-OWN-DATA.md, show how to lay them out); it shows what the files make and asks first. New actors go in the folder <em>Catalogue (SR2e)</em>, sorted into subfolders (vehicles and drones by kind, spirits, critters, NPCs; actors left at the top of the folder by an earlier load are sorted too, and anything you moved elsewhere stays put); an actor already in the world with the same name is never replaced. With <em>Fill in missing values</em> ticked, items already in the world with the same type and name (on characters too, and on actors the file also has) get the file's descriptive values (cost, Availability, a damage code, ranges, Essence…) only where theirs are still empty or zero. A value someone set is kept, and ratings, quantities, ammo, accessories and on/off switches are never changed. An actor already in the world is never changed itself. Any item sheet also has <strong>Save as template</strong>.",
+            "i8": "<strong>Item catalogue</strong>: the world's item templates, which show first in every <a href=\"#adding\">Add window</a>. <strong>Paste spreadsheet rows…</strong>, <strong>Export as CSV</strong>, <strong>Manage templates…</strong>, <strong>Save a catalogue file</strong>, and templates to or from a compendium. A catalogue file holds templates and kits (to take to another world) and can also hold vehicles and drones, NPCs, critters and spirits, so one file can bring a whole data set into a world. <strong>Import a file…</strong>, the main button here, loads a catalogue file, and your own data too: spreadsheets (.xlsx, .ods, .csv, .tsv), web pages with tables, JSON lists, Markdown notes and .zip files of them, with a step to match their columns to the fields (the system's docs, BRING-YOUR-OWN-DATA.md, show how to lay them out); it shows what the files make and asks first. New actors go in the folder <em>Catalogue (SR2e)</em>, sorted into subfolders (vehicles and drones by kind, spirits, critters, NPCs; actors left at the top of the folder by an earlier load are sorted too, and anything you moved elsewhere stays put); an actor already in the world with the same name is never replaced. With <em>Fill in missing values</em> ticked, items already in the world with the same type and name (on characters too, and on actors the file also has) get the file's descriptive values (cost, Availability, a damage code, ranges, Essence…) only where theirs are still empty or zero. A value someone set is kept, and ratings, quantities, ammo, accessories and on/off switches are never changed. An actor already in the world is never changed itself. Any item sheet also has <strong>Save as template</strong>.",
             "i9": "<strong>Characters from a stat block</strong>: paste a character write-up to make a new character.",
-            "i10": "<strong>Modules</strong>: which helpful modules are on, a tour of the GM panel, and a link to this guide."
+            "i10": "<strong>Modules</strong>: which helpful modules are on, a tour of the GM panel, and a link to this guide.",
+            "i11": "<strong>Set up your campaign</strong> and the tours: the buttons at the top of Setup start the campaign walkthrough (see <a href=\"#first-session\">Your first session</a>) and the three tours."
           }
         },
         "gmWorld": {
@@ -18948,8 +18964,9 @@
         "gmUndo": {
           "title": "Undo and recent rolls",
           "b1": "The <strong>Undo</strong> button just under the GM panel's tabs takes back the newest step, whoever made it. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> does the same. <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes back whichever came last: a canvas edit on the layer you are on, or your own newest logged step (a player's steps are undone from the panel).",
-          "b2": "The <strong>Log</strong> tab lists the steps, newest first. Each is one person's burst of changes; open it to see the lines. <strong>to here</strong> undoes every step down to that one. The log keeps the last 50 steps by default (house rules, GM tools); a step marked <em>partly</em> grew too big and can only be partly undone. The broom forgets the log (it changes nothing in the world). <strong>What undo can't do</strong> lists the limits. Changes are logged only while a GM has the world open in that browser.",
-          "b3": "<strong>Recent rolls</strong>: click one to show its card in the chat log."
+          "b2": "<strong>History</strong>, in the GM panel's top row, lists the steps, newest first. Each is one person's burst of changes; open it to see the lines. <strong>to here</strong> undoes every step down to that one. The log keeps the last 50 steps by default (house rules, GM tools); a step marked <em>partly</em> grew too big and can only be partly undone. The broom forgets the log (it changes nothing in the world). <strong>What undo can't do</strong> lists the limits. Changes are logged only while a GM has the world open in that browser.",
+          "b3": "<strong>A player's step asks first.</strong> When the step you undo came from a player's client, the <em>Undo anyway?</em> window lists the values undo would write back, field by field. A player's client can report any value, so check them: nothing is written until you confirm.",
+          "b4": "<strong>Recent rolls</strong>: click one to show its card in the chat log."
         },
         "gmCards": {
           "title": "Chat cards for the GM",
@@ -18961,7 +18978,8 @@
             "i5": "A spoofed or intercepted drone link shows on the vehicle sheet with an × to clear it. A player's intercept or takeover of a drone they don't own comes to you as an <strong>Apply (GM)</strong> card.",
             "i6": "A card with several targets has <strong>Resist all…</strong>: tick who resists now (no pool dice). Targets who are done, or whose player is logged in, start unticked.",
             "i7": "A damage card has <strong>Apply unresisted</strong> (full damage, no test or armor). A blast, or a shot fired through a wall, has <strong>Barriers…</strong> (damage the walls) instead.",
-            "i8": "Other buttons marked <em>(GM)</em> finish what a player's test started, for example <strong>Create it (GM)</strong> and <strong>Create ward (GM)</strong> after a summoning or a ward, <strong>Start the fire (GM)</strong>, <strong>Team arrives (GM)</strong> for DocWagon, <strong>The deed is done (GM)</strong>, <strong>Combine with the last blast (GM)</strong>, <strong>Apply to the wall (GM)</strong> and <strong>Add it (GM)</strong> for a grimoire. A <strong>Detonate</strong> for a charge that is no longer on record (its explosive is gone, or the card is old) goes off only after you confirm its Power."
+            "i8": "Other buttons marked <em>(GM)</em> finish what a player's test started, for example <strong>Create it (GM)</strong> and <strong>Create ward (GM)</strong> after a summoning or a ward, <strong>Start the fire (GM)</strong>, <strong>Team arrives (GM)</strong> for DocWagon, <strong>The deed is done (GM)</strong>, <strong>Combine with the last blast (GM)</strong>, <strong>Apply to the wall (GM)</strong> and <strong>Add it (GM)</strong> for a grimoire. A <strong>Detonate</strong> for a charge that is no longer on record (its explosive is gone, or the card is old) goes off only after you confirm its Power.",
+            "i9": "<strong>Target on another scene.</strong> Before you resist for a target that a player's card names, you are asked first when the target's token is on a different scene from the card's: a player can post a card at any target, so resist only if it matches what happened. A target counts as on the card's scene only when it has a real token there; a target with no token anywhere (theatre of the mind, a passenger) is not asked about."
           },
           "b2": "<strong>Apply (GM) and the security model.</strong> Players are not trusted: anyone can post a chat card that looks like a system card, with any data.",
           "b3": {
@@ -18997,7 +19015,7 @@
         },
         "newEntry": {
           "title": "New entries",
-          "b1": "Something the catalogue doesn't have (or there is no catalogue at all)? Make a new entry from your own book: <strong>New entry…</strong> in the shop (the Add window), in the SR2e tools window, or the GM panel's Setup tab.",
+          "b1": "Something the catalogue doesn't have (or there is no catalogue at all)? Make a new entry from your own book: <strong>New entry…</strong> in the shop (the Add window), in the SR2e tools window, or the GM panel's <strong>Setup</strong>.",
           "b2": {
             "i1": "Pick the <strong>Kind</strong>: weapon, armor, gear, cyberware, bioware, spell, adept power, focus, program, cyberdeck, vehicle or drone. The form shows the fields its stat line has, each with a hint.",
             "i2": "<strong>Paste the stat line</strong> and press <strong>Read it</strong>: the name, numbers and codes fill the fields (damage like 9M, Availability like 4/48 hrs, ammo like 15(c), drain like (F/2)+1S, cost, Street Index and the rest in the book's column order). Check them: what was read and what wasn't is listed, and words it doesn't know are never kept.",
@@ -19123,11 +19141,11 @@
         },
         "gmCatalogue": {
           "title": "The catalogue compendium",
-          "b1": "Since v0.94.2 your own catalogue entries (templates) are items in a world compendium, <strong>SR2e catalogue</strong> (<code>world.sr2e-item-templates</code>), not one big world setting. The shop, the Add window, the Catalogue and the item sheet's template list read it. Open it from the Setup tab (<strong>Open the catalogue compendium</strong>); you can drag items into it or edit them there. Players need <em>Observer</em> on it to buy from it (it is made that way).",
-          "b2": "The first time you load the world in v0.94.2, the old setting's templates are copied into the compendium; nothing is deleted. The Setup tab then offers <strong>Remove the old copy</strong>: it removes the setting's copy only after you confirm, and only when every template is in the compendium. Starter kits stay in their setting, and catalogue vehicles and drones stay world actors in the <em>Catalogue (SR2e)</em> folder.",
+          "b1": "Since v0.94.2 your own catalogue entries (templates) are items in a world compendium, <strong>SR2e catalogue</strong> (<code>world.sr2e-item-templates</code>), not one big world setting. The shop, the Add window, the Catalogue and the item sheet's template list read it. Open it from the GM panel's <strong>Setup</strong> (<strong>Open the catalogue compendium</strong>); you can drag items into it or edit them there. Players need <em>Observer</em> on it to buy from it (it is made that way).",
+          "b2": "The first time you load the world in v0.94.2, the old setting's templates are copied into the compendium; nothing is deleted. The GM panel's <strong>Setup</strong> then offers <strong>Remove the old copy</strong>: it removes the setting's copy only after you confirm, and only when every template is in the compendium. Starter kits stay in their setting, and catalogue vehicles and drones stay world actors in the <em>Catalogue (SR2e)</em> folder.",
           "b3": "To copy the catalogue to another world:",
           "b4": {
-            "i1": "<strong>A catalogue file</strong> (simplest; it also carries kits and catalogue vehicles): <strong>Save a catalogue file</strong> on the Setup tab in this world, then <strong>Import a file…</strong> in the other. The templates go into that world's compendium. <strong>Export as CSV</strong> and <strong>Paste spreadsheet rows</strong> move templates through a spreadsheet the same way.",
+            "i1": "<strong>A catalogue file</strong> (simplest; it also carries kits and catalogue vehicles): <strong>Save a catalogue file</strong> in the GM panel's <strong>Setup</strong> in this world, then <strong>Import a file…</strong> in the other. The templates go into that world's compendium. <strong>Export as CSV</strong> and <strong>Paste spreadsheet rows</strong> move templates through a spreadsheet the same way.",
             "i2": "<strong>Foundry's compendiums</strong>: a world compendium belongs to its world, so drag the items from <em>SR2e catalogue</em> into a compendium of a module you share between worlds (your own content module), then in the other world drag them from there into its <em>SR2e catalogue</em>. For a few entries, an item's <em>Export Data</em> and <em>Import Data</em> also work. Items keep their template id and <em>In the shop</em> mark."
           },
           "b5": "Keep what you typed from your books for your own group."
