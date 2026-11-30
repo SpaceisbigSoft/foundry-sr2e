@@ -8,8 +8,8 @@
  * linear, bounded, and never expands entities other than the five built-in ones and character references.
  * Nothing here throws for bad input: problems come back as plain-English strings beginning with the file's name.
  */
-import { readZip, decodeText } from './zipread.ts';
-import { tableFromRows, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, type ImportRead, type ImportTable } from './importtable.ts';
+import { readZip, decodeText, ZIP_DEFAULT_MAX_ENTRIES } from './zipread.ts';
+import { tableFromRows, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, MAX_CELL_CHARS, type ImportBudget, type ImportRead, type ImportTable } from './importtable.ts';
 
 /** v0.99.7: the most uncompressed bytes read from one spreadsheet file. */
 export const SHEET_MAX_TOTAL_BYTES = 50 * 1024 * 1024;
@@ -20,6 +20,13 @@ export const XML_DEFAULT_MAX_EVENTS = 20_000_000;
 export const SHEET_MAX_CELLS = 4_000_000;
 /** The most sheets one workbook gives. */
 export const MAX_SHEETS = 100;
+/**
+ * v0.99.7 (audit): the most characters of cell text one workbook gives, all its sheets together. Repeated rows and
+ * cells (.ods) and shared strings (.xlsx) let a file of a few KB name gigabytes of text; they are counted as read.
+ */
+export const SHEET_MAX_CHARS = 32_000_000;
+/** The most characters gathered for one cell (tableFromRows keeps 20 000; the rest of a longer one is dropped as read). */
+const MAX_GATHER = MAX_CELL_CHARS * 2;
 
 /** Columns kept per row: one more than a table keeps, so tableFromRows can report the limit. */
 const COL_LIMIT = MAX_TABLE_COLUMNS + 1;
@@ -403,25 +410,64 @@ interface XlsxSheetRef { name: string; rid: string; hidden: boolean }
  * a number in a date-formatted cell becomes "YYYY-MM-DD". Hidden and very hidden sheets are read and marked `hidden`.
  * Chart sheets hold no cells and give no table.
  */
-export async function readXlsx(data: ArrayBuffer | Uint8Array, source: string): Promise<ImportRead> {
+export async function readXlsx(data: ArrayBuffer | Uint8Array, source: string, budget?: ImportBudget): Promise<ImportRead> {
   const tables: ImportTable[] = [];
   const errors: string[] = [];
   const src = String(source ?? '') || 'The file';
   try {
-    await readXlsxInto(toBytes(data), src, tables, errors);
+    await readXlsxInto(toBytes(data), src, tables, errors, limitsOf(budget));
   } catch (e) {
     errors.push(`${src}: the workbook could not be read (${(e as Error)?.message ?? String(e)}).`);
   }
   return { tables, errors };
 }
 
-async function readXlsxInto(bytes: Uint8Array, source: string, tables: ImportTable[], errors: string[]): Promise<void> {
+/**
+ * v0.99.7 (audit): one workbook's limits: its own, or what the import has left when that is less. `budget` (the
+ * import's) is decremented by the bytes and parts the workbook unpacks.
+ */
+interface SheetLimits { bytes: number; entries: number; chars: number; budget: ImportBudget | null }
+
+function limitsOf(budget: ImportBudget | undefined): SheetLimits {
+  const b = budget ?? null;
+  return {
+    bytes: Math.min(SHEET_MAX_TOTAL_BYTES, b ? Math.max(0, b.bytes) : Infinity),
+    entries: Math.min(ZIP_DEFAULT_MAX_ENTRIES, b ? Math.max(0, b.entries) : Infinity),
+    chars: Math.min(SHEET_MAX_CHARS, b ? Math.max(0, b.chars) : Infinity),
+    budget: b,
+  };
+}
+
+/**
+ * What a workbook unpacked, taken from the import's budget. (Its characters are not: the import counts them when it
+ * takes the tables, as the rows' notes will hold them; here they only stop the parsing at what is left.)
+ */
+function spend(lim: SheetLimits, z: { entries: { bytes: Uint8Array }[]; errors: string[] }): void {
+  const bytes = z.entries.reduce((n, e) => n + e.bytes.byteLength, 0);
+  lim.bytes -= bytes;
+  lim.entries -= z.entries.length;
+  if (!lim.budget) return;
+  lim.budget.bytes -= bytes;
+  lim.budget.entries -= z.entries.length;
+  if (z.errors.some((e) => / reading stopped\.$/.test(e))) lim.budget.tooLarge = true;
+}
+
+/** The message for a workbook the import has no room left for (null when there is room). */
+function noRoom(lim: SheetLimits, source: string): string | null {
+  if (lim.bytes > 0 && lim.entries > 0 && lim.chars > 0) return null;
+  if (lim.budget) lim.budget.tooLarge = true;
+  return `${source}: not read; the files before it used up what one import may read.`;
+}
+
+async function readXlsxInto(bytes: Uint8Array, source: string, tables: ImportTable[], errors: string[], lim: SheetLimits): Promise<void> {
   const bad = notZipError(bytes, source, 'an Excel workbook');
   if (bad) { errors.push(bad); return; }
+  const full = noRoom(lim, source);
+  if (full) { errors.push(full); return; }
 
   // Phase 1: the package relationships and the workbook with its relationships (all small).
   const first = await readZip(bytes, {
-    maxTotalBytes: SHEET_MAX_TOTAL_BYTES,
+    maxTotalBytes: lim.bytes, maxEntries: lim.entries,
     accept: (p) => {
       const l = p.toLowerCase();
       return l === '_rels/.rels' || l.endsWith('workbook.xml') || l.endsWith('workbook.xml.rels');
@@ -429,8 +475,8 @@ async function readXlsxInto(bytes: Uint8Array, source: string, tables: ImportTab
   });
   for (const e of first.errors) errors.push(`${source}: ${e}`);
   const parts = new Map<string, Uint8Array>();
-  let used = 0;
-  for (const e of first.entries) { parts.set(e.path.toLowerCase(), e.bytes); used += e.bytes.byteLength; }
+  for (const e of first.entries) parts.set(e.path.toLowerCase(), e.bytes);
+  spend(lim, first);
 
   let wbPath = 'xl/workbook.xml';
   const pkgRels = parts.get('_rels/.rels');
@@ -485,11 +531,12 @@ async function readXlsxInto(bytes: Uint8Array, source: string, tables: ImportTab
   const wanted = new Set<string>([sharedPath.toLowerCase(), stylesPath.toLowerCase()]);
   for (const p of sheetPaths) if (p) wanted.add(p.toLowerCase());
   const second = await readZip(bytes, {
-    maxTotalBytes: Math.max(1, SHEET_MAX_TOTAL_BYTES - used),
+    maxTotalBytes: Math.max(0, lim.bytes), maxEntries: Math.max(0, lim.entries) + first.entries.length,
     accept: (p) => wanted.has(p.toLowerCase()),
   });
   for (const e of second.errors) errors.push(`${source}: ${e}`);
   for (const e of second.entries) parts.set(e.path.toLowerCase(), e.bytes);
+  spend(lim, second);
 
   const sharedBytes = parts.get(sharedPath.toLowerCase());
   const shared = sharedBytes ? readSharedStrings(decodeText(sharedBytes), source, errors) : null;
@@ -499,14 +546,17 @@ async function readXlsxInto(bytes: Uint8Array, source: string, tables: ImportTab
   let missingShared = false;
   if (sheets.length > MAX_SHEETS) errors.push(`${source}: more than ${MAX_SHEETS} sheets; only the first ${MAX_SHEETS} were read.`);
   let cellsLeft = SHEET_MAX_CELLS;
+  const chars = { left: lim.chars };
+  let charsTold = false;
   sheets.slice(0, MAX_SHEETS).forEach((s, i) => {
-    if (cellsLeft <= 0) return;
+    if (cellsLeft <= 0 || chars.left <= 0) return;
     const where = s.name ? `${source} (${s.name})` : source;
     const path = sheetPaths[i];
     const sb = path ? parts.get(path.toLowerCase()) : undefined;
     if (!sb) { errors.push(`${where}: the sheet's part is missing; it was skipped.`); return; }
-    const res = readWorksheet(decodeText(sb), shared, dateStyles, date1904);
+    const res = readWorksheet(decodeText(sb), shared, dateStyles, date1904, chars);
     if (res.error) errors.push(`${where}: the sheet is damaged (${res.error}); only the cells before the damage were read.`);
+    if (res.tooMuchText && !charsTold) { charsTold = true; if (lim.budget) lim.budget.tooLarge = true; errors.push(charsMessage(where)); }
     if (res.usedShared && !shared) missingShared = true;
     if (res.badShared) errors.push(`${where}: some text cells point past the end of the shared strings and were left blank.`);
     if (res.tooTall) errors.push(`${where}: the sheet spans more than ${MAX_DENSE_ROWS} rows; reading stopped there.`);
@@ -520,6 +570,11 @@ async function readXlsxInto(bytes: Uint8Array, source: string, tables: ImportTab
   });
   if (missingShared) errors.push(`${source}: the shared strings part (${sharedPath}) is missing, so text cells were left blank; numbers and other cells were read.`);
   if (!tables.length && !errors.length) errors.push(`${source}: no sheet holds any data.`);
+}
+
+/** The message for a workbook whose text ran past its character limit. */
+function charsMessage(where: string): string {
+  return `${where}: more text than one import may read (repeated or very long cells count as often as they appear); reading stopped here. The file is too large: split it, or remove repeated or very long cells.`;
 }
 
 interface Rel { target: string; type: string; external: boolean }
@@ -637,11 +692,11 @@ function columnOf(ref: string): number {
   return k === 0 ? -1 : col - 1;
 }
 
-interface SheetResult { rows: Map<number, string[]>; error: string | null; usedShared: boolean; badShared: boolean; tooTall: boolean }
+interface SheetResult { rows: Map<number, string[]>; error: string | null; usedShared: boolean; badShared: boolean; tooTall: boolean; tooMuchText: boolean }
 
-function readWorksheet(xml: string, shared: string[] | null, dateStyles: boolean[], date1904: boolean): SheetResult {
+function readWorksheet(xml: string, shared: string[] | null, dateStyles: boolean[], date1904: boolean, chars: { left: number }): SheetResult {
   const rows = new Map<number, string[]>();
-  const out: SheetResult = { rows, error: null, usedShared: false, badShared: false, tooTall: false };
+  const out: SheetResult = { rows, error: null, usedShared: false, badShared: false, tooTall: false, tooMuchText: false };
   let inData = false;
   let rowNum = 0;
   let prevCol = -1;
@@ -686,6 +741,9 @@ function readWorksheet(xml: string, shared: string[] | null, dateStyles: boolean
       }
     }
     if (value === '' || col >= COL_LIMIT || rowNum < 1) return true;
+    // v0.99.7 (audit): many cells can name one long shared string; each is counted as the text it gives.
+    chars.left -= Math.min(value.length, MAX_CELL_CHARS);
+    if (chars.left < 0) { out.tooMuchText = true; return false; }
     let row = rows.get(rowNum);
     if (!row) {
       if (nonEmpty >= ROW_BUDGET) return false;
@@ -762,23 +820,26 @@ function readWorksheet(xml: string, shared: string[] | null, dateStyles: boolean
  * midnight), booleans TRUE/FALSE, everything else its paragraphs' text joined by line breaks. Comments
  * (office:annotation) and notes are left out. Hidden sheets are read like any other.
  */
-export async function readOds(data: ArrayBuffer | Uint8Array, source: string): Promise<ImportRead> {
+export async function readOds(data: ArrayBuffer | Uint8Array, source: string, budget?: ImportBudget): Promise<ImportRead> {
   const tables: ImportTable[] = [];
   const errors: string[] = [];
   const src = String(source ?? '') || 'The file';
   try {
-    await readOdsInto(toBytes(data), src, tables, errors);
+    await readOdsInto(toBytes(data), src, tables, errors, limitsOf(budget));
   } catch (e) {
     errors.push(`${src}: the spreadsheet could not be read (${(e as Error)?.message ?? String(e)}).`);
   }
   return { tables, errors };
 }
 
-async function readOdsInto(bytes: Uint8Array, source: string, tables: ImportTable[], errors: string[]): Promise<void> {
+async function readOdsInto(bytes: Uint8Array, source: string, tables: ImportTable[], errors: string[], lim: SheetLimits): Promise<void> {
   const bad = notZipError(bytes, source, 'an OpenDocument spreadsheet');
   if (bad) { errors.push(bad); return; }
-  const zip = await readZip(bytes, { maxTotalBytes: SHEET_MAX_TOTAL_BYTES, accept: (p) => p === 'content.xml' || p === 'mimetype' });
+  const full = noRoom(lim, source);
+  if (full) { errors.push(full); return; }
+  const zip = await readZip(bytes, { maxTotalBytes: lim.bytes, maxEntries: lim.entries, accept: (p) => p === 'content.xml' || p === 'mimetype' });
   for (const e of zip.errors) errors.push(`${source}: ${e}`);
+  spend(lim, zip);
   const mime = zip.entries.find((e) => e.path === 'mimetype');
   const mimeText = mime ? decodeText(mime.bytes).trim() : '';
   if (mimeText && !mimeText.startsWith('application/vnd.oasis.opendocument.spreadsheet')) {
@@ -790,7 +851,8 @@ async function readOdsInto(bytes: Uint8Array, source: string, tables: ImportTabl
     if (!zip.errors.length) errors.push(`${source}: not an OpenDocument spreadsheet (it has no content.xml).`);
     return;
   }
-  readOdsContent(decodeText(content.bytes), source, tables, errors);
+  const chars = { left: lim.chars };
+  if (readOdsContent(decodeText(content.bytes), source, tables, errors, chars) && lim.budget) lim.budget.tooLarge = true;
   if (!tables.length && !errors.length) errors.push(`${source}: no sheet holds any data.`);
 }
 
@@ -799,13 +861,15 @@ const repeatOf = (a: Map<string, string>, local: string): number => {
   return Number.isFinite(n) && n >= 1 ? n : 1;
 };
 
-function readOdsContent(xml: string, source: string, tables: ImportTable[], errors: string[]): void {
+/** Read content.xml's sheets into `tables`; true when the character limit stopped the read. */
+function readOdsContent(xml: string, source: string, tables: ImportTable[], errors: string[], chars: { left: number }): boolean {
   // v0.99.7 review (H2): repeats expand a few bytes into many cells, so the workbook as a whole has a cell budget and a
   // sheet count, not only each sheet its row and column limits.
   let budget = SHEET_MAX_CELLS;
   let sheets = 0;
   let overBudget = false;
   let budgetTold = false;
+  let tooMuchText = false;
   let depth = 0; // table:table nesting (subtables inside cells are ignored)
   let name = '';
   let rows: (readonly string[])[] = [];
@@ -827,6 +891,9 @@ function readOdsContent(xml: string, source: string, tables: ImportTable[], erro
   let para: string[] = [];
   let pDepth = 0;
   let skip = 0;
+  // v0.99.7 (audit): the characters gathered for the open cell (`<text:s text:c="1000"/>` repeats spaces).
+  let gathered = 0;
+  const gather = (t: string): void => { if (gathered >= MAX_GATHER) return; const k = t.length > MAX_GATHER - gathered ? t.slice(0, MAX_GATHER - gathered) : t; gathered += k.length; para.push(k); };
 
   const endTable = (): void => {
     const where = name ? `${source} (${name})` : source;
@@ -835,7 +902,7 @@ function readOdsContent(xml: string, source: string, tables: ImportTable[], erro
       if (sheets === MAX_SHEETS + 1) errors.push(`${source}: more than ${MAX_SHEETS} sheets; only the first ${MAX_SHEETS} were read.`);
       return;
     }
-    if (overBudget && !budgetTold) { budgetTold = true; errors.push(`${where}: more than ${SHEET_MAX_CELLS.toLocaleString('en')} cells in the workbook; reading stopped here.`); }
+    if (overBudget && !budgetTold) { budgetTold = true; errors.push(tooMuchText ? charsMessage(where) : `${where}: more than ${SHEET_MAX_CELLS.toLocaleString('en')} cells in the workbook; reading stopped here.`); }
     const t = tableFromRows(source, name, rows, errors, 1);
     if (t) tables.push(t);
     rows = [];
@@ -858,10 +925,15 @@ function readOdsContent(xml: string, source: string, tables: ImportTable[], erro
     if (!cells.length) { pendingRows += rowRep; return; }
     if (rows.length + pendingRows >= MAX_DENSE_ROWS) { tooTall = true; full = true; return; }
     for (; pendingRows > 0; pendingRows--) rows.push(EMPTY_ROW);
+    // v0.99.7 (audit): a repeated row is counted as often as it repeats, as its cells' text (a repeated cell as often too).
+    let rowChars = 0;
+    for (const c of cells) if (c) rowChars += Math.min(c.length, MAX_CELL_CHARS);
     for (let k = 0; k < rowRep; k++) {
       if (nonEmpty >= ROW_BUDGET || rows.length >= MAX_DENSE_ROWS) { full = true; if (nonEmpty < ROW_BUDGET) tooTall = true; break; }
       budget -= Math.max(1, cells.length);
       if (budget < 0) { full = true; overBudget = true; break; }
+      chars.left -= rowChars;
+      if (chars.left < 0) { full = true; overBudget = true; tooMuchText = true; break; }
       rows.push(cells);
       nonEmpty++;
     }
@@ -884,9 +956,9 @@ function readOdsContent(xml: string, source: string, tables: ImportTable[], erro
         if (skip) return;
         if (local === 'p' || local === 'h') { if (pDepth++ === 0) para = []; return; }
         if (pDepth === 0) return;
-        if (local === 's') para.push(' '.repeat(Math.min(repeatOf(a, 'c'), MAX_SPACE_RUN)));
-        else if (local === 'tab') para.push('\t');
-        else if (local === 'line-break') para.push('\n');
+        if (local === 's') gather(' '.repeat(Math.min(repeatOf(a, 'c'), MAX_SPACE_RUN, Math.max(0, MAX_GATHER - gathered))));
+        else if (local === 'tab') gather('\t');
+        else if (local === 'line-break') gather('\n');
         return;
       }
       if (local === 'table-row') {
@@ -909,7 +981,7 @@ function readOdsContent(xml: string, source: string, tables: ImportTable[], erro
           const v = (attr(a, 'boolean-value') ?? '').trim().toLowerCase();
           if (v !== '') fixed = v === 'true' || v === '1' ? 'TRUE' : 'FALSE';
         }
-        paras = []; para = []; pDepth = 0; skip = 0;
+        paras = []; para = []; pDepth = 0; skip = 0; gathered = 0;
       }
     },
     close(local) {
@@ -928,10 +1000,11 @@ function readOdsContent(xml: string, source: string, tables: ImportTable[], erro
       }
       if (local === 'table-row' && inRow) endRow();
     },
-    text(t) { if (inCell && !skip && pDepth > 0) para.push(t); },
+    text(t) { if (inCell && !skip && pDepth > 0) gather(t); },
   }, XML_DEFAULT_MAX_EVENTS);
   if (res.error) {
     errors.push(`${source}: content.xml is damaged (${res.error}); only the cells before the damage were read.`);
     if (depth >= 1) { if (inCell) endCell(); if (inRow) endRow(); endTable(); }
   }
+  return tooMuchText;
 }
