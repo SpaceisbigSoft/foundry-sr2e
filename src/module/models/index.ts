@@ -442,6 +442,8 @@ export class CharacterDataModel extends foundry.abstract.TypeDataModel {
         kind: new fields.StringField({ required: true, initial: 'karma', choices: ['karma', 'nuyen', 'pool'] }),
         amount: new fields.NumberField({ required: true, initial: 0 }),
         reason: new fields.StringField({ required: true, initial: '' }),
+        // Audit 0.99.7 (PRAC-4): a line's id (documents/index.ts #ledgerWith; '' on older lines).
+        id: new fields.StringField({ required: false, blank: true, initial: '' }),
       })),
       /** Dice already spent from each pool this Combat Turn. */
       poolSpent: new fields.SchemaField({
@@ -857,14 +859,15 @@ export class CharacterDataModel extends foundry.abstract.TypeDataModel {
     });
     const bonus = sumBonuses([...stacked.cyber, ...stacked.adept, ...drugAugs, ...powerAugs]);
     // v0.92.3 (RULES.GEAR_V923.limbPairs 'body', Core p. 249): each pair of full cyberlimbs is a level of dermal armor (+1 Body).
-    const wareLive = ware.filter((i: any) => i.system.installed && !i.system.damaged && !recoveringItemIds(sys.recovering ?? [], worldNow()).includes(i.id));
+    // Audit 0.99.7 (PRAC-3 nit): the items recovering from surgery worked out once, not once per ware item.
+    const healing = new Set(recoveringItemIds(sys.recovering ?? [], worldNow()));
+    const wareLive = ware.filter((i: any) => i.system.installed && !i.system.damaged && !healing.has(i.id));
     bonus.attributes.body += limbPairsBody(wareLive.filter((i: any) => i.system.kind === 'cyberlimb' && !i.system.bioware).map((i: any) => ({ name: i.name, location: i.system.limb?.location ?? 'other' })));
     // Adept pain resistance ignores boxes for wound modifiers (v0.39.0).
     const painIgnore = adeptSpecialLevel(adept as any, 'painResistance') * RULES.ADEPT.painResistance.boxesPerLevel;
     const dualNatured = [...((this as any).parent?.items ?? [])].some((i: any) => i.type === 'power' && i.system?.special === 'dualNatured');
     // Damaged cyberware gives nothing until repaired.
-    // Items still recovering from surgery (computed once; v0.81.0 RB-11).
-    const healing = new Set(recoveringItemIds(sys.recovering ?? [], worldNow()));
+    // Items still recovering from surgery: `healing`, computed once above (v0.81.0 RB-11).
     // v0.92.1 (RULES.SHEET_V921.tweaks): the custom tweaks on the items that count now (rules/tweaks.ts).
     // v0.94.2 review (finding 3): the item documents themselves, so the nesting rules (packed, carried with its parent) apply.
     const tw = sumTweaks([...((this as any).parent?.items ?? [])], { recovering: healing, adeptOver: overIds });

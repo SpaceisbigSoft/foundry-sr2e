@@ -60,7 +60,7 @@ import {
   ritualPrepLeft, cleaningSeconds, parseBackgroundSources, backgroundFor, type ElementEffect, type MagicSite, type BackgroundSource, type SiteKind,
   adeptSpecialLevel, killingHandsLevel, allergyTn, allergyContact, allergyWeaponPower, vulnerabilityTo, vulnerableLevel, essenceDrained, essenceLossPeriods, regenerate,
   type AdeptSpecial, type CritterTrait,
-  PSYCHOTROPIC_LABELS, psychotropicKindFromName, psychotropicEffect, psycheModifiers, mirrorsTn, smokeCloud, smokeActive,
+  PSYCHOTROPIC_LABELS, psychotropicKindFromName, psychotropicEffect, psycheModifiers, activePsyche, mirrorsTn, smokeCloud, smokeActive,
   matrixSoakTn, carryLimit, agentDice, agentDetectionFactor, gridHops, travelTurns, type PsycheEffect, type SmokeCloud,
   recentDoses, drugAddictionTest, toleranceLoss, applyTolerance, withdrawalState, withdrawalModifiers, radiationTest, suffocationTn, careCost, homeCareModifier,
   protectionFor, weatherModifier, type Addiction,
@@ -211,6 +211,7 @@ import { safeInt, safeKey, deepSafeKeys, powerEffectShapeOk, userOwns as trustUs
 import type { Veh80Hit } from '../rules/urr80-vehicles.ts';
 import { METAMAGIC } from '../rules/arcana.ts';
 import { isLeadGm, madeHere } from '../applications/leader.ts';
+import { moneyWrite, lostWrite, reapplyUpdate, type MoneyWrite } from '../rules/ledger.ts';
 import { t as tx, tCount, tKey, tNoun, tList, type CountNoun } from '../helpers/i18n.ts';
 // v0.93.5: the attack card's waiting banner (rules/cards935.ts).
 import { attackWaitKey } from '../rules/cards935.ts';
@@ -6858,8 +6859,44 @@ export class SR2Actor extends Actor {
   /** The ledger with one more entry (newest last, at most RULES.UPKEEP.ledgerMax). */
   #ledgerWith(...entries: Array<{ kind: 'karma' | 'nuyen' | 'pool'; amount: number; reason: string }>): any[] {
     const t = sysNow();
-    const list = [...((this.sys.ledger as any[] | undefined) ?? []), ...entries.map((e) => ({ t, ...e }))];
+    // Audit 0.99.7 (PRAC-4): each new line has an id, so a write another client overwrote is found and made again.
+    const list = [...((this.sys.ledger as any[] | undefined) ?? []), ...entries.map((e) => ({ t, ...e, id: SR2Actor.#ledgerId() }))];
     return list.slice(-RULES.UPKEEP.ledgerMax);
+  }
+
+  static #ledgerId(): string {
+    try { const id = (foundry as any).utils?.randomID?.(); if (id) return String(id); } catch { /* no Foundry (tests) */ }
+    return Math.random().toString(36).slice(2, 12);
+  }
+
+  /** Audit 0.99.7 (PRAC-4): this client's recent money writes, per actor uuid (rules/ledger.ts). */
+  static #moneyWrites = new Map<string, MoneyWrite[]>();
+  /** How long a money write is watched for a concurrent overwrite (ms). */
+  static readonly MONEY_WATCH_MS = 20_000;
+
+  /** A field of this actor's data by its update path ('system.nuyen'). */
+  #at(path: string): unknown {
+    return path.split('.').reduce((o: any, k) => (o == null ? undefined : o[k]), this as any);
+  }
+
+  /**
+   * Audit 0.99.7 (PRAC-4): after an update that changed the ledger, this client's money writes another client's
+   * concurrent write overwrote are made again on top of what is there now (rules/ledger.ts), once each.
+   */
+  async #mendMoneyWrites(): Promise<void> {
+    const key = String((this as any).uuid ?? '');
+    const now = Date.now();
+    const list = (SR2Actor.#moneyWrites.get(key) ?? []).filter((w) => w.until > now);
+    SR2Actor.#moneyWrites.set(key, list);
+    for (const w of [...list]) {
+      const lost = lostWrite(w, (p) => this.#at(p), this.sys.ledger as any[]);
+      if (!lost) continue;
+      // Dropped first: the mending update is a money write of its own (watched in its turn).
+      SR2Actor.#moneyWrites.set(key, (SR2Actor.#moneyWrites.get(key) ?? []).filter((x) => x !== w));
+      console.warn(`sr2e | ${this.name}: a money or Karma change was overwritten by another client's; made again`, lost);
+      await this.update(reapplyUpdate(lost, (p) => this.#at(p), this.sys.ledger as any[], RULES.UPKEEP.ledgerMax));
+    }
+    if (!(SR2Actor.#moneyWrites.get(key) ?? []).length) SR2Actor.#moneyWrites.delete(key);
   }
 
   /** Award Karma: some may go into the Karma Pool (every 10 earned, 20 for metahumans). */
@@ -8683,6 +8720,13 @@ export class SR2Actor extends Actor {
         await a.update({ 'system.recovering': still });
         await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p><strong>${escText(a.name)}</strong> ${tCount(done.length, 'SR2E.Card.Actor.hasRecoveredFromSurgeryNowWork', { done: escText(done.map((r) => r.name).join(', ')) })}</p>` });
       }
+    }
+    // Audit 0.99.7 (PRAC-3): a timed psychotropic effect ends on world time too, as a recovery does: the update prepares
+    // the actor again on every client (its Matrix psyche and cyberphobia TN no longer wait for an unrelated change).
+    const psy: any[] = Array.isArray(a.system?.matrix?.psyche) ? [...a.system.matrix.psyche] : [];
+    if (psy.length) {
+      const live = activePsyche(psy, time);
+      if (live.length !== psy.length) await a.update({ 'system.matrix.psyche': live });
     }
     const bi = a.system?.derived?.bodyIndex;
     if (bi && sensitiveRejectionTn(rejectionTn(Number(bi.used ?? 0), Number(bi.max ?? 0)), Number(bi.used ?? 0), a.system?.derived?.vitals ?? { sensitive: false }) !== null) {
@@ -12112,6 +12156,13 @@ export class SR2Actor extends Actor {
   }
 
   async _preUpdate(changed: any, options: any, user: any): Promise<any> {
+    // Audit 0.99.7 (PRAC-4): a write that adds ledger lines is remembered by its client once it is made (_onUpdate).
+    const ledgerNext = changed?.['system.ledger'] ?? changed?.system?.ledger;
+    if (Array.isArray(ledgerNext)) {
+      const read = (p: string) => (changed?.[p] !== undefined ? changed[p] : p.split('.').reduce((o: any, k) => (o == null ? undefined : o[k]), changed));
+      const w = moneyWrite(read, (p) => this.#at(p), this.sys.ledger as any[], ledgerNext, Date.now() + SR2Actor.MONEY_WATCH_MS);
+      if (w) options.sr2eMoneyWrite = w;
+    }
     // v0.73.0 (O31): a different lifestyle level is a new rent (an outright lifestyle was the old one's), unless the
     // same update says otherwise.
     if (this.type === 'character' || this.type === 'npc') {
@@ -12161,6 +12212,14 @@ export class SR2Actor extends Actor {
     super._onUpdate?.(changed, options, userId);
     // v0.81.0 (D2-14): each follow-up's failure is logged with its name (not an anonymous unhandled rejection).
     const after = (what: string, p: unknown): void => { Promise.resolve(p).catch((err) => console.error(`sr2e | after an update: ${what}`, err)); };
+    // Audit 0.99.7 (PRAC-4): a ledger change: this client's earlier money writes checked for a concurrent overwrite,
+    // then this update's own write remembered (only on the client that made it).
+    if (changed?.system?.ledger !== undefined || changed?.['system.ledger'] !== undefined) {
+      const key = String((this as any).uuid ?? '');
+      if (SR2Actor.#moneyWrites.has(key)) after('money writes', this.#mendMoneyWrites());
+      const w = options?.sr2eMoneyWrite as MoneyWrite | undefined;
+      if (w && userId && userId === (game as any).user?.id && Array.isArray(w.entries)) SR2Actor.#moneyWrites.set(key, [...(SR2Actor.#moneyWrites.get(key) ?? []), w]);
+    }
     // v0.71.0 (R18): a vehicle destroyed some other way than a resisted hit (its sheet's boxes, a botched mod):
     // the dead marker, and a jumped-in rigger is dumped as a hit would dump them.
     if (this.type === 'vehicle' && madeHere(options, userId) && options?.sr2ePrevCondition !== undefined && !options?.sr2eSoak && RULES.FIXES_V71.vehicleRepair.enabled
