@@ -9,22 +9,7 @@ import { escHtml } from '../rules/html.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { SYSTEM_ID } from '../config/system.ts';
 
-interface SR2Step {
-  id: string;
-  /** v0.89.6: the title and content are made when the tour is (at ready), in the user's language. */
-  title: () => string;
-  /** v0.89.6: the step's HTML, built from lang texts when the tour is made. */
-  body: () => string;
-  /** CSS inside the window the tour is about ('' = the whole window). */
-  target?: string;
-  /** Switch the sheet to this tab first. */
-  tab?: string;
-  /** Switch the GM panel to this tab first. */
-  gmTab?: string;
-  tooltipDirection?: string;
-}
-
-interface SR2TourDef { id: string; title: () => string; description: () => string; gm: boolean; window: 'sheet' | 'gm' | 'add'; steps: SR2Step[] }
+import type { SR2Step, SR2TourDef } from './tourtypes.ts';
 
 const SHEET_STEPS: SR2Step[] = [
   { id: 'header', title: () => tx('SR2E.App.Tours.yourCharacterSheet'), body: () => `<p>${tx('SR2E.App.Tours.thisIsYourCharacter')}</p>`, target: '.sr2e-header' },
