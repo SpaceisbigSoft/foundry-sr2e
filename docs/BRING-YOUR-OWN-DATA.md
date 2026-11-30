@@ -12,7 +12,7 @@ What you import is your own. If it copies stats or text from a book, keep the re
 | `.xlsx` (Excel, Google Sheets, Numbers' export) | Every sheet is a table, named by its tab. Formulas give their last value. |
 | `.ods` (LibreOffice, OpenOffice) | The same. |
 | `.xls` (old Excel) | Not read: open it and save it as `.xlsx` or `.csv`. |
-| `.json` | A catalogue file the system saved loads as it is. Any other JSON with a list of records is a table: a list of objects, `{"weapons": [...], "armor": [...]}` (one table per key), a list under `items`, `data`, `rows`, `records`, `entries`, `results` or `templates`, or one object per line (JSON Lines). Nested values become `parent.child` columns. |
+| `.json`, `.jsonl` | A catalogue file the system saved loads as it is. Any other JSON with a list of records is a table: a list of objects, `{"weapons": [...], "armor": [...]}` (one table per key), a list under `items`, `data`, `rows`, `records`, `entries`, `results` or `templates`, or one object per line (JSON Lines). Nested values become `parent.child` columns. |
 | `.md` | A note with a `type` property is read as [Obsidian notes](OBSIDIAN-IMPORT.md) are. A note whose stats sit in a table instead gives that table (see below). |
 | `.zip` | The files inside, by the same rules (one level: a zip inside a zip is skipped). |
 
@@ -32,7 +32,11 @@ One row per thing, with a header row:
 - **Type** (or *Kind*, *Category*) says what each row is: `weapon`, `armor`, `gear`, `cyberware`, `bioware`, `spell`, `adept power`, `focus`, `critter power`, `cyberdeck`, `program`, `skill`, `vehicle`, `drone`, `critter`, and their plurals and usual names (`gun`, `deck`, `utility`…). A table with no Type column gets its kind from the sheet's tab or the file's name (a tab called *Spells*, a file called `cyberware.csv`), or from the window.
 - A **Type** column whose values aren't kinds (a spell's *M*/*P*, a focus's kind) is read as that field, for the table's kind.
 - **Other columns** fill fields by the names *Paste spreadsheet rows* understands; case, spaces and punctuation don't matter (`Street Index`, `street_index`, `SI`). Shorthands work: `9M`, `12 (c)`, `5/20/40/60`, `5/3`, `[(F/2)+1]S`, `4/6`. Columns named `system.something` write that field as they are (as the system's own CSV export does).
-- Blank cells and `-`, `—`, `n/a` are left empty.
+- Blank cells and `-`, `—`, `n/a` are left empty. Units and signs in cells are fine (`550¥`, `1,200 nuyen`, `2.5 kg`, `~900`), and so are decimal commas and thousands dots (`0,5`, `1.500`).
+- A title row above the header (one cell, like *Pell's gear list*) and blank rows are skipped. A sheet hidden in its workbook is listed but left unticked.
+- Headers and kinds may be in German, Spanish, French or Italian for the common ones (*Name/Bezeichnung/Nombre*, *Typ/Art/Tipo*, *Waffe*, *Armadura*…); anything else you point at a field in the window.
+- A weapon's class in the Type column (*Heavy Pistol*, *SMG*, *Pistols*) makes a weapon and gives it its skill. A tab or file named *Drones* or *Bioware* makes drones or bioware.
+- Text files saved by older Windows programs (Windows-1252, Latin-1) are read with their accents and ¥ signs.
 
 ## Matching the columns
 
@@ -44,9 +48,11 @@ After you choose the files, the window lists every table it found, with each col
 
 A Type value the system doesn't know (`Hold-out`, `Heavy Pistol`) is listed too: choose the kind those rows are, or leave them out. The summary at the bottom changes as you choose: how many of each kind the files make, the rows left out and why, and the columns still unused.
 
+When the same thing is in two files, the file read later wins (in the order you chose them, and inside a zip in its order), whatever their formats. An export from another Foundry system has its `system.…` columns read by their plain names (`system.damage.value` as *damage*), so they match or can be pointed at a field; an HTML description becomes plain text.
+
 Tick **Remember these choices for files with the same columns** (on by default) and the next file with the same headers, in any order, comes up with your choices already made. The choices are kept in the world.
 
-A spreadsheet often turns a value like `4/8` into a date. A vehicle's *Handling* that arrives as a date is read back as `4/8` (month/day) and the console says so; anywhere else, a column with dates gets a ⚠ in the window so you can check the original.
+A spreadsheet often turns a value like `4/8` into a date. A vehicle's *Handling* that arrives as a date (or as Excel's `8-Apr` text in a CSV) is read back as `4/8` (month/day) and the console says so; anywhere else, a column with dates gets a ⚠ in the window so you can check the original.
 
 ## Markdown notes with a table
 
@@ -73,6 +79,10 @@ Its kind comes from a *Type* row, or else from the window's *Kind for rows that 
 - one `.csv` per kind (`weapon.csv`, `vehicle.csv`…).
 
 Fill in the rows you need and leave the other columns empty. The sheets are made from the system's own column lists (`scripts/import-templates.mts`), so they always match what it reads.
+
+## Tests
+
+`src/module/rules/__tests__/fixtures/import-corpus/` holds about forty invented files written as different people would write them (tidy and messy spreadsheets, European CSV, other-language headers, multi-tab workbooks, JSON from other tools, Obsidian vaults, stat-table notes, mixed zips), each with what a careful person would expect it to import as. `node --import tsx --import ./src/module/__tests__/helpers/english-lang.ts scripts/import-corpus.mts` prints the report; the tests check it.
 
 ## Other imports
 

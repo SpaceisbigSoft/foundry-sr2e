@@ -615,7 +615,8 @@ const EMPTY_MARKS = new Set(['-', '–', '—', 'n/a', 'na']);
  * "0,5" (a decimal comma), "+2", "1500 nuyen". NaN when it isn't one.
  */
 export function parseNumberCell(text: string, integer = false): number {
-  let t = String(text ?? '').trim().replace(/[¥￥]|nuyen|nuy\b|\bny\b/gi, '').replace(/[\s  ']/g, '');
+  // v0.99.7 (the import corpus): "~900", "≈ 150", "ca. 30", "approx. 2" read as the number.
+  let t = String(text ?? '').trim().replace(/^(?:~|≈|ca\.|approx\.?|about\s)\s*/i, '').replace(/[¥￥]|nuyen|nuy\b|\bny\b/gi, '').replace(/[\s  ']/g, '');
   if (/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
   else if (/^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) && (integer || t.includes(','))) t = t.replace(/\./g, '').replace(',', '.');
   else if (/^[+-]?\d*,\d+$/.test(t)) t = t.replace(',', '.');

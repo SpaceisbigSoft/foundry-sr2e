@@ -45,7 +45,17 @@ export async function readZip(
 
 /** UTF-8 text from bytes, without a leading byte-order mark. Invalid bytes become U+FFFD. */
 export function decodeText(bytes: Uint8Array): string {
-  const s = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+  let s: string;
+  try {
+    s = new TextDecoder('utf-8', { ignoreBOM: true, fatal: true }).decode(bytes);
+  } catch {
+    // v0.99.7 (the corpus): not UTF-8, so an older Windows or European export (Excel's "CSV" on Windows): Windows-1252,
+    // the superset of Latin-1 that browsers use for it. A file cut at a limit mid-character also lands here, so a few
+    // trailing bytes that fail are tried as UTF-8 first.
+    const lenient = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+    const bad = (lenient.match(/\uFFFD/g) ?? []).length;
+    s = bad <= 1 && lenient.lastIndexOf('\uFFFD') >= lenient.length - 1 ? lenient.replace(/\uFFFD$/, '') : new TextDecoder('windows-1252').decode(bytes);
+  }
   return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
 }
 

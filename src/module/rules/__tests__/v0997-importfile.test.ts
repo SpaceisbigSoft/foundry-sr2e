@@ -4,7 +4,7 @@ import { deflateRawSync } from 'node:zlib';
 import { routeFiles, delimitedTable, combineCatalogues, type InputFile } from '../importfile.ts';
 import { readXlsx, readOds } from '../sheetread.ts';
 import {
-  planTable, tablesToCatalogue, tableNotes, mappingKey, rememberPlan, pruneMappings, setColumnRole, kindOfCell, defaultKindFor, fieldChoices, headerTarget, dateAsFraction, AUTO, SKIP,
+  planTable, tablesToCatalogue, tableNotes, mappingKey, rememberPlan, pruneMappings, setColumnRole, htmlToText, foreignHeader, isWeaponClass, kindOfCell, defaultKindFor, fieldChoices, headerTarget, dateAsFraction, AUTO, SKIP,
 } from '../importmap.ts';
 import { catalogueToJson } from '../catalogcsv.ts';
 import type { ImportTable } from '../importtable.ts';
@@ -45,7 +45,9 @@ describe('v0.99.7 Import a file: kinds and fields', () => {
     assert.equal(kindOfCell('Bioware'), 'cyberware');
     assert.equal(kindOfCell('Drones'), 'vehicle');
     assert.equal(kindOfCell('Critter'), 'critter');
-    assert.equal(kindOfCell('Hold-out'), null);
+    assert.equal(kindOfCell('Gizmo'), null);
+    assert.equal(kindOfCell('Hold-out'), 'weapon');
+    assert.equal(kindOfCell('Waffe'), 'weapon');
     assert.equal(defaultKindFor({ source: 'my stuff/cyberware.csv', sheet: '' }), 'cyberware');
     assert.equal(defaultKindFor({ source: 'book.xlsx', sheet: 'Spells' }), 'spell');
     assert.equal(defaultKindFor({ source: 'book.xlsx', sheet: 'Sheet1' }), null);
@@ -63,12 +65,12 @@ describe('v0.99.7 Import a file: kinds and fields', () => {
 });
 
 describe('v0.99.7 Import a file: planning and mapping a table', () => {
-  const t = csvTable('Name,Type,Dmg Code,Conc.,Cost\nZZ Pistol,Hold-out,4L,8,"1,200"\nZZ Rifle,Weapon,8M,3,900\nZZ Van,Vehicle,,,30000\nZZ Odd,Hold-out,6L,6,100');
+  const t = csvTable('Name,Type,Dmg Code,Conc.,Cost\nZZ Pistol,Gizmo,4L,8,"1,200"\nZZ Rifle,Weapon,8M,3,900\nZZ Van,Vehicle,,,30000\nZZ Odd,Gizmo,6L,6,100');
   test('finds the name and kind columns and the unknown kinds', () => {
     const p = planTable(t);
     assert.equal(p.nameColumn, 0);
     assert.equal(p.kindColumn, 1);
-    assert.deepEqual(p.unknownKinds.map((u) => [u.value, u.rows]), [['Hold-out', 2]]);
+    assert.deepEqual(p.unknownKinds.map((u) => [u.value, u.rows]), [['Gizmo', 2]]);
     assert.equal(p.columns[2]!.auto, null);
     assert.equal(p.columns[3]!.auto, 'concealability');
   });
@@ -76,7 +78,7 @@ describe('v0.99.7 Import a file: planning and mapping a table', () => {
     const r = tablesToCatalogue([{ table: t, plan: planTable(t) }], { makeId });
     assert.deepEqual(r.parsed.templates.map((x) => x.name), ['ZZ Rifle']);
     assert.equal(r.parsed.actors.length, 1);
-    assert.equal(r.skipped.filter((s) => /Hold-out/.test(s.reason)).length, 2);
+    assert.equal(r.skipped.filter((s) => /Gizmo/.test(s.reason)).length, 2);
     assert.ok(r.skipped[0]!.path.startsWith('data.csv row 2'));
     assert.ok('Dmg Code' in r.unknownFields);
   });
@@ -104,7 +106,7 @@ describe('v0.99.7 Import a file: planning and mapping a table', () => {
     p.columns[2]!.choice = 'damage';
     p.unknownKinds[0]!.choice = 'weapon';
     const mem = rememberPlan(t, p, null, 5);
-    const again = csvTable('cost,conc,dmg code,TYPE,name\n1,7,3L,Hold-out,ZZ Two', 'other.csv');
+    const again = csvTable('cost,conc,dmg code,TYPE,name\n1,7,3L,Gizmo,ZZ Two', 'other.csv');
     assert.equal(mappingKey(again.headers), mappingKey(t.headers));
     const p2 = planTable(again, { remembered: mem });
     assert.equal(p2.columns.find((c) => c.header === 'dmg code')!.choice, 'damage');
@@ -271,12 +273,14 @@ describe('v0.99.7 Import a file: the review fixes', () => {
     assert.equal(planTable(w, { remembered: mem }).defaultKind, 'weapon');
   });
   test('M1: a column made the name or kind column works now and is remembered', () => {
-    const t = csvTable('Gegenstand,Art,Preis\nZZ Messer,Waffe,10\nZZ Weste,Panzer,20', 'de.csv');
+    const t = csvTable('Gegenstand,Art,Preis\nZZ Messer,Klinge,10\nZZ Weste,Schutz,20', 'de.csv');
     const p = planTable(t);
+    assert.equal(p.nameColumn, 0); // "Gegenstand" is a name word by itself
+    setColumnRole(t, p, 0, null);
     assert.equal(p.nameColumn, -1);
     setColumnRole(t, p, 0, 'name');
     setColumnRole(t, p, 1, 'kind');
-    assert.deepEqual(p.unknownKinds.map((u) => u.value), ['Waffe', 'Panzer']);
+    assert.deepEqual(p.unknownKinds.map((u) => u.value), ['Klinge', 'Schutz']);
     p.unknownKinds[0]!.choice = 'weapon'; p.unknownKinds[1]!.choice = 'armor';
     p.columns[2]!.choice = 'cost';
     const r = tablesToCatalogue([{ table: t, plan: p }], { makeId });
@@ -320,5 +324,43 @@ describe('v0.99.7 Import a file: the review fixes', () => {
     const t = csvTable('Name,Type,Cost\nZZ A,Gear,1\nZZ B,Weapon,2', 'mixed.csv');
     const r = tablesToCatalogue([{ table: t, plan: planTable(t) }], { makeId, only: ['gear'] });
     assert.deepEqual(r.parsed.templates.map((x) => x.name), ['ZZ A']);
+  });
+});
+
+describe('v0.99.7 Import a file: what the corpus taught', () => {
+  test('title rows above the header; a one-column header over wider rows is kept', async () => {
+    const { headerRowIndex } = await import('../importtable.ts');
+    assert.equal(headerRowIndex([['Gear list, May'], [], ['Item', 'Cost'], ['A', '1']], 0), 2);
+    assert.equal(headerRowIndex([['Cyberware (10% off)'], ['Name', 'Essence'], ['A', '1']], 0), 1);
+    assert.equal(headerRowIndex([['H'], ['1', '2']], 0), 0);
+    assert.equal(headerRowIndex([['Field', 'Value'], ['Name', 'X'], ['Cost', '1']], 0), 0);
+  });
+  test('Excel\'s date text, HTML descriptions, other systems\' columns, weapon classes', () => {
+    assert.equal(dateAsFraction('8-Apr'), '4/8');
+    assert.equal(dateAsFraction('Mar-6'), '3/6');
+    assert.equal(dateAsFraction('10-Apr-26'), '4/10');
+    assert.equal(dateAsFraction('8-Foo'), null);
+    assert.equal(htmlToText('<p>A <b>big</b> gun.</p><p>Loud &amp; heavy</p><script>x()</script>'), 'A big gun.\nLoud & heavy');
+    assert.equal(foreignHeader('system.damage.value'), 'damage');
+    assert.equal(foreignHeader('system.price'), 'price');
+    assert.ok(isWeaponClass('Heavy Pistol') && isWeaponClass('SMG') && isWeaponClass('Pistols'));
+    assert.ok(!isWeaponClass('Pistol holster') && !isWeaponClass('Laser sight'));
+  });
+  test('Windows-1252 text and approximate numbers', async () => {
+    const { decodeText } = await import('../zipread.ts');
+    const { parseNumberCell } = await import('../catalogcsv.ts');
+    assert.equal(decodeText(new Uint8Array([0x46, 0x6c, 0xe9, 0x63, 0x68, 0x65, 0x20, 0xa5])), 'Fléche ¥');
+    assert.equal(decodeText(new TextEncoder().encode('Fléche ¥')), 'Fléche ¥');
+    assert.equal(parseNumberCell('~900'), 900);
+    assert.equal(parseNumberCell('ca. 30'), 30);
+    assert.equal(parseNumberCell('approx 2'), 2);
+  });
+  test('a later file wins a duplicate, whatever its format', async () => {
+    const cat = catalogueToJson({ templates: [{ id: 'x', type: 'gear', name: 'ZZ Same', system: { cost: 1 } }], kits: [], exportedAt: '2026', systemVersion: '0.99.7' });
+    const r = await routeFiles([file('a.json', cat), file('b.csv', 'Name,Type,Cost\nZZ Same,Gear,2')]);
+    const { combineInOrder } = await import('../importfile.ts');
+    const t = tablesToCatalogue([{ table: r.tables[0]!, plan: planTable(r.tables[0]!) }], { makeId });
+    const all = combineInOrder([{ seq: r.catalogues[0]!.seq, parsed: r.catalogues[0]!.parsed }, { seq: r.tables[0]!.seq ?? 0, parsed: t.parsed }]);
+    assert.equal((all.templates[0]!.system as any).cost, 2);
   });
 });

@@ -11,8 +11,8 @@
 import { SYSTEM } from '../config/system.ts';
 import { escHtml } from '../rules/html.ts';
 import { catalogueToJson } from '../rules/index.ts';
-import { notesToCatalogue, DEFAULT_SKIP_STATUS, OBSIDIAN_KINDS } from '../rules/obsidian.ts';
-import { routeFiles, combineCatalogues, IMPORT_EXTENSIONS, IMPORT_MAX_BYTES, type InputFile, type ParsedCatalogue, type RoutedFiles } from '../rules/importfile.ts';
+import { DEFAULT_SKIP_STATUS, OBSIDIAN_KINDS } from '../rules/obsidian.ts';
+import { routeFiles, combineInOrder, readNotesInOrder, IMPORT_EXTENSIONS, IMPORT_MAX_BYTES, type InputFile, type OrderedPart, type RoutedFiles } from '../rules/importfile.ts';
 import {
   planTable, planKinds, fieldChoices, tablesToCatalogue, mappingKey, rememberPlan, pruneMappings, setColumnRole, refreshAuto, IMPORT_KINDS, AUTO, SKIP, KIND_FIELD,
   type PlannedTable, type RememberedMapping, type TablePlan,
@@ -108,7 +108,7 @@ interface Session {
   /** v0.99.7 review (M3): each table's reading, kept until its plan changes (the summary redraws after every choice). */
   cache: Map<number, { sig: string; res: ReturnType<typeof tablesToCatalogue> }>;
   /** The notes' and catalogue files' part, read once (the matching changes only the tables'). */
-  fixed: { parsed: ParsedCatalogue; counts: Record<string, number>; skipped: Array<{ path: string; reason: string }>; warnings: string[]; unknown: Record<string, number>; notes: number };
+  fixed: { parts: OrderedPart[]; skipped: Array<{ path: string; reason: string }>; warnings: string[]; unknown: Record<string, number>; notes: number };
 }
 
 /** One table's reading, from the cache while its plan is unchanged. */
@@ -126,7 +126,12 @@ function readTable(s: Session, i: number): ReturnType<typeof tablesToCatalogue> 
 /** Everything read into one catalogue, with the counts the window shows (counted after duplicates are merged). */
 function readAll(s: Session) {
   const per = s.planned.map((_, i) => readTable(s, i));
-  const parsed = combineCatalogues([...per.map((t) => t.parsed), s.fixed.parsed, ...s.routed.catalogues.map((c) => c.parsed)]);
+  // In the order the files were read: a later file's entry wins a duplicate, whatever its format.
+  const parsed = combineInOrder([
+    ...per.map((t, i) => ({ seq: s.planned[i]!.table.seq ?? 0, parsed: t.parsed })),
+    ...s.fixed.parts,
+    ...s.routed.catalogues.map((c) => ({ seq: c.seq, parsed: c.parsed })),
+  ]);
   const counts: Record<string, number> = {};
   for (const tp of parsed.templates) counts[tp.type] = (counts[tp.type] ?? 0) + 1;
   for (const a of parsed.actors) { const k = a.type === 'vehicle' ? 'vehicle' : a.critter ? 'critter' : a.type; counts[k] = (counts[k] ?? 0) + 1; }
@@ -183,6 +188,7 @@ function tableSection(pt: PlannedTable, ti: number): string {
   const unknownKinds = plan.unknownKinds.map((u, ui) => `<tr><td>${esc(u.value)}</td><td class="hint">${esc(tx('SR2E.ImportFile997.rows', { n: u.rows }))}</td>
       <td><select data-table="${ti}" data-kindvalue="${ui}">${kindOptions(u.choice, unknownBlank, true)}</select></td></tr>`).join('');
   return `<fieldset class="sr2e-importfile-table" data-table="${ti}"><legend>${esc(title)} · ${esc(tx('SR2E.ImportFile997.rows', { n: table.rows.length }))}</legend>
+    <label class="sr2e-check"><input type="checkbox" data-table="${ti}" data-read="1"${plan.skip ? '' : ' checked'}> ${tx('SR2E.ImportFile997.readTable')}${table.hidden ? ` <span class="hint">${tx('SR2E.ImportFile997.hiddenSheet')}</span>` : ''}</label>
     <div class="form-group"><label>${tx('SR2E.ImportFile997.defaultKind')}</label><select data-table="${ti}" data-default="1">${kindOptions(plan.defaultKind, tx('SR2E.ImportFile997.noDefault'))}</select></div>
     ${nameSel}
     <table class="sr2e-importfile-cols"><thead><tr><th>${tx('SR2E.ImportFile997.column')}</th><th>${tx('SR2E.ImportFile997.example')}</th><th>${tx('SR2E.ImportFile997.readsAs')}</th></tr></thead><tbody>${rows}</tbody></table>
@@ -230,6 +236,12 @@ function wire(root: HTMLElement, s: Session): void {
     fs.outerHTML = tableSection(pt, ti);
   };
   root.addEventListener('change', (ev) => {
+    const box = ev.target as HTMLInputElement | null;
+    if (box?.tagName === 'INPUT' && box.dataset.read && box.dataset.table !== undefined) {
+      const pt = s.planned[Number(box.dataset.table)];
+      if (pt) { pt.plan.skip = !box.checked; later(); }
+      return;
+    }
     const el = ev.target as HTMLSelectElement | null;
     if (!el || el.tagName !== 'SELECT' || el.dataset.table === undefined) return;
     const pt = s.planned[Number(el.dataset.table)];
@@ -274,20 +286,16 @@ export async function importFileDialog(): Promise<void> {
   const routed = await routeFiles(chosen.inputs);
   if (routed.errors.length) console.warn('sr2e | import a file, problems reading the files:', routed.errors);
 
-  const notesOut = routed.notes.length
-    ? notesToCatalogue(routed.notes, {
-      existing: worldTemplates(), makeId: randomId, description: choices.desc,
-      skipStatus: choices.skip.split(/[,;]/).map((x) => x.trim()).filter(Boolean),
-      only: choices.kinds.length === OBSIDIAN_KINDS.length ? [] : choices.kinds,
-    })
-    : null;
+  const notesOut = readNotesInOrder(routed, {
+    existing: worldTemplates(), makeId: randomId, description: choices.desc,
+    skipStatus: choices.skip.split(/[,;]/).map((x) => x.trim()).filter(Boolean),
+    only: choices.kinds.length === OBSIDIAN_KINDS.length ? [] : choices.kinds,
+  });
   const mem = remembered();
   const s: Session = {
     routed, choices, cache: new Map(),
     planned: routed.tables.map((table) => ({ table, plan: planTable(table, { remembered: mem[mappingKey(table.headers)] ?? null }) })),
-    fixed: notesOut
-      ? { parsed: notesOut.parsed, counts: notesOut.counts, skipped: notesOut.skipped, warnings: notesOut.warnings, unknown: notesOut.unknownFields, notes: notesOut.notes }
-      : { parsed: { templates: [], kits: [], actors: [], errors: [] }, counts: {}, skipped: [], warnings: [], unknown: {}, notes: 0 },
+    fixed: { parts: notesOut.parts, skipped: notesOut.skipped, warnings: notesOut.warnings, unknown: notesOut.unknown, notes: notesOut.notes },
   };
   if (!routed.tables.length && !routed.notes.length && !routed.catalogues.length) {
     for (const e of routed.errors.slice(0, 3)) ui.notifications.warn(esc(e));

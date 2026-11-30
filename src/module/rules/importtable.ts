@@ -17,6 +17,38 @@ export interface ImportTable {
   rows: DelimitedRecord[];
   /** The header row's own number (1 for a CSV file; the line of a Markdown table's header). */
   headRow: number;
+  /** A sheet hidden in its workbook (read, but left unticked in the window). */
+  hidden?: boolean;
+  /** v0.99.7: the place of its file in the import (rules/importfile.ts), so a later file's entry wins a duplicate. */
+  seq?: number;
+}
+
+/** Header words that name things, in the languages people write their sheets in (compared without case or accents). */
+export const NAME_HEADER_WORDS: ReadonlySet<string> = new Set(['name', 'itemname', 'item', 'title', 'nombre', 'nom', 'nome', 'bezeichnung', 'gegenstand', 'artikel', 'objeto', 'objet', 'naam']);
+
+const bare = (s: string) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * v0.99.7 (the corpus): which of the first rows is the header. A sheet often has a title ("Pell's gear list, updated
+ * May") or a merged heading above its header: those are rows with only their first cell filled. So the header is the
+ * first of the first 10 filled rows that isn't one (else the first filled row); a later one of them with a name word in it ("Name",
+ * "Item", "Nombre") and more cells filled wins (a short note row above the real header).
+ */
+export function headerRowIndex(rows: readonly (readonly unknown[])[], start: number): number {
+  const filled = (r: readonly unknown[] | undefined) => (r ?? []).filter((c) => String(c ?? '').trim() !== '').length;
+  const look: number[] = [];
+  for (let i = start; i < rows.length && look.length < 10; i++) if (filled(rows[i]) > 0) look.push(i);
+  if (!look.length) return start;
+  // A title: one cell filled, in the first column (as a merged title row is).
+  // It counts as one only when something says a header comes later: a blank row under it, or a later row with a name
+  // word in it (a one-column header over wider rows is kept).
+  const hasName = (i: number) => (rows[i] ?? []).some((c) => NAME_HEADER_WORDS.has(bare(String(c ?? ''))));
+  const nameLater = (i: number) => look.some((j) => j > i && hasName(j));
+  const title = (i: number) => filled(rows[i]) === 1 && String((rows[i] ?? [])[0] ?? '').trim() !== '' && (filled(rows[i + 1]) === 0 || nameLater(i));
+  const first = look.find((i) => !title(i)) ?? look[0]!;
+  const named = look.find((i) => i > first && filled(rows[i]) > filled(rows[first]) && hasName(i));
+  const firstNamed = hasName(first);
+  return named !== undefined && !firstNamed ? named : first;
 }
 
 /** What a reader gives back: the tables it found and the problems it met (it never throws for bad input). */
@@ -45,6 +77,7 @@ export function tableFromRows(source: string, sheet: string, rows: readonly (rea
   let h = 0;
   while (h < rows.length && !(rows[h] ?? []).some((c) => clean(c) !== '')) h++;
   if (h >= rows.length) return null;
+  h = headerRowIndex(rows, h);
   const where = sheet ? `${source} (${sheet})` : source;
   let headers = (rows[h] ?? []).map(clean);
   while (headers.length && headers[headers.length - 1] === '') headers.pop();

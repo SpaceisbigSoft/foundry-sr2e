@@ -400,7 +400,7 @@ interface XlsxSheetRef { name: string; rid: string; hidden: boolean }
  * v0.99.7: read an Excel workbook (.xlsx, .xlsm). The workbook lists the sheets (name and relationship id) in tab
  * order; its relationships give each sheet's part. Shared strings (rich text runs joined, phonetic runs left out),
  * inline strings, numbers, booleans (TRUE/FALSE), error cells (blank) and formulas (their cached value) are read;
- * a number in a date-formatted cell becomes "YYYY-MM-DD". Hidden and very hidden sheets are read like any other.
+ * a number in a date-formatted cell becomes "YYYY-MM-DD". Hidden and very hidden sheets are read and marked `hidden`.
  * Chart sheets hold no cells and give no table.
  */
 export async function readXlsx(data: ArrayBuffer | Uint8Array, source: string): Promise<ImportRead> {
@@ -511,6 +511,7 @@ async function readXlsxInto(bytes: Uint8Array, source: string, tables: ImportTab
     if (res.badShared) errors.push(`${where}: some text cells point past the end of the shared strings and were left blank.`);
     if (res.tooTall) errors.push(`${where}: the sheet spans more than ${MAX_DENSE_ROWS} rows; reading stopped there.`);
     const t = tableFromRows(source, s.name, denseRows(res.rows), errors, 1);
+    if (t && s.hidden) t.hidden = true;
     if (t) {
       cellsLeft -= t.rows.length * Math.max(1, t.headers.length);
       if (cellsLeft < 0) errors.push(`${source}: more than ${SHEET_MAX_CELLS.toLocaleString('en')} cells in all; the sheets after "${s.name}" were not read.`);

@@ -13,8 +13,8 @@ import { decodeText, readZip } from './zipread.ts';
 import { detectDelimiter, parseCatalogueJson, parseRecords, CATALOGUE_FORMAT, type CatalogueActor } from './catalogcsv.ts';
 import type { ItemTemplate } from './items.ts';
 import { parseNote } from './frontmatter.ts';
-import type { NoteFile } from './obsidian.ts';
-import { tableFromRows, type ImportTable } from './importtable.ts';
+import { notesToCatalogue, noteDescription, MAX_NOTES, type NoteFile, type ObsidianOptions } from './obsidian.ts';
+import { tableFromRows, NAME_HEADER_WORDS, type ImportTable } from './importtable.ts';
 import { readOds, readXlsx, sniffSpreadsheet } from './sheetread.ts';
 import { markdownTables, noteHasTable } from './mdtable.ts';
 import { jsonToTables } from './jsonrecords.ts';
@@ -27,8 +27,10 @@ export interface RoutedFiles {
   tables: ImportTable[];
   /** Markdown notes for the Obsidian notes reader. */
   notes: NoteFile[];
-  /** Catalogue files (the system's own format), parsed. */
-  catalogues: Array<{ path: string; parsed: ReturnType<typeof parseCatalogueJson> }>;
+  /** Each note's place in the import (as ImportTable.seq), so a later file wins a duplicate whatever its format. */
+  noteSeq: number[];
+  /** Catalogue files (the system's own format), parsed, with their place in the import. */
+  catalogues: Array<{ path: string; parsed: ReturnType<typeof parseCatalogueJson>; seq: number }>;
   /** Files no reader takes, by name. */
   ignored: string[];
   /** Sheets and tables with a header row and nothing under it (left out: blank templates, a cover tab). */
@@ -37,7 +39,7 @@ export interface RoutedFiles {
 }
 
 /** The extensions the window offers (the file picker's accept list). */
-export const IMPORT_EXTENSIONS = ['.csv', '.tsv', '.txt', '.xlsx', '.ods', '.xls', '.json', '.md', '.zip'] as const;
+export const IMPORT_EXTENSIONS = ['.csv', '.tsv', '.txt', '.xlsx', '.ods', '.xls', '.json', '.jsonl', '.ndjson', '.md', '.zip'] as const;
 /** The most bytes of files one import reads (what zips unpack to included). */
 export const IMPORT_MAX_BYTES = 200 * 1024 * 1024;
 /** The most characters of one text file read. */
@@ -78,19 +80,23 @@ function noteHasType(body: string): boolean {
 
 /** Route the chosen files (zips opened) to their readers. Never throws for bad input. */
 export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFiles> {
-  const out: RoutedFiles = { tables: [], notes: [], catalogues: [], ignored: [], emptyTables: 0, errors: [] };
+  const out: RoutedFiles = { tables: [], notes: [], noteSeq: [], catalogues: [], ignored: [], emptyTables: 0, errors: [] };
+  let seq = 0;
   // v0.99.7 review (H2): a cell budget across every file, as each workbook has its own.
   let cellsLeft = IMPORT_MAX_CELLS;
   let budgetTold = false;
   const addTables = (list: readonly ImportTable[]) => {
     for (const t of list) {
       if (!t.rows.length) { out.emptyTables++; continue; }
+      // One column with no name in its header: a tab of notes (a workbook's "Read me"), not a list of things.
+      if (t.headers.length < 2 && !NAME_HEADER_WORDS.has(String(t.headers[0] ?? '').toLowerCase().replace(/[^a-z]/g, ''))) { out.ignored.push(`${t.source}${t.sheet ? ` (${t.sheet})` : ''}`); continue; }
       const n = t.rows.length * Math.max(1, t.headers.length);
       if (n > cellsLeft) {
         if (!budgetTold) { budgetTold = true; out.errors.push(`More than ${IMPORT_MAX_CELLS.toLocaleString('en')} cells in all; ${t.source}${t.sheet ? ` (${t.sheet})` : ''} and the tables after it were not read.`); }
         continue;
       }
       cellsLeft -= n;
+      t.seq = seq;
       out.tables.push(t);
     }
   };
@@ -98,9 +104,12 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
   let zipEntries = 0;
   const one = async (path: string, bytes: Uint8Array, inZip: boolean): Promise<void> => {
     const e = ext(path);
+    seq++;
+    const base = (path.split('/').pop() ?? '').toLowerCase();
     if (/(^|\/)(\.obsidian|\.trash|__MACOSX)\//.test(path) || /(^|\/)\./.test(path.split('/').pop() ?? '')) return;
     if (e === 'zip') {
       if (inZip) { out.ignored.push(path); return; }
+      seq--; // the zip's files take the places, in the zip's order
       const z = await readZip(bytes, {
         // A zip inside is listed as skipped (only one level is opened).
         accept: (p) => IMPORT_EXTENSIONS.some((x) => p.toLowerCase().endsWith(x)),
@@ -123,17 +132,24 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
       return;
     }
     if (e === 'csv' || e === 'tsv' || e === 'txt') {
+      // A readme or licence beside the data (a shared folder's) isn't a table.
+      if (/^(readme|read me|licen[cs]e|changelog|notes?)\b/.test(base) && e === 'txt') { out.ignored.push(path); return; }
       if (bytes.length > IMPORT_MAX_TEXT) out.errors.push(`${path}: only the first ${IMPORT_MAX_TEXT.toLocaleString('en')} bytes were read.`);
       const t = delimitedTable(path, text(bytes), e === 'tsv', out.errors);
+      // A .txt of plain prose reads as one column with no name in its header: not a table.
+      if (t && e === 'txt' && t.headers.length < 2 && !NAME_HEADER_WORDS.has(t.headers[0]?.toLowerCase().replace(/[^a-z]/g, '') ?? '')) { out.ignored.push(path); return; }
       if (t) addTables([t]); else out.errors.push(`${path}: nothing in it.`);
       return;
     }
-    if (e === 'json') {
+    if (e === 'json' || e === 'jsonl' || e === 'ndjson') {
       const body = text(bytes);
-      if (body.slice(0, 4096).includes(`"${CATALOGUE_FORMAT}"`)) { out.catalogues.push({ path, parsed: parseCatalogueJson(body) }); return; }
+      if (body.slice(0, 4096).includes(`"${CATALOGUE_FORMAT}"`)) { out.catalogues.push({ path, parsed: parseCatalogueJson(body), seq }); return; }
       const r = jsonToTables(body, path);
       addTables(r.tables);
-      out.errors.push(...r.errors);
+      // A list nobody filled in is an empty table, not a problem (as a header-only sheet is).
+      const empty = r.errors.filter((x) => / holds no records/.test(x));
+      out.emptyTables += empty.length;
+      out.errors.push(...r.errors.filter((x) => !empty.includes(x)));
       if (!r.tables.length && !r.errors.length) out.errors.push(`${path}: no list of records in it.`);
       return;
     }
@@ -141,11 +157,17 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
       const body = text(bytes, MAX_NOTE);
       if (!noteHasType(body) && noteHasTable(body)) {
         const r = markdownTables(body, path, { noteName: noteName(path) });
+        // One thing written as a stats table: the note's own text (without the table) is its description.
+        if (r.tables.length === 1 && r.tables[0]!.rows.length === 1 && !r.tables[0]!.headers.some((h) => /^desc(ription)?$/i.test(h.trim()))) {
+          const prose = noteDescription(parseNote(body, '').body.split('\n').filter((l) => !/^\s*\|/.test(l)).join('\n'));
+          if (prose) { r.tables[0]!.headers.push('Description'); r.tables[0]!.rows[0]!.cells[r.tables[0]!.headers.length - 1] = prose; }
+        }
         addTables(r.tables);
         out.errors.push(...r.errors);
         return;
       }
       out.notes.push({ path, text: body });
+      out.noteSeq.push(seq);
       return;
     }
     out.ignored.push(path);
@@ -185,4 +207,34 @@ export function combineCatalogues(parts: readonly ParsedCatalogue[]): ParsedCata
     out.errors.push(...p.errors);
   }
   return out;
+}
+
+/** One part of an import (a table's, a note's or a catalogue file's), with its place in it. */
+export interface OrderedPart { seq: number; parsed: ParsedCatalogue }
+
+/** The parts as one catalogue, in the order their files were read: a later file's entry wins a duplicate. */
+export function combineInOrder(parts: readonly OrderedPart[]): ParsedCatalogue {
+  return combineCatalogues([...parts].sort((a, b) => a.seq - b.seq).map((p) => p.parsed));
+}
+
+/**
+ * The notes read one by one (each its own part, so its place in the import counts), with the notes reader's report
+ * summed: what each kind made, the notes left out, the values not read, the properties no field uses.
+ */
+export function readNotesInOrder(routed: Pick<RoutedFiles, 'notes' | 'noteSeq'>, opts: ObsidianOptions) {
+  const parts: OrderedPart[] = [];
+  const counts: Record<string, number> = {};
+  const skipped: Array<{ path: string; reason: string }> = [];
+  const warnings: string[] = [];
+  const unknown: Record<string, number> = {};
+  if (routed.notes.length > MAX_NOTES) warnings.push(`Only the first ${MAX_NOTES} notes are read.`);
+  routed.notes.slice(0, MAX_NOTES).forEach((note, i) => {
+    const r = notesToCatalogue([note], opts);
+    parts.push({ seq: routed.noteSeq[i] ?? 0, parsed: r.parsed });
+    for (const [k, n] of Object.entries(r.counts)) counts[k] = (counts[k] ?? 0) + n;
+    skipped.push(...r.skipped);
+    warnings.push(...r.warnings);
+    for (const [k, n] of Object.entries(r.unknownFields)) unknown[k] = (unknown[k] ?? 0) + n;
+  });
+  return { parts, counts, skipped, warnings, unknown, notes: routed.notes.length };
 }

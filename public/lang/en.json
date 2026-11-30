@@ -21906,7 +21906,9 @@
       "fieldDescription": "description",
       "notRole": "(an ordinary column)",
       "useDefault": "The default kind ({kind})",
-      "emptyTables": "Sheets with nothing under the headers, left out: {n}"
+      "emptyTables": "Sheets with nothing under the headers, left out: {n}",
+      "readTable": "Read this table",
+      "hiddenSheet": "(a hidden sheet: left out unless you tick it)"
     }
   },
   "TYPES": {

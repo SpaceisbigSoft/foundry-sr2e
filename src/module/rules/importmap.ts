@@ -13,8 +13,8 @@ import {
   CATALOGUE_COLUMNS, CATALOGUE_SHORTHANDS, VEHICLE_COLUMNS, VEHICLE_SHORTHANDS, TYPE_COLUMN_FALLBACK, catalogueTypeOf, normHeader, resolveColumn,
   type CatalogueType,
 } from './catalogcsv.ts';
-import { noteKindOf, notesToCatalogue, OBSIDIAN_KINDS, type NoteFile, type ObsidianResult } from './obsidian.ts';
-import type { ImportTable } from './importtable.ts';
+import { noteKindOf, notesToCatalogue, weaponClassSkill, OBSIDIAN_KINDS, type NoteFile, type ObsidianResult } from './obsidian.ts';
+import { NAME_HEADER_WORDS, type ImportTable } from './importtable.ts';
 import type { ItemTemplate } from './items.ts';
 
 /** A kind a row can be: an item type, 'vehicle' or 'critter' (the notes reader's kinds). */
@@ -27,8 +27,20 @@ export const AUTO = '@auto';
 export const KIND_FIELD = 'sr2e_type';
 export const SKIP = '@skip';
 
-const NAME_WORDS = new Set(['name', 'itemname', 'item', 'title']);
-const TYPE_WORDS = new Set(['type', 'itemtype', 'kind', 'sr2etype', 'category']);
+const NAME_WORDS: ReadonlySet<string> = NAME_HEADER_WORDS;
+const TYPE_WORDS = new Set(['type', 'itemtype', 'kind', 'sr2etype', 'category', 'tipo', 'typ', 'art', 'kategorie', 'categoria', 'categorie', 'clase', 'klasse', 'genre']);
+/** A word compared without case, accents or punctuation ("Ausrüstung" → "ausrustung"). */
+const bare = (s: string) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+/** v0.99.7 (the corpus): the kinds' usual names in German, Spanish, French and Italian. */
+const FOREIGN_KINDS: Readonly<Record<string, ImportKind>> = {
+  waffe: 'weapon', waffen: 'weapon', arma: 'weapon', armas: 'weapon', arme: 'weapon', armes: 'weapon', armi: 'weapon',
+  panzerung: 'armor', rustung: 'armor', armadura: 'armor', armaduras: 'armor', armure: 'armor', armatura: 'armor',
+  ausrustung: 'gear', equipo: 'gear', equipamiento: 'gear', equipement: 'gear', equipaggiamento: 'gear', ausstattung: 'gear',
+  zauber: 'spell', zauberspruch: 'spell', hechizo: 'spell', hechizos: 'spell', conjuro: 'spell', sort: 'spell', sorts: 'spell', incantesimo: 'spell',
+  fahrzeug: 'vehicle', fahrzeuge: 'vehicle', vehiculo: 'vehicle', vehiculos: 'vehicle', vehicule: 'vehicle', veicolo: 'vehicle', drohne: 'vehicle', dron: 'vehicle',
+  kreatur: 'critter', criatura: 'critter', creature: 'critter', critter: 'critter',
+  fertigkeit: 'skill', habilidad: 'skill', competence: 'skill', abilita: 'skill',
+};
 /** The property the notes reader takes a note's kind from first. */
 const KIND_KEY = 'sr2e_type';
 const CRITTER_KEYS = ['body', 'quickness', 'strength', 'charisma', 'intelligence', 'willpower', 'essence', 'reaction', 'powers', 'weaknesses', 'attacks', 'habitat', 'range', 'armor'];
@@ -40,8 +52,30 @@ export function kindOfCell(text: string): ImportKind | null {
   const k = noteKindOf(t) ?? noteKindOf(t.replace(/s$/i, '')) ?? noteKindOf(t.replace(/es$/i, ''));
   if (k) return k.kind === 'item' ? k.type : k.kind;
   const c = catalogueTypeOf(t);
-  return c ? c.type : null;
+  if (c) return c.type;
+  if (Object.prototype.hasOwnProperty.call(FOREIGN_KINDS, bare(t))) return FOREIGN_KINDS[bare(t)]!;
+  // v0.99.7 (the corpus): a weapon class ("Heavy Pistol", "SMG", "Pistols", "Hold-out") is a weapon (its class is kept).
+  return isWeaponClass(t) ? 'weapon' : null;
 }
+
+/** A short cell that names a weapon class, not a gun's accessory ("Pistols", not "Pistol holster"). */
+export function isWeaponClass(text: string): boolean {
+  const t = String(text ?? '').trim();
+  return t.length <= 30 && t.split(/\s+/).length <= 3 && !/sight|scope|ammo|round|holster|mount|clip|magazine|accessor|grenade$/i.test(t) && weaponClassSkill(t) !== null;
+}
+
+/** The word a table's name gives its kind by (the tab's or the file's: "Drones", "Bioware"), as noteKindOf reads it. */
+function kindWordFor(t: Pick<ImportTable, 'source' | 'sheet'>): string | null {
+  const base = (t.source.split('/').pop() ?? t.source).replace(/\.[a-z0-9]+$/i, '');
+  for (const w of [t.sheet, base]) {
+    if (!w) continue;
+    for (const v of [w, w.replace(/s$/i, ''), w.replace(/es$/i, '')]) if (noteKindOf(v)) return v;
+  }
+  return null;
+}
+
+/** A header that is only a currency sign ("$", "€", "£", "¥") is the cost. */
+const CURRENCY_HEADER = /^\s*[$€£¥￥]\s*$/;
 
 /** The kind a table's own name suggests: the sheet's tab ("Weapons"), else the file name ("cyberware.csv"). */
 export function defaultKindFor(t: Pick<ImportTable, 'source' | 'sheet'>): ImportKind | null {
@@ -77,9 +111,10 @@ export function fieldChoices(kind: ImportKind | null): FieldChoice[] {
 
 /** What a header fills for a kind by itself (a field's label), or null when the kind doesn't use it. */
 export function headerTarget(kind: ImportKind | null, header: string): string | null {
+  if (CURRENCY_HEADER.test(header)) return 'cost';
   const n = normHeader(header);
   if (!n) return null;
-  if (NAME_WORDS.has(n)) return 'name';
+  if (NAME_WORDS.has(n) || NAME_WORDS.has(bare(header))) return 'name';
   if (n === normHeader(KIND_KEY)) return 'kind';
   if (n === 'description' || n === 'desc') return 'description';
   if (/^system\./i.test(header.trim())) return header.trim();
@@ -129,6 +164,23 @@ export interface TablePlan {
   columns: ColumnPlan[];
   /** Kind-column values that aren't kinds, with how many rows have them ('' choice: the default kind). */
   unknownKinds: KindValuePlan[];
+  /** Leave the whole table out (a sheet hidden in its workbook starts so; the window has a tick box). */
+  skip?: boolean;
+  /** The table's own word for its default kind ("Drones", "Bioware"), which sets a field the kind alone doesn't. */
+  defaultWord?: string;
+  /** The rows are another game system's export (`_stats.systemId`): its system.… columns are read as plain names. */
+  foreign?: boolean;
+}
+
+/** This system's ids (its own exports' system.… columns are read as they are). */
+const OWN_SYSTEM_IDS = new Set(['shadowrun2eunified', 'sr2e']);
+
+/** "system.damage.value" from another system → "damage"; "system.price" → "price". */
+export function foreignHeader(h: string): string {
+  const m = /^\s*system\.(.+)$/i.exec(h);
+  if (!m) return h;
+  const parts = m[1]!.split('.').filter((x) => !/^(value|max|base|current)$/i.test(x));
+  return parts.length ? parts.join(' ') : m[1]!;
 }
 
 /**
@@ -204,7 +256,7 @@ function unknownKindsOf(t: ImportTable, kindColumn: number, keep: readonly KindV
 /** Work out what each column fills by itself again (after the kinds or the name and kind columns changed). */
 export function refreshAuto(t: ImportTable, p: TablePlan): void {
   const kinds = planKinds(t, p);
-  for (const c of p.columns) c.auto = c.index === p.kindColumn ? 'kind' : c.index === p.nameColumn ? 'name' : autoFor(kinds, c.header);
+  for (const c of p.columns) c.auto = c.index === p.kindColumn ? 'kind' : c.index === p.nameColumn ? 'name' : autoFor(kinds, p.foreign ? foreignHeader(c.header) : c.header);
 }
 
 /**
@@ -231,10 +283,22 @@ export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; reme
   const rem = opts.remembered ?? null;
   const norms = t.headers.map((h) => normHeader(h));
   const remDefault = own(rem?.defaultKinds, tableNameKey(t));
-  const defaultKind: ImportKind | '' = (remDefault && IMPORT_KINDS.includes(remDefault) ? remDefault : '') || defaultKindFor(t) || opts.defaultKind || '';
+  let defaultKind: ImportKind | '' = (remDefault && IMPORT_KINDS.includes(remDefault) ? remDefault : '') || defaultKindFor(t) || opts.defaultKind || '';
   const byHeader = (n: string | null | undefined) => (n ? norms.indexOf(n) : -1);
   let nameColumn = rem && rem.name !== undefined ? byHeader(rem.name) : -1;
-  if (!(rem && rem.name !== undefined) || (rem.name && nameColumn < 0)) nameColumn = norms.findIndex((n) => NAME_WORDS.has(n));
+  if (!(rem && rem.name !== undefined) || (rem.name && nameColumn < 0)) nameColumn = t.headers.findIndex((h) => NAME_WORDS.has(normHeader(h)) || NAME_WORDS.has(bare(h)));
+  // A list headed by its kind ("Spell", "Weapon", "Program") whose cells aren't kinds: that column holds the names,
+  // and the header gives the default kind.
+  let headerKind: ImportKind | null = null;
+  if (nameColumn < 0) {
+    for (let i = 0; i < t.headers.length && nameColumn < 0; i++) {
+      const k = kindOfCell(t.headers[i] ?? '');
+      if (!k || TYPE_WORDS.has(norms[i]!)) continue;
+      const cells = t.rows.map((r) => r.cells[i] ?? '').filter(Boolean);
+      if (cells.length && cells.filter((c) => kindOfCell(c)).length < cells.length / 2) { nameColumn = i; headerKind = k; }
+    }
+  }
+  if (!defaultKind && headerKind) defaultKind = headerKind;
   // The kind column: sr2e_type first, then a Type/Kind/Category column whose values are mostly kinds. A Type column
   // that isn't (a spell's M/P, a gear category) stays an ordinary column for the default kind.
   let kindColumn = -1;
@@ -243,7 +307,7 @@ export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; reme
     kindColumn = norms.indexOf(normHeader(KIND_KEY));
     if (kindColumn < 0) {
       for (let i = 0; i < norms.length; i++) {
-        if (i === nameColumn || !TYPE_WORDS.has(norms[i]!)) continue;
+        if (i === nameColumn || !(TYPE_WORDS.has(norms[i]!) || TYPE_WORDS.has(bare(t.headers[i] ?? '')))) continue;
         const cells = t.rows.map((r) => r.cells[i] ?? '').filter(Boolean);
         if (!cells.length) continue;
         const kinds = cells.filter((c) => kindOfCell(c)).length;
@@ -253,7 +317,13 @@ export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; reme
     }
   }
   if (kindColumn === nameColumn) kindColumn = -1;
-  const plan: TablePlan = { kindColumn, defaultKind, nameColumn, columns: [], unknownKinds: unknownKindsOf(t, kindColumn, [], rem?.kinds) };
+  const sysCol = norms.indexOf('statssystemid');
+  const foreign = sysCol >= 0 && t.rows.some((r) => { const v = normHeader(r.cells[sysCol] ?? ''); return v !== '' && !OWN_SYSTEM_IDS.has(v); });
+  const word = kindWordFor(t);
+  const plan: TablePlan = {
+    kindColumn, defaultKind, nameColumn, columns: [], unknownKinds: unknownKindsOf(t, kindColumn, [], rem?.kinds),
+    ...(t.hidden ? { skip: true } : {}), ...(foreign ? { foreign: true } : {}), ...(word && kindOfCell(word) === defaultKind ? { defaultWord: word } : {}),
+  };
   plan.columns = t.headers.map((header, index) => {
     const samples = t.rows.map((r) => r.cells[index] ?? '').filter(Boolean).slice(0, 3);
     const r = own(rem?.columns, normHeader(header));
@@ -316,8 +386,16 @@ export interface TableNotes { notes: NoteFile[]; skipped: Array<{ path: string; 
  * as month/day ("2026-04-08" → "4/8"), as such a sheet's dates are written in the United States. Null for anything else.
  */
 export function dateAsFraction(v: string): string | null {
-  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(v.trim());
-  return m ? `${Number(m[1])}/${Number(m[2])}` : null;
+  const t = v.trim();
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(t);
+  if (m) return `${Number(m[1])}/${Number(m[2])}`;
+  // v0.99.7 (the corpus): Excel's CSV export writes the date it made as text, "8-Apr" (or "Apr-8", "08-Apr-26").
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const dm = /^(\d{1,2})[-\s/.]([a-z]{3})[a-z]*\.?(?:[-\s/.]\d{2,4})?$/i.exec(t);
+  const md = /^([a-z]{3})[a-z]*\.?[-\s/.](\d{1,2})(?:[-\s/.,]+\d{2,4})?$/i.exec(t);
+  const day = dm ? Number(dm[1]) : md ? Number(md[2]) : NaN;
+  const mon = months.indexOf((dm ? dm[2] : md ? md[1] : '')!.toLowerCase()) + 1;
+  return mon > 0 && day >= 1 && day <= 31 ? `${mon}/${day}` : null;
 }
 
 /**
@@ -326,11 +404,12 @@ export function dateAsFraction(v: string): string | null {
  */
 export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
   const out: TableNotes = { notes: [], skipped: [], restored: [] };
+  if (p.skip) return out;
   const keys = t.headers.map((h, i) => {
     if (i === p.kindColumn || i === p.nameColumn) return null;
     const c = p.columns[i];
     if (!c || c.choice === SKIP) return null;
-    const key = c.choice === AUTO ? h : c.choice;
+    const key = c.choice === AUTO ? (CURRENCY_HEADER.test(h) ? 'cost' : p.foreign ? foreignHeader(h) : h) : c.choice;
     if (!key.trim()) return null;
     // The name and the kind come only from their own columns (a column is made one with setColumnRole).
     if (normHeader(key) === normHeader(KIND_KEY) || NAME_WORDS.has(normHeader(key))) return null;
@@ -352,13 +431,17 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
       out.skipped.push({ path, reason: 'only a name' }); continue;
     }
     // An item row keeps its own words (Bioware, Melee weapon…), which set a field; anything else is the kind itself.
-    const kindWord = cell && kindOfCell(cell) === kind ? cell : kind;
+    // (Only words the notes reader knows itself: "Waffe" is passed on as "weapon". A row with no kind cell takes the
+    // table's own word: a "Drones" tab makes drones.)
+    const kindWord = cell ? (kindOfCell(cell) === kind && noteKindOf(cell) ? cell : kind) : (p.defaultWord && kindOfCell(p.defaultWord) === kind ? p.defaultWord : kind);
     const lines = ['---', `${KIND_KEY}: ${yamlString(kindWord)}`, `name: ${yamlString(name)}`];
     const used = new Set<string>([normHeader(KIND_KEY), 'name']);
     // A kind cell that isn't a kind (a spell's "M", a gun's "Heavy Pistol") on a row of the default kind is that kind's
     // own type field where it has one, as a Type column is.
     const ownType = cell && !kindOfCell(cell) && !mappedKind(p, cell) ? (TYPE_COLUMN_FALLBACK as Record<string, string>)[kind] : undefined;
     if (ownType) { lines.push(`${yamlString(ownType)}: ${yamlString(cell)}`); used.add(normHeader(ownType)); }
+    // A weapon's class as its kind cell ("Heavy Pistol") gives its skill, as a weapon_class property does.
+    if (kind === 'weapon' && cell && !noteKindOf(cell) && isWeaponClass(cell)) { lines.push(`weapon_class: ${yamlString(cell)}`); used.add('weaponclass'); }
     keys.forEach((k0, i) => {
       if (!k0) return;
       const k = typeof k0 === 'string' ? k0 : ((TYPE_COLUMN_FALLBACK as Record<string, string>)[kind as string] ?? '');
@@ -370,12 +453,26 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
       used.add(n);
       const fixed = kind === 'vehicle' && headerTarget('vehicle', k)?.startsWith('handling') ? dateAsFraction(v) : null;
       if (fixed) out.restored.push(`${rowLabel(t, r.row)}: ${k}: the date ${v} read back as ${fixed}.`);
-      lines.push(`${yamlString(k)}: ${yamlString(fixed ?? v)}`);
+      // A description written as HTML (another tool's export) is read as its text, not shown with its tags.
+      const text = !fixed && (n === 'description' || n === 'desc') && /<\/?[a-z][^>]*>/i.test(v) ? htmlToText(v) : null;
+      lines.push(`${yamlString(k)}: ${yamlString(fixed ?? text ?? v)}`);
     });
     lines.push('---', '');
     out.notes.push({ path, text: lines.join('\n') });
   }
   return out;
+}
+
+/** HTML from another tool as plain text: paragraphs and breaks as new lines, tags dropped, entities decoded. */
+export function htmlToText(html: string): string {
+  return String(html ?? '')
+    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+    .replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/\s*(p|div|li|h[1-6])\s*>/gi, '\n').replace(/<\s*li[^>]*>/gi, '• ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_m, d) => { const c = Number(d); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : ''; })
+    .replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /** The most characters of one row's properties (every cell at its longest). */
