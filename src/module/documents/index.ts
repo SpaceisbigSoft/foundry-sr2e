@@ -10828,11 +10828,9 @@ export class SR2Actor extends Actor {
     const sorcery = this.findSkill('Sorcery');
     // v0.92.0 (RULES.MAGIC_V920): inside Sorcery's concentration or specialization the test rolls its rating, and the
     // Spell Pool's narrow layers may pay for the test and its Drain.
-    const castUse = this.sorceryUseFor(opts.ritual ? 'ritual' : 'cast', { category: sp.category, spellName: spell.name, skill: sorcery });
-    const castRating = narrowRating(sorcery?.system ?? null, castUse);
+    const { castUse, castRating, def96 } = this.#castRating96(spell, Boolean(opts.ritual), sorcery);
     // v0.72.0 (O18): a spirit (Force) or a critter's innate spell (Magic, else Essence) casts without a Sorcery skill (MAGIC_V72.innateSpells).
     // v0.96.0 (RULES.SORCERY_V96.magicDefault 'book', Awakenings p. 93): no Sorcery: default to a magical skill or Willpower.
-    const def96 = castRating <= 0 && !sp.innate && this.type !== 'spirit' ? G96.magicDefaultFor(this) : null;
     const caster = innateSpellDice({ actorType: this.type, sorceryRating: castRating > 0 ? castRating : def96?.dice ?? 0, spellInnate: Boolean(sp.innate),
       spiritKind: String(this.sys.spiritKind ?? ''), force: Number(this.sys.force ?? 0), magic: Number(this.sys.derived?.magic ?? 0),
       essence: Number(this.sys.derived?.essence ?? this.sys.essence ?? 0), intelligence: Number(this.sys.attributes?.intelligence?.total ?? 0) });
@@ -10861,7 +10859,7 @@ export class SR2Actor extends Actor {
     const withheld96 = shape96 ? shape96.withheld : 0;
     // v0.96.0 (RULES.SORCERY_V96.stacking, magicDefault): the stacking and defaulting rows (the stacking also on the Drain).
     const stack96 = S96.stackMods(opts.stack96 ?? 0);
-    const mods96: TargetNumberModifier[] = [...(def96 ? [S96.magicDefaultMod(def96)] : []), ...stack96];
+    const mods96 = SR2Actor.#castMods96(def96, stack96);
     const combat = sp.category === 'combat';
     const heals = sp.category === 'health' && Boolean(sp.heals);
     // Elemental manipulations (Fireball...) work like a ranged attack instead of a resisted spell.
@@ -11365,10 +11363,28 @@ export class SR2Actor extends Actor {
   }
 
   /**
+   * The Sorcery rating a cast rolls (its concentration or specialization inside them) and, with none, the magical
+   * skill or Willpower it defaults to (v0.96.0, RULES.SORCERY_V96.magicDefault 'book', Awakenings p. 93). castSpell
+   * and the Cast dialog's preview both ask this, so the preview shows the same defaulting row the card rolls with.
+   */
+  #castRating96(spell: any, ritual: boolean, sorcery: any = this.findSkill('Sorcery')): { castUse: any; castRating: number; def96: ReturnType<typeof G96.magicDefaultFor> } {
+    const sp = spell.system;
+    const castUse = this.sorceryUseFor(ritual ? 'ritual' : 'cast', { category: sp.category, spellName: spell.name, skill: sorcery });
+    const castRating = narrowRating(sorcery?.system ?? null, castUse);
+    const def96 = castRating <= 0 && !sp.innate && this.type !== 'spirit' ? G96.magicDefaultFor(this) : null;
+    return { castUse, castRating, def96 };
+  }
+
+  /** The casting test's defaulting and stacking rows (v0.96.0), for castSpell and the Cast dialog's preview alike. */
+  static #castMods96(def96: ReturnType<typeof G96.magicDefaultFor>, stack96: TargetNumberModifier[]): TargetNumberModifier[] {
+    return [...(def96 ? [S96.magicDefaultMod(def96)] : []), ...stack96];
+  }
+
+  /**
    * v0.50.0: the Cast dialog's preview: the spell's base TN against these targets (healing: the patient's
    * Essence; resisted: the highest resisting attribute; vehicles: Object Resistance) and what it finds by itself.
    */
-  spellPreview(spell: any, opts: { targetUuids?: string[] } = {}): { base: number; baseLabel: string; modifiers: TargetNumberModifier[]; unseen: string[] } {
+  spellPreview(spell: any, opts: { targetUuids?: string[]; stack96?: number; ritual?: boolean } = {}): { base: number; baseLabel: string; modifiers: TargetNumberModifier[]; unseen: string[] } {
     const sp = spell.system;
     const heals = sp.category === 'health' && Boolean(sp.heals);
     const elemental = Boolean(sp.elemental) && !heals;
@@ -11390,7 +11406,9 @@ export class SR2Actor extends Actor {
       // As castSpell: the higher of the two, or Object Resistance alone when nobody living resists.
       if ((resist && !people.length) || vtn > base) { base = vtn; baseLabel = tx('SR2E.Text.Actor.objectResistance'); }
     }
-    const mods = this.#testModifiers({ magical: true, pool: 'spell', sightHandled: true, modifiers: this.#spellEnvironment(elemental, people[0] ?? vehicles[0] ?? null) });
+    // Review of the 29 Nov live check: the defaulting (no Sorcery: +8 at Willpower) and stacking rows the cast adds.
+    const castRows = SR2Actor.#castMods96(this.#castRating96(spell, Boolean(opts.ritual)).def96, S96.stackMods(opts.stack96 ?? 0));
+    const mods = this.#testModifiers({ magical: true, pool: 'spell', sightHandled: true, modifiers: [...castRows, ...this.#spellEnvironment(elemental, people[0] ?? vehicles[0] ?? null)] });
     return { base, baseLabel, modifiers: mods, unseen: this.#unseenTargets(all) };
   }
 

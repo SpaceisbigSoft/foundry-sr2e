@@ -2,6 +2,10 @@
 
 This is the history of the unofficial Shadowrun 2nd Edition system for Foundry VTT (system id `shadowrun2e_unified`; `sr2e` until v0.93.0), newest version first. Every rules change since v0.70.0 has a house-rule switch that puts the old behaviour back. The system was built with AI (Anthropic's Claude) under human direction, and it has not yet been play-tested at a real table.
 
+## v0.99.7 — The Cast dialog's target number (29 Nov 2026)
+- **Fixed:** the Cast dialog's target-number preview now shows the same rows the cast rolls with: casting without a Sorcery skill (defaulting to another magical skill or Willpower, +8 at Willpower) and stacking spells. Before, a caster with no Sorcery saw TN 4 in the dialog and rolled against 12 on the card.
+- API changes: none.
+
 ## v0.99.6 — Area colours, finished (29 Nov 2026)
 - **Fixed:** in the light Corp theme, the street-and-social strip under a window's title bar was hard to see against the title bar; a thin gap in the window colour now separates them (every theme).
 - **Fixed:** the knockdown test's card is in the combat colour and a spirit's resistance to banishing in the magic colour (they showed in the street colour).
