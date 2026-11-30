@@ -68,6 +68,8 @@ const HTMLISH = /<\/?[a-zA-Z][a-zA-Z0-9-]*[\s>/]|<[a-zA-Z][a-zA-Z0-9-]*$|&[a-z#0
 /** Calls whose callback results or receiver flow straight into the surrounding HTML. */
 const PASS_THROUGH = /^(join|map|flatMap|filter|concat|slice|trim|replace|replaceAll|String)$/;
 const URL_ATTRS = /^(href|src|action|formaction|xlink:href|srcset|poster|data)$/;
+/** v0.99.7 (audit, SEC-B-7): attributes whose value Foundry's tooltip manager renders as HTML. */
+const TOOLTIP_ATTRS = /^data-tooltip$/;
 /** Placeholder for an earlier interpolation in the text before a site (never appears in real templates). */
 const HOLE = '\u0000';
 /** Calls that turn flag data into a bounded number (SEC2b-2). */
@@ -703,6 +705,20 @@ export function scanHtml(root: string, opts: HtmlScanOptions = {}): HtmlScanRow[
     if (flag) row.flag = true;
     rows.push(row);
   };
+  /**
+   * v0.99.7 (audit, SEC-B-7): an escaping call fit for a data-tooltip attribute: `escHtml` (or a wrapper of it) around
+   * a value that is itself escaped the same way, or around system text. `tHtml` escapes its values once only.
+   */
+  function escapedTwice(expr: ts.Expression): boolean {
+    const e = strip(expr);
+    if (!ts.isCallExpression(e) || escKindOfSymbol(symbolOf(strip(e.expression)), 0) !== 'full' || !e.arguments[0]) return false;
+    let a = strip(e.arguments[0]);
+    if (ts.isBinaryExpression(a) && (a.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken || a.operatorToken.kind === ts.SyntaxKind.BarBarToken) && isStr(strip(a.right))) a = strip(a.left);
+    if (isStr(a)) return true;
+    if (ts.isCallExpression(a) && escKindOfSymbol(symbolOf(strip(a.expression)), 0) === 'full') return true;
+    const k = typeKind(a);
+    return k === 'number' || k === 'literal' || isConst(a);
+  }
   /** The verdict for one value at one place in the HTML. */
   function judge(expr: ts.Expression, attr: AttrCtx | null): { verdict: string; flag: boolean } {
     const inAttr = !!attr;
@@ -713,6 +729,9 @@ export function scanHtml(root: string, opts: HtmlScanOptions = {}): HtmlScanRow[
       if (attr.name === '(in-tag)') return { verdict: 'fix (escaped value inside a tag, outside any attribute)', flag: false };
       if (!attr.quote) return { verdict: 'fix (escaped value in an unquoted attribute)', flag: false };
       if (URL_ATTRS.test(attr.name) && !urlHasLiteralStart(attr.value)) return { verdict: `fix (escaped value starts a ${attr.name} URL; escHtml keeps javascript:)`, flag: false };
+      // v0.99.7 (audit, SEC-B-7): Foundry renders a data-tooltip as HTML, after the parser has undone one escape, so
+      // a value in one needs two: escHtml(escHtml(x)), or one around system text (a literal, a number, a constant).
+      if (TOOLTIP_ATTRS.test(attr.name) && !escapedTwice(expr)) return { verdict: 'fix (data-tooltip is rendered as HTML: escape twice)', flag: false };
       return { verdict: 'escaped', flag: false };
     }
     const kind = typeKind(expr);
@@ -779,6 +798,42 @@ export function scanHtml(root: string, opts: HtmlScanOptions = {}): HtmlScanRow[
 }
 
 export interface HbsRow { file: string; line: number; expr: string }
+
+/**
+ * v0.99.7 (audit, SEC-B-7): every `{{…}}` inside a `data-tooltip` attribute of a template. Handlebars escapes it once
+ * and the browser's parser undoes that, then Foundry renders the tooltip as HTML: so the value must have been escaped
+ * already. Allowed: a translation with a literal key (`sr2eT "…"`, `localize "…"`), or a context value named `tip`
+ * (by the system's convention, built with escHtml: v0997-audit-scan.test.ts checks every `tip:` property). Every
+ * other one is returned.
+ */
+export function scanHbsTooltips(root: string): HbsRow[] {
+  const files: string[] = [];
+  walkFiles(root, files, (f) => f.endsWith('.hbs') || f.endsWith('.handlebars'));
+  const out: HbsRow[] = [];
+  for (const f of files.sort()) {
+    const s = fs.readFileSync(f, 'utf8');
+    for (const m of s.matchAll(/data-tooltip=(["'])/g)) {
+      const q = m[1]!;
+      let j = (m.index ?? 0) + m[0].length, depth = 0;
+      const start = j;
+      while (j < s.length) {
+        if (s.startsWith('{{', j)) { depth++; j += 2; continue; }
+        if (depth && s.startsWith('}}', j)) { depth--; j += 2; continue; }
+        if (!depth && s[j] === q) break;
+        j++;
+      }
+      const line = s.slice(0, m.index).split('\n').length;
+      for (const mm of s.slice(start, j).matchAll(/\{\{(?!\{)~?\s*([\s\S]*?)\s*~?\}\}/g)) {
+        const e = mm[1]!.trim();
+        if (/^[#/^]|^else\b/.test(e)) continue;
+        if (/^(sr2eT|localize)\s+"[^"]*"(\s+\w+=("[^"]*"|\d+))*$/.test(e)) continue; // a literal key, literal values only
+        if (/^([\w@]+\.)*tip$/.test(e)) continue;
+        out.push({ file: path.relative(root, f).split(path.sep).join('/'), line, expr: e });
+      }
+    }
+  }
+  return out;
+}
 /** Every Handlebars triple-stash (`{{{x}}}`) or `{{&x}}` under the root: these skip Handlebars' escaping. */
 export function scanHbs(root: string): HbsRow[] {
   const files: string[] = [];

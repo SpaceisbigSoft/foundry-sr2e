@@ -4,7 +4,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   nextStepKeys, stepKey, doneLabelKey, attackWaitState, attackWaitKey, fireRowShown, senseGroupOf, groupSenseRows,
@@ -16,12 +16,9 @@ import { CORE_V923 } from '../rules/config923/core.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8');
-/** The new strings, before they are merged into lang/en.json (then that file has them). */
-const DRAFT = '/home/claude/work/strings-A.json';
-const draft = (): Record<string, string> => (existsSync(DRAFT) ? JSON.parse(readFileSync(DRAFT, 'utf8')) : {});
 const flat = (o: any, pre = ''): Record<string, string> => Object.entries(o).reduce((acc: Record<string, string>, [k, v]) => (
   typeof v === 'object' && v && !Array.isArray(v) && !('one' in (v as any) && 'other' in (v as any)) ? { ...acc, ...flat(v, `${pre}${k}.`) } : { ...acc, [`${pre}${k}`]: v as string }), {});
-const KEYS = (): Record<string, string> => ({ ...flat(JSON.parse(read('public', 'lang', 'en.json'))), ...draft() });
+const KEYS = (): Record<string, string> => flat(JSON.parse(read('public', 'lang', 'en.json')));
 
 const row = (action: StepRow['action'], index: number, o: Partial<StepRow> = {}): StepRow => ({ action, index, done: false, mine: false, playerOwned: false, ...o });
 

@@ -6,6 +6,7 @@
  */
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { waitFor } from './helpers/wait.ts';
 import {
   parseRequest, makeRequest, applyResult, tallyRequest, rowStatus, requestHtml, requestCardContent, requestOfValue,
   MAX_REQUEST_ROWS, REQUEST_FLAG, type RollRequest,
@@ -282,7 +283,7 @@ describe('v0.93.3 roll request: the glue', () => {
     g.game.user = GM;
     g.game.users.activeGM.isSelf = true;
     for (const f of hooks['createChatMessage'] ?? []) f(card);
-    await new Promise((r) => setTimeout(r, 10));
+    await waitFor(() => m.getFlag(SYS, REQUEST_FLAG).rows[0].result?.successes === 2);
     assert.equal(m.getFlag(SYS, REQUEST_FLAG).rows[0].result.successes, 2);
   });
 });

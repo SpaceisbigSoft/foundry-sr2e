@@ -5,6 +5,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { waitFor } from './helpers/wait.ts';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
@@ -343,7 +344,7 @@ describe('v0.83.0 the glue', () => {
     await wait();
     assert.equal(d.updates.length, 0);
     hooks['updateActor']!(d, { system: { metatype: 'elf' } }, {}, 'u1');
-    await wait();
+    await waitFor(() => d.updates.length > 0);
     assert.equal(d.updates[0].u['img'], at('people/elf-masc'));
     // Review fix 3: with an active GM, the GM's client follows a player's change (and not the player's).
     // v0.85.0: like Foundry's, the stub's active GM says whether it is this client's user (isSelf).
@@ -354,7 +355,7 @@ describe('v0.83.0 the glue', () => {
     assert.equal(p.updates.length, 0, 'the player client leaves it to the GM');
     g.game.user.id = 'gm1';
     hooks['updateActor']!(p, { system: { metatype: 'dwarf' } }, {}, 'u1');
-    await wait();
+    await waitFor(() => p.updates.length > 0);
     assert.equal(p.updates[0].u['img'], at('people/dwarf-masc'));
     g.game.user.id = 'u1'; delete g.game.users;
     const e = fakeActor({ system: { metatype: 'elf', art: { figure: 'masc', archetype: '' }, attributes: {} } });
@@ -389,7 +390,7 @@ describe('v0.83.0 the glue', () => {
     const a = fakeActor({ img: path, prototypeToken: { texture: { src: path } }, flags: { shadowrun2e_unified: { artAuto: path } }, system: { metatype: 'elf', art: { figure: 'fem', archetype: '' }, attributes: {} } });
     // The player pressed the button (their update carries sr2eArt and the old pictures).
     hooks['updateActor']!(a, { img: path, prototypeToken: { texture: { src: path } } }, { sr2eArt: true, sr2eArtWas: ['worlds/w/old.webp'] }, 'player');
-    await new Promise((r) => setTimeout(r, 5));
+    await waitFor(() => calls.length > 0);
     assert.deepEqual(calls, [[{ _id: 't1', 'texture.src': path }]]);
     // Not when the token isn't the actor's default art now (a forged option can't point tokens anywhere else).
     calls.length = 0;
@@ -404,7 +405,7 @@ describe('v0.83.0 the glue', () => {
     c.items = [{ type: 'cyberware', name: 'Wired Reflexes 1', system: { installed: true } }];
     g.game.actors = { get: (id: string) => (id === c.id ? c : undefined) };
     hooks['updateItem']!({ type: 'cyberware', parent: c }, { name: 'Wired Reflexes 1' }, {}, 'u1');
-    await new Promise((r) => setTimeout(r, 150));
+    await waitFor(() => c.updates.length > 0);
     assert.equal(c.updates[0]?.u['img'], at('people/human-masc-samurai'));
     // An actor deleted before the follow-up fires is left alone.
     const d = fakeActor({ ...art, id: 'gone', system: { metatype: 'troll', art: { figure: 'masc', archetype: '' }, attributes: {} } });

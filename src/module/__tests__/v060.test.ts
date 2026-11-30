@@ -4,6 +4,7 @@
  */
 import { test, describe, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { waitFor } from './helpers/wait.ts';
 
 const g = globalThis as any;
 let regions: typeof import('../applications/regions.ts');
@@ -143,7 +144,7 @@ describe('v0.60.0 regions (glue)', () => {
     fire('createToken', runner);
     runner.x = 1100; runner.y = 100;
     fire('updateToken', runner, { x: 1100, y: 100 });
-    await new Promise((r) => setTimeout(r, 10));
+    await waitFor(() => chat.length >= 1);
     assert.equal(chat.length, 1);
     assert.match(chat[0].content, /Lobby cam.*Runner walks in/);
     assert.deepEqual(chat[0].flags.shadowrun2e_unified.regionDetect, { siteUuid: 'Actor.site', deviceId: 'cam', intruderUuid: 'Actor.runner' });
@@ -156,7 +157,7 @@ describe('v0.60.0 regions (glue)', () => {
     settings.regionDetect = 'auto';
     runner.x = 0; fire('updateToken', runner, { x: 0 });
     runner.x = 1100; fire('updateToken', runner, { x: 1100 });
-    await new Promise((r) => setTimeout(r, 10));
+    await waitFor(() => detected.length >= 1);
     assert.deepEqual(detected.map((d) => d.slice(0, 2)), [['cam', 'Actor.runner']]);
     // A guard, or a bypassed camera, is not noticed.
     const guard: any = { uuid: 'Scene.s.Token.t2', name: 'Guard', x: 0, y: 0, width: 1, height: 1, elevation: 0, actor: { uuid: 'Actor.guard', id: 'guard', system: {} }, parent: sc };
@@ -178,7 +179,7 @@ describe('v0.60.0 regions (glue)', () => {
     const usersGet = (g.game.users as any).get;
     (g.game.users as any).get = (id: string) => (id === 'gm' ? { id: 'gm', isGM: true } : id === 'p1' ? { id: 'p1', isGM: false } : undefined);
     fire('updateToken', late2, { x: 1150 }, { sr2eWatchedBefore: [] }, 'gm');
-    await new Promise((r) => setTimeout(r, 10));
+    await waitFor(() => detected.length >= 2);
     assert.equal(detected.length, 2);
     // A player's client claiming the token already stood in the camera's view: ignored (no record, so no entry noticed,
     // and no forged list either).
@@ -219,7 +220,7 @@ describe('v0.60.0 regions (glue)', () => {
     // v14: the stored spot and the change say 1100, while doc.x still gives the animated old spot.
     runner._source = { x: 1100, y: 100, elevation: 0 };
     fire('updateToken', runner, { x: 1100, y: 100 });
-    await new Promise((r) => setTimeout(r, 10));
+    await waitFor(() => chat.length >= 1);
     assert.equal(chat.length, 1);
     assert.match(chat[0].content, /Lobby cam.*Runner walks in/);
   });
@@ -278,7 +279,7 @@ describe('v0.60.0 quality of life (glue)', () => {
     const combat: any = { id: 'c1', started: true, combatant: { name: 'Pell', actor: { testUserPermission: (u: any) => u.id === 'u1' }, token: null } };
     g.game.combat = combat;
     fire('updateCombat', combat, { turn: 1 }, {}, 'gm');
-    await new Promise((r) => setTimeout(r, 200));
+    await waitFor(() => notes.includes('info:Your turn: Pell.') && played.length >= 1);
     assert.ok(notes.includes('info:Your turn: Pell.'));
     assert.equal(played.length, 1);
     fire('updateCombat', combat, { flags: { shadowrun2e_unified: { surprise: {} } } }, {}, 'gm');

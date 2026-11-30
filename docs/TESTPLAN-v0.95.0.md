@@ -20,7 +20,7 @@
 
 **Run order.** G1 (GM): 0, 1–2, 4–20, 22–67, 73, 77 (GM part), then **Prepare for P1** (end of D). P1 (player): 3, 21 (post), 68–72, 74, 75 (post), 77 (player part). G2 (GM): 21 (apply), 75, 76, 78, 79, Cleanup. A second browser, if any: the [2C-opt] parts.
 
-**Sources.** `git diff 99b4764..4252900`; `rules/config95/*.ts`, `rules/{fire,melee,core}95.ts`, `applications/{fire,melee,core}95.ts`, `documents/fire95.ts`; `/home/claude/work/v095-*-VERIFY.md`.
+**Sources.** `git diff 99b4764..4252900`; `rules/config95/*.ts`, `rules/{fire,melee,core}95.ts`, `applications/{fire,melee,core}95.ts`, `documents/fire95.ts`; the builders' verification notes for v0.95.0 (not kept in the repository).
 
 **After every section:** `errs(true)` → `[]`, `__zzForeign` → `[]`, `read_console_messages` (`sr2e|Error|Uncaught`); a `console.warn('sr2e | …')` is a soft failure: record it.
 

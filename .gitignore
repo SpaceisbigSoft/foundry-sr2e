@@ -2,3 +2,9 @@ node_modules/
 dist/
 public/index.mjs
 public/index.mjs.map
+# v0.99.7 (audit): chunks the build splits off (the Quench batches) and their maps.
+public/chunks/
+# LevelDB's lock and log files: written by every run of `npm run packs` (and by Foundry), recreated when missing.
+public/packs/**/LOCK
+public/packs/**/LOG
+public/packs/**/LOG.old

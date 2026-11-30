@@ -16,6 +16,9 @@ const config: UserConfig = {
     // whitespace of ES output, so one esbuild pass does it all, with the class names kept and the map chained.
     minify: false,
     lib: { name: "sr2e", entry: "src/start.ts", formats: ["es"], fileName: () => "index.mjs" },
+    // v0.99.7 (audit): code loaded with a dynamic import (only the Quench test batches) goes to public/chunks/, with
+    // a fixed name; scripts/minify.mjs minifies it too and the release zip ships it.
+    rollupOptions: { output: { chunkFileNames: "chunks/[name].mjs" } },
   },
 };
 

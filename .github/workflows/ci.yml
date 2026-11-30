@@ -1,16 +1,22 @@
-# v0.93.2: the checks on every push and pull request (the release workflow, release.yml, runs them again on a tag).
-# Type-check, the full test suite and the build, on Linux and on Windows (the owner's machine runs Windows, so the
-# tests and scripts must work there too). Nothing is published from here.
+# v0.93.2: the checks on every push to main and every pull request (the release workflow, release.yml, runs this same
+# workflow before it publishes). Type-check, the full test suite and the build, on Linux and on Windows (the owner's
+# machine runs Windows, so the tests and scripts must work there too). Nothing is published from here.
+# v0.99.7 (audit): pushes to other branches run through their pull request (no second run); every action is pinned to
+# a commit (the version in the comment; Dependabot keeps them up to date); the checkout keeps no token on disk; and
+# `npm ci --ignore-scripts` runs no package's install script (esbuild's binary and classic-level's prebuilt library
+# come with their packages, so the build, the tests and the macro pack work without them).
 name: CI
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  # github.workflow is the caller's name when release.yml calls this, so the two never cancel each other.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   check:
@@ -22,18 +28,25 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: The versions agree (package.json, system.json)
         shell: bash
         run: |
           a=$(node -p "require('./package.json').version")
           b=$(node -p "require('./public/system.json').version")
           test "$a" = "$b" || { echo "package.json says $a, public/system.json says $b"; exit 1; }
+      # Reported, not blocking: a new advisory in a dev-only package must not stop a release (Dependabot opens the fix).
+      - name: Known vulnerabilities in the dependencies
+        if: matrix.os == 'ubuntu-latest'
+        continue-on-error: true
+        run: npm audit --omit=optional --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

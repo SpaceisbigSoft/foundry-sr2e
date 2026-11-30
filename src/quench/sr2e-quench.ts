@@ -7,8 +7,16 @@
  * windows and combats it made; world time is put back. Run them as a GM, in a test world.
  * This is developer-only test code: its English text is the test names, never shown to players.
  */
-import { SYSTEM } from '../module/config/system.ts';
-import { pendingMigrations } from '../module/migrations.ts';
+import type { SYSTEM as SystemIds } from '../module/config/system.ts';
+import type { pendingMigrations as PendingMigrations } from '../module/migrations.ts';
+
+/**
+ * v0.99.7 (audit): what the batches need from the system is passed in by registerQuenchBatches, not imported, so this
+ * file builds as a chunk with no import of its own: it can never load a second copy of the system's index.mjs.
+ */
+export interface QuenchDeps { SYSTEM: typeof SystemIds; pendingMigrations: typeof PendingMigrations }
+let SYSTEM: QuenchDeps['SYSTEM'];
+let pendingMigrations: QuenchDeps['pendingMigrations'];
 
 type Ctx = any;
 
@@ -666,19 +674,27 @@ async function resetStaleDiceMethod(): Promise<void> {
   } catch { /* no dice configuration */ }
 }
 
-/** Register the batches (call at init; they appear once Quench is ready). */
-export function registerQuenchBatches(): void {
-  Hooks.once('ready', () => { void resetStaleDiceMethod(); });
-  Hooks.once('quenchReady', (quench: any) => {
-    const reg = (key: string, name: string, fn: (ctx: Ctx) => void, preSelected = true) => quench.registerBatch(`${SYSTEM.id}.${key}`, fn, { displayName: `SR2e: ${name}`, preSelected });
-    reg('api', 'system and API', batchApi);
-    reg('documents', 'every document type and sheet', batchDocuments);
-    reg('rolls', 'tests, cards and combat', batchRolls);
-    reg('sheet921', 'v0.92.1 record sheet', batchSheet921);
-    reg('cardflow', 'card flow and dice entry', batchCardFlow);
-    reg('translation', 'translation', batchTranslation);
-    reg('migrations', 'migrations and world data', batchMigrations);
-    // Opt-in: builds a temporary busy scene (50 tokens, a long combat, 300 cards) and removes it.
-    reg('performance', 'performance on a busy table', batchPerformance, false);
-  });
+/**
+ * Register the batches (they appear once Quench is ready). v0.99.7 (audit): the system loads this file with a dynamic
+ * import during init, so it may arrive after `ready` (and after Quench's `quenchReady`): then it registers at once.
+ */
+export function registerQuenchBatches(deps: QuenchDeps): void {
+  ({ SYSTEM, pendingMigrations } = deps);
+  if (game.ready) { void resetStaleDiceMethod(); } else Hooks.once('ready', () => { void resetStaleDiceMethod(); });
+  const late = game.ready ? (globalThis as any).quench : undefined;
+  if (late) addBatches(late);
+  else Hooks.once('quenchReady', (quench: any) => addBatches(quench));
+}
+
+function addBatches(quench: any): void {
+  const reg = (key: string, name: string, fn: (ctx: Ctx) => void, preSelected = true) => quench.registerBatch(`${SYSTEM.id}.${key}`, fn, { displayName: `SR2e: ${name}`, preSelected });
+  reg('api', 'system and API', batchApi);
+  reg('documents', 'every document type and sheet', batchDocuments);
+  reg('rolls', 'tests, cards and combat', batchRolls);
+  reg('sheet921', 'v0.92.1 record sheet', batchSheet921);
+  reg('cardflow', 'card flow and dice entry', batchCardFlow);
+  reg('translation', 'translation', batchTranslation);
+  reg('migrations', 'migrations and world data', batchMigrations);
+  // Opt-in: builds a temporary busy scene (50 tokens, a long combat, 300 cards) and removes it.
+  reg('performance', 'performance on a busy table', batchPerformance, false);
 }

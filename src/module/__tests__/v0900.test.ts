@@ -67,7 +67,9 @@ describe('v0.90.0 release polish', () => {
     assert.match(bug, /Report a bug/);
     assert.match(read('.github', 'ISSUE_TEMPLATE', 'rules_question.yml'), /don't copy rulebook text/);
     const wf = read('.github', 'workflows', 'release.yml');
-    for (const step of ['npm ci', 'npm run typecheck', 'npm test', 'npm run build']) assert.ok(wf.includes(`run: ${step}`), step);
+    // v0.99.7 (audit): the type-check and the tests run in ci.yml, which the release calls (Linux and Windows) first.
+    for (const step of ['npm ci', 'npm run build', 'npm run packs']) assert.ok(wf.includes(`run: ${step}`), step);
+    assert.match(wf, /uses: \.\/\.github\/workflows\/ci\.yml/);
     assert.match(wf, /releases\/latest\/download\/shadowrun2e_unified\.json/);
     assert.match(wf, /releases\/download\/' \+ process\.env\.RELEASE_TAG \+ '\/shadowrun2e_unified\.zip/);
     assert.match(wf, /test "v\$v" = "\$\{GITHUB_REF_NAME\}"/);
@@ -79,7 +81,7 @@ describe('v0.90.0 release polish', () => {
     // v0.99.4: a push to main with a new version releases itself; an already released version does nothing.
     assert.match(wf, /branches: \[main\]/);
     assert.match(wf, /gh release view "\$tag"/);
-    assert.match(wf, /tag_name: \$\{\{ steps\.ver\.outputs\.tag \}\}/);
+    assert.match(wf, /tag_name: \$\{\{ needs\.decide\.outputs\.tag \}\}/);
   });
 
   test('the Undo heading is one counted text', () => {

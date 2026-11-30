@@ -1,0 +1,26 @@
+# v0.99.7 (audit): weekly update pull requests for the npm dev dependencies and for the pinned GitHub Actions
+# (the workflows pin every action to a commit; Dependabot moves the pin and its version comment together).
+# Grouped and limited, so a week brings at most a couple of pull requests. Security updates come regardless.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      npm-dev:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # CI and package.json's engines run Node 22: its types stay on 22 until CI moves.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ["*"]

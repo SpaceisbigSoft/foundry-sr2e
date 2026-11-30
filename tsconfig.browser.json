@@ -1,0 +1,9 @@
+{
+  // v0.99.7 (audit): the code that ships to the browser, checked with the DOM types only (no Node types), so a
+  // `process`, `Buffer` or `node:` import in it fails the type-check. tsconfig.json checks everything (tests, scripts,
+  // the build-time art) with Node's types; `npm run typecheck` runs both.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": [] },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "public", "src/**/__tests__/**", "src/art/**"]
+}

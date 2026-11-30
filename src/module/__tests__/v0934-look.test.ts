@@ -4,7 +4,7 @@
  */
 import { test, describe, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   THEMES, PRESETS, palette, contrast, contrastPairs, contrastProblems, paletteVars, paletteCss, normalizeLook,
@@ -111,10 +111,8 @@ describe('Follow Foundry', () => {
     assert.equal(DEFAULT_THEME_CHOICE, 'follow');
     assert.equal(THEME_CHOICE_LABELS.follow, 'SR2E.Settings.lookTheme.Choices.follow');
     for (const t of THEMES) assert.equal(THEME_CHOICE_LABELS[t], THEME_LABELS[t]);
-    // The new key goes into lang/en.json when merged; until then the draft beside the repo has it.
-    const DRAFT = '/home/claude/work/agent-look-lang.json';
-    const draft = (existsSync(DRAFT) ? JSON.parse(readFileSync(DRAFT, 'utf8')) : {}) as Record<string, string>;
-    for (const k of Object.values(THEME_CHOICE_LABELS)) assert.ok(draft[k] || g.__SR2E_EN__?.[k], k);
+    // v0.99.7 (audit): the keys are in lang/en.json (the draft file they came from was merged long ago).
+    for (const k of Object.values(THEME_CHOICE_LABELS)) assert.ok(g.__SR2E_EN__?.[k], k);
   });
 
   test('stored values are cleaned: a choice is kept, old dark/light map, anything else follows', () => {

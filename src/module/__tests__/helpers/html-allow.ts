@@ -20,6 +20,10 @@ export const ALLOWED: Record<string, Record<string, string>> = {
     "tableSection | html | kindOptions(u.choice, unknownBlank, true)": 'v0.99.7: <option> elements built by kindOptions in this file: every value and label in them is escaped there (scanned where written).',
     "tableSection | html | kindOptions(plan.defaultKind, tx('SR2E.ImportFile997.noDefault'))": 'v0.99.7: <option> elements built by kindOptions in this file: every value and label in them is escaped there (scanned where written).',
   },
+  'src/module/rules/interpretations.ts': {
+    'interpMark | html | escHtml(t.summary)': "v0.99.7 (audit, SEC-B-7): a data-tooltip (rendered as HTML) escaped once only, but t.summary is the system's own text from lang/en.json (interpText), never a player's. Escaping it twice would be the tidy form.",
+    'interpLine | html | escHtml(t.summary)': "v0.99.7 (audit, SEC-B-7): a data-tooltip (rendered as HTML) escaped once only, but t.summary is the system's own text from lang/en.json (interpText), never a player's. Escaping it twice would be the tidy form.",
+  },
   'src/module/applications/mxops97.ts': {
     'P | html | html': "v0.97.0: wraps a card line in <p>: every caller passes HTML built in this file, whose interpolations are scanned where they are written (names and values escaped there).",
   },
