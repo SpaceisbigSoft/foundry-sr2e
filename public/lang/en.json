@@ -14936,7 +14936,8 @@
       },
       "ImportFile": {
         "tooLarge": "These files are too large to read in the browser. Split them into smaller files (fewer rows, or fewer and shorter cells), or leave out the largest, and try again. Nothing was changed.",
-        "cutShort": "The files are larger than one import may read, so some were read only in part or not at all (the window lists which). Split them into smaller files to read the rest."
+        "cutShort": "The files are larger than one import may read, so some were read only in part or not at all (the window lists which). Split them into smaller files to read the rest.",
+        "couldNotRead": "The files could not be read; see the console (F12) for the error. Nothing was changed."
       },
       "Catalogue": {
         "pasteRowsToSeeWhatThey": "Paste rows to see what they make.",

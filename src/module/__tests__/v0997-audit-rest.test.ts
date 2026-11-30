@@ -174,3 +174,14 @@ describe('v0.99.7 audit SEC-B-6: the codex text is cleaned after the secrets com
     } finally { g.foundry.utils.cleanHTML = before; delete g.DOMParser; }
   });
 });
+
+describe('v0.99.7 review L5: the import window says "too large" only when it is', () => {
+  test('a RangeError or out-of-memory error is "too large"; a bug is not', async () => {
+    const I = await import('../applications/importfile.ts');
+    assert.equal(I.failedForSize(new RangeError('Invalid array length')), true);
+    assert.equal(I.failedForSize(new Error('Array buffer allocation failed')), true);
+    assert.equal(I.failedForSize({ name: 'InternalError', message: 'out of memory' }), true);
+    assert.equal(I.failedForSize(new TypeError("Cannot read properties of undefined (reading 'cells')")), false);
+    assert.equal(I.failedForSize('nope'), false);
+  });
+});
