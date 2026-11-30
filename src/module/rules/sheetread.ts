@@ -16,6 +16,11 @@ export const SHEET_MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 /** v0.99.7: the most tokenizer events (tags and text runs) read from one XML part. */
 export const XML_DEFAULT_MAX_EVENTS = 20_000_000;
 
+/** v0.99.7 review (H2): the most cells one workbook gives, all its sheets together. */
+export const SHEET_MAX_CELLS = 4_000_000;
+/** The most sheets one workbook gives. */
+export const MAX_SHEETS = 100;
+
 /** Columns kept per row: one more than a table keeps, so tableFromRows can report the limit. */
 const COL_LIMIT = MAX_TABLE_COLUMNS + 1;
 /** Non-empty rows kept per sheet: the header, the most body rows a table keeps, and one more to trip its limit. */
@@ -492,7 +497,10 @@ async function readXlsxInto(bytes: Uint8Array, source: string, tables: ImportTab
   const dateStyles = stylesBytes ? readDateStyles(decodeText(stylesBytes), source, errors) : [];
 
   let missingShared = false;
-  sheets.forEach((s, i) => {
+  if (sheets.length > MAX_SHEETS) errors.push(`${source}: more than ${MAX_SHEETS} sheets; only the first ${MAX_SHEETS} were read.`);
+  let cellsLeft = SHEET_MAX_CELLS;
+  sheets.slice(0, MAX_SHEETS).forEach((s, i) => {
+    if (cellsLeft <= 0) return;
     const where = s.name ? `${source} (${s.name})` : source;
     const path = sheetPaths[i];
     const sb = path ? parts.get(path.toLowerCase()) : undefined;
@@ -503,7 +511,11 @@ async function readXlsxInto(bytes: Uint8Array, source: string, tables: ImportTab
     if (res.badShared) errors.push(`${where}: some text cells point past the end of the shared strings and were left blank.`);
     if (res.tooTall) errors.push(`${where}: the sheet spans more than ${MAX_DENSE_ROWS} rows; reading stopped there.`);
     const t = tableFromRows(source, s.name, denseRows(res.rows), errors, 1);
-    if (t) tables.push(t);
+    if (t) {
+      cellsLeft -= t.rows.length * Math.max(1, t.headers.length);
+      if (cellsLeft < 0) errors.push(`${source}: more than ${SHEET_MAX_CELLS.toLocaleString('en')} cells in all; the sheets after "${s.name}" were not read.`);
+      tables.push(t);
+    }
   });
   if (missingShared) errors.push(`${source}: the shared strings part (${sharedPath}) is missing, so text cells were left blank; numbers and other cells were read.`);
   if (!tables.length && !errors.length) errors.push(`${source}: no sheet holds any data.`);
@@ -787,6 +799,12 @@ const repeatOf = (a: Map<string, string>, local: string): number => {
 };
 
 function readOdsContent(xml: string, source: string, tables: ImportTable[], errors: string[]): void {
+  // v0.99.7 review (H2): repeats expand a few bytes into many cells, so the workbook as a whole has a cell budget and a
+  // sheet count, not only each sheet its row and column limits.
+  let budget = SHEET_MAX_CELLS;
+  let sheets = 0;
+  let overBudget = false;
+  let budgetTold = false;
   let depth = 0; // table:table nesting (subtables inside cells are ignored)
   let name = '';
   let rows: (readonly string[])[] = [];
@@ -812,8 +830,14 @@ function readOdsContent(xml: string, source: string, tables: ImportTable[], erro
   const endTable = (): void => {
     const where = name ? `${source} (${name})` : source;
     if (tooTall) errors.push(`${where}: the sheet spans more than ${MAX_DENSE_ROWS} rows; reading stopped there.`);
+    if (sheets > MAX_SHEETS) {
+      if (sheets === MAX_SHEETS + 1) errors.push(`${source}: more than ${MAX_SHEETS} sheets; only the first ${MAX_SHEETS} were read.`);
+      return;
+    }
+    if (overBudget && !budgetTold) { budgetTold = true; errors.push(`${where}: more than ${SHEET_MAX_CELLS.toLocaleString('en')} cells in the workbook; reading stopped here.`); }
     const t = tableFromRows(source, name, rows, errors, 1);
     if (t) tables.push(t);
+    rows = [];
   };
 
   const endCell = (): void => {
@@ -835,6 +859,8 @@ function readOdsContent(xml: string, source: string, tables: ImportTable[], erro
     for (; pendingRows > 0; pendingRows--) rows.push(EMPTY_ROW);
     for (let k = 0; k < rowRep; k++) {
       if (nonEmpty >= ROW_BUDGET || rows.length >= MAX_DENSE_ROWS) { full = true; if (nonEmpty < ROW_BUDGET) tooTall = true; break; }
+      budget -= Math.max(1, cells.length);
+      if (budget < 0) { full = true; overBudget = true; break; }
       rows.push(cells);
       nonEmpty++;
     }
@@ -845,6 +871,7 @@ function readOdsContent(xml: string, source: string, tables: ImportTable[], erro
       if (local === 'table') {
         depth++;
         if (depth === 1) {
+          sheets++;
           name = attr(a, 'name') ?? '';
           rows = []; pendingRows = 0; nonEmpty = 0; full = false; tooTall = false; inRow = false; inCell = false;
         }

@@ -390,8 +390,9 @@ describe('v0.99.7 sheetread: .ods', () => {
     const t0 = Date.now();
     const r = await readOds(ods(body), 'big.ods');
     assert.ok(Date.now() - t0 < 3000);
-    assert.equal(r.tables[0]!.rows.length, 20_000);
-    assert.ok(r.errors.some((e) => /more than 20000 rows/.test(e)));
+    // v0.99.7 review: the row limit or the workbook's cell budget, whichever comes first, stops it.
+    assert.ok(r.tables[0]!.rows.length > 10_000 && r.tables[0]!.rows.length <= 20_000);
+    assert.ok(r.errors.some((e) => /more than 20000 rows|more than 4,000,000 cells/.test(e)));
   });
 
   test('not a spreadsheet, a missing content.xml, damage, corrupt bytes', async () => {

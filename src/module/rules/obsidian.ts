@@ -201,6 +201,8 @@ export interface ObsidianOptions {
   maxDescription?: number;
   /** v0.99.7: read "system.…" properties as raw fields (the file import's tables; never a vault's notes). */
   allowSystem?: boolean;
+  /** v0.99.7: the most characters of a note's properties (default 64 KB; the file import's rows may hold more). */
+  maxFrontmatter?: number;
 }
 
 export interface ObsidianResult {
@@ -271,7 +273,7 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
 
   for (const f of md.slice(0, MAX_NOTES)) {
     res.notes++;
-    const note = parseNote(f.text, fileName(f.path));
+    const note = parseNote(f.text, fileName(f.path), opts.maxFrontmatter ? { maxFrontmatter: opts.maxFrontmatter } : {});
     for (const e of note.errors.slice(0, 3)) res.warnings.push(`${f.path}: ${e}`);
     const fm = note.frontmatter;
     const prop = (k: string): FmValue | undefined => {

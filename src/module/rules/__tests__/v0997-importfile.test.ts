@@ -2,8 +2,9 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { routeFiles, delimitedTable, combineCatalogues, type InputFile } from '../importfile.ts';
+import { readXlsx, readOds } from '../sheetread.ts';
 import {
-  planTable, tablesToCatalogue, tableNotes, mappingKey, rememberPlan, pruneMappings, kindOfCell, defaultKindFor, fieldChoices, headerTarget, dateAsFraction, AUTO, SKIP,
+  planTable, tablesToCatalogue, tableNotes, mappingKey, rememberPlan, pruneMappings, setColumnRole, kindOfCell, defaultKindFor, fieldChoices, headerTarget, dateAsFraction, AUTO, SKIP,
 } from '../importmap.ts';
 import { catalogueToJson } from '../catalogcsv.ts';
 import type { ImportTable } from '../importtable.ts';
@@ -102,13 +103,13 @@ describe('v0.99.7 Import a file: planning and mapping a table', () => {
     const p = planTable(t);
     p.columns[2]!.choice = 'damage';
     p.unknownKinds[0]!.choice = 'weapon';
-    const mem = rememberPlan(p, 5);
+    const mem = rememberPlan(t, p, null, 5);
     const again = csvTable('cost,conc,dmg code,TYPE,name\n1,7,3L,Hold-out,ZZ Two', 'other.csv');
     assert.equal(mappingKey(again.headers), mappingKey(t.headers));
     const p2 = planTable(again, { remembered: mem });
     assert.equal(p2.columns.find((c) => c.header === 'dmg code')!.choice, 'damage');
     assert.equal(p2.unknownKinds[0]!.choice, 'weapon');
-    assert.equal(rememberPlan(planTable(t)).columns.dmgcode, undefined);
+    assert.equal(rememberPlan(t, planTable(t)).columns.dmgcode, undefined);
   });
   test('pruning keeps the newest and only well-formed keys', () => {
     const all: any = { 'h00000001-3': { columns: {}, kinds: {}, used: 1 }, 'h00000002-3': { columns: {}, kinds: {}, used: 3 }, bad: { used: 9 } };
@@ -242,11 +243,82 @@ describe('v0.99.7 Import a file: the blank spreadsheets in docs/import-templates
   test('the blank workbooks read back with one table per kind, named by their tabs', async () => {
     const { readFileSync } = await import('node:fs');
     for (const f of ['sr2e-blank.xlsx', 'sr2e-blank.ods']) {
-      const r = await routeFiles([{ path: f, bytes: new Uint8Array(readFileSync(`docs/import-templates/${f}`)) }]);
+      const bytes = new Uint8Array(readFileSync(`docs/import-templates/${f}`));
+      const r = f.endsWith('.xlsx') ? await readXlsx(bytes, f) : await readOds(bytes, f);
       assert.deepEqual(r.errors, [], f);
+      // Header-only sheets are left out of an import (counted, not shown).
+      assert.equal((await routeFiles([{ path: f, bytes }])).emptyTables, 14);
       assert.equal(r.tables.length, 14, f);
       assert.equal(planTable(r.tables[1]!).defaultKind, 'weapon');
       assert.equal(planTable(r.tables[12]!).defaultKind, 'vehicle');
     }
+  });
+});
+
+describe('v0.99.7 Import a file: the review fixes', () => {
+  test('H1: two tabs with the same headers keep their own kinds after remembering', () => {
+    const w = { ...csvTable('Name,Cost\nZZ Gun,10', 'book.xlsx'), sheet: 'Weapons' };
+    const a = { ...csvTable('Name,Cost\nZZ Vest,20', 'book.xlsx'), sheet: 'Armor' };
+    let mem = rememberPlan(w, planTable(w), null);
+    mem = rememberPlan(a, planTable(a), mem);
+    assert.equal(planTable(w, { remembered: mem }).defaultKind, 'weapon');
+    assert.equal(planTable(a, { remembered: mem }).defaultKind, 'armor');
+    // A default kind chosen by hand for a tab is remembered for that tab only.
+    const g = { ...csvTable('Name,Cost\nZZ Thing,5', 'book.xlsx'), sheet: 'Sheet3' };
+    const pg = planTable(g); pg.defaultKind = 'gear';
+    mem = rememberPlan(g, pg, mem);
+    assert.equal(planTable(g, { remembered: mem }).defaultKind, 'gear');
+    assert.equal(planTable(w, { remembered: mem }).defaultKind, 'weapon');
+  });
+  test('M1: a column made the name or kind column works now and is remembered', () => {
+    const t = csvTable('Gegenstand,Art,Preis\nZZ Messer,Waffe,10\nZZ Weste,Panzer,20', 'de.csv');
+    const p = planTable(t);
+    assert.equal(p.nameColumn, -1);
+    setColumnRole(t, p, 0, 'name');
+    setColumnRole(t, p, 1, 'kind');
+    assert.deepEqual(p.unknownKinds.map((u) => u.value), ['Waffe', 'Panzer']);
+    p.unknownKinds[0]!.choice = 'weapon'; p.unknownKinds[1]!.choice = 'armor';
+    p.columns[2]!.choice = 'cost';
+    const r = tablesToCatalogue([{ table: t, plan: p }], { makeId });
+    assert.deepEqual(r.parsed.templates.map((x) => [x.type, x.name, (x.system as any).cost]), [['weapon', 'ZZ Messer', 10], ['armor', 'ZZ Weste', 20]]);
+    const p2 = planTable(t, { remembered: rememberPlan(t, p) });
+    assert.equal(p2.nameColumn, 0);
+    assert.equal(p2.kindColumn, 1);
+    assert.equal(tablesToCatalogue([{ table: t, plan: p2 }], { makeId }).parsed.templates.length, 2);
+    // Back to an ordinary column.
+    setColumnRole(t, p2, 1, null);
+    assert.equal(p2.kindColumn, -1);
+    assert.deepEqual(p2.unknownKinds, []);
+  });
+  test('M2: a kind column that is partly kinds falls back to the default kind for the rest', () => {
+    const t = { ...csvTable('Name,Type,Damage\nZZ Club,Melee weapon,6M\nZZ Knife,Melee weapon,4L\nZZ Gun,Heavy Pistol,9M\nZZ Boom,Shotgun,10S', 'book.xlsx'), sheet: 'Weapons' };
+    const p = planTable(t);
+    const r = tablesToCatalogue([{ table: t, plan: p }], { makeId });
+    assert.equal(r.parsed.templates.length, 4);
+    assert.ok(r.parsed.templates.every((x) => x.type === 'weapon'));
+  });
+  test('M2: spells with a Type of M/P and no kind in the name: choosing Spell keeps the spell type', () => {
+    const t = csvTable('Name,Type,Drain\nZZ Bolt,M,(F/2)M\nZZ Ball,P,(F/2)+1S', 'stuff.csv');
+    const p = planTable(t);
+    p.defaultKind = 'spell';
+    const r = tablesToCatalogue([{ table: t, plan: p }], { makeId });
+    assert.deepEqual(r.parsed.templates.map((x) => (x.system as any).spellType), ['mana', 'physical']);
+  });
+  test('M4: a row with more than 64 KB of text is still read', () => {
+    const long = 'x'.repeat(17_000);
+    const t = csvTable(`Name,Description,Notes,Text,More\nZZ Long,${long},${long},${long},${long}`, 'gear.csv');
+    const r = tablesToCatalogue([{ table: t, plan: planTable(t) }], { makeId });
+    assert.equal(r.parsed.templates.length, 1);
+  });
+  test('a vehicle row with only a name is left out; a name with a line break is one line', () => {
+    const t = csvTable('Name,Speed\nZZ Notes about vans,\n"ZZ Van\nMk 2",100', 'vehicles.csv');
+    const r = tablesToCatalogue([{ table: t, plan: planTable(t) }], { makeId });
+    assert.deepEqual(r.parsed.actors.map((a) => a.name), ['ZZ Van Mk 2']);
+    assert.ok(r.skipped.some((x) => x.reason === 'only a name'));
+  });
+  test('the kinds chosen in the first step apply to tables too', () => {
+    const t = csvTable('Name,Type,Cost\nZZ A,Gear,1\nZZ B,Weapon,2', 'mixed.csv');
+    const r = tablesToCatalogue([{ table: t, plan: planTable(t) }], { makeId, only: ['gear'] });
+    assert.deepEqual(r.parsed.templates.map((x) => x.name), ['ZZ A']);
   });
 });

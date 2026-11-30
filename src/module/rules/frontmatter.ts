@@ -29,7 +29,8 @@ interface Line { n: number; indent: number; text: string; raw: string }
  * Split a note into frontmatter, body and title. `fileName` (folders and `.md` are dropped) is the title when the
  * body has no `# Heading`.
  */
-export function parseNote(text: string, fileName = ''): ParsedNote {
+export function parseNote(text: string, fileName = '', opts: { maxFrontmatter?: number } = {}): ParsedNote {
+  const maxFm = opts.maxFrontmatter ?? MAX_FRONTMATTER_CHARS;
   const errors: string[] = [];
   let src = typeof text === 'string' ? text : '';
   if (src.charCodeAt(0) === 0xfeff) src = src.slice(1);
@@ -50,8 +51,8 @@ export function parseNote(text: string, fileName = ''): ParsedNote {
       body = lines.slice(close + 1).join('\n');
       const fmLines = lines.slice(1, close);
       const size = fmLines.reduce((s, l) => s + l.length + 1, 0);
-      if (size > MAX_FRONTMATTER_CHARS) {
-        errors.push(`The frontmatter is larger than ${MAX_FRONTMATTER_CHARS / 1024} KB; it was ignored.`);
+      if (size > maxFm) {
+        errors.push(`The frontmatter is larger than ${Math.round(maxFm / 1024)} KB; it was ignored.`);
       } else {
         try { frontmatter = parseYamlSubset(fmLines, errors); } catch (e) { frontmatter = {}; errors.push(`the properties couldn't be read (${(e as Error)?.message ?? e})`); }
       }

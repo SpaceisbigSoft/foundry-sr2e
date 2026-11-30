@@ -113,7 +113,7 @@ export interface ColumnPlan {
   samples: string[];
   /** What the header fills by itself for the table's kinds ("cost", "damage level, damage type"), or null. */
   auto: string | null;
-  /** AUTO, SKIP, or the header to read it as (a value of fieldChoices). */
+  /** AUTO, SKIP, or the header to read it as (a value of fieldChoices). Not used for the name and kind columns. */
   choice: string;
 }
 
@@ -122,20 +122,26 @@ export interface KindValuePlan { value: string; rows: number; choice: ImportKind
 export interface TablePlan {
   /** The column that names each row's kind, or -1. */
   kindColumn: number;
-  /** The kind for rows with no kind cell ('' = none chosen). */
+  /** The kind for rows with no kind cell, or one that isn't a kind and wasn't given one ('' = none chosen). */
   defaultKind: ImportKind | '';
   /** The column with the names, or -1 (then nothing can be read until one is chosen). */
   nameColumn: number;
   columns: ColumnPlan[];
-  /** Kind-column values that aren't kinds, with how many rows have them. */
+  /** Kind-column values that aren't kinds, with how many rows have them ('' choice: the default kind). */
   unknownKinds: KindValuePlan[];
 }
 
-/** What a remembered layout holds: the choices by header and by kind value (both compared without case or punctuation). */
+/**
+ * What a remembered layout holds: the column choices by header, the kind values' choices, which headers are the name
+ * and kind columns (null: none; absent: as found by itself), and the default kind by sheet or file name (two tabs with
+ * the same headers, Weapons and Armor, keep their own). All compared without case or punctuation.
+ */
 export interface RememberedMapping {
   columns: Record<string, string>;
   kinds: Record<string, string>;
-  defaultKind?: string;
+  name?: string | null;
+  kind?: string | null;
+  defaultKinds?: Record<string, string>;
   /** When it was last used (ms), to keep the most recent ones. */
   used?: number;
 }
@@ -148,23 +154,30 @@ export function mappingKey(headers: readonly string[]): string {
   return `h${h.toString(16).padStart(8, '0')}-${set.length}`;
 }
 
-/** The kinds a table's rows can be, as the plan says (the kind cells, mapped, and the default). */
+/** The name a table's default kind is remembered under: its sheet's tab, else its file's name. */
+function tableNameKey(t: Pick<ImportTable, 'source' | 'sheet'>): string {
+  return normHeader(t.sheet || (t.source.split('/').pop() ?? t.source).replace(/\.[a-z0-9]+$/i, ''));
+}
+
+function mappedKind(p: TablePlan, cell: string): ImportKind | typeof SKIP | '' {
+  const n = normHeader(cell);
+  return p.unknownKinds.find((u) => normHeader(u.value) === n)?.choice ?? '';
+}
+
+/** The kind a row is, as the plan reads it: its kind cell's, the kind chosen for that value, or the default kind. */
+export function rowKind(p: TablePlan, cell: string): ImportKind | typeof SKIP | '' {
+  const c = cell.trim();
+  if (!c) return p.defaultKind;
+  return kindOfCell(c) ?? (mappedKind(p, c) || p.defaultKind);
+}
+
+/** The kinds a table's rows can be, as the plan says. */
 export function planKinds(t: ImportTable, p: TablePlan): ImportKind[] {
   const out = new Set<ImportKind>();
   if (p.kindColumn >= 0) {
-    for (const r of t.rows) {
-      const cell = r.cells[p.kindColumn] ?? '';
-      const k = cell ? (kindOfCell(cell) ?? mappedKind(p, cell)) : p.defaultKind;
-      if (k && k !== SKIP) out.add(k);
-    }
+    for (const r of t.rows) { const k = rowKind(p, r.cells[p.kindColumn] ?? ''); if (k && k !== SKIP) out.add(k); }
   } else if (p.defaultKind) out.add(p.defaultKind);
   return [...out];
-}
-
-function mappedKind(p: TablePlan, cell: string): ImportKind | '' {
-  const n = normHeader(cell);
-  const hit = p.unknownKinds.find((u) => normHeader(u.value) === n);
-  return hit?.choice ?? '';
 }
 
 /** The auto meaning of a header for any of the kinds. */
@@ -173,54 +186,81 @@ function autoFor(kinds: readonly ImportKind[], header: string): string | null {
   return null;
 }
 
+/** The kind column's values that aren't kinds, keeping choices already made (else the remembered ones). */
+function unknownKindsOf(t: ImportTable, kindColumn: number, keep: readonly KindValuePlan[], rem: Record<string, string> | undefined): KindValuePlan[] {
+  if (kindColumn < 0) return [];
+  const unknown = new Map<string, KindValuePlan>();
+  for (const r of t.rows) {
+    const cell = (r.cells[kindColumn] ?? '').trim();
+    if (!cell || kindOfCell(cell)) continue;
+    const n = normHeader(cell);
+    const u = unknown.get(n) ?? { value: cell, rows: 0, choice: keep.find((k) => normHeader(k.value) === n)?.choice ?? validKind(own(rem, n)) };
+    u.rows++;
+    unknown.set(n, u);
+  }
+  return [...unknown.values()].sort((a, b) => b.rows - a.rows);
+}
+
+/** Work out what each column fills by itself again (after the kinds or the name and kind columns changed). */
+export function refreshAuto(t: ImportTable, p: TablePlan): void {
+  const kinds = planKinds(t, p);
+  for (const c of p.columns) c.auto = c.index === p.kindColumn ? 'kind' : c.index === p.nameColumn ? 'name' : autoFor(kinds, c.header);
+}
+
 /**
- * Plan a table: find the name and kind columns, the default kind (the tab's or file's name, a remembered one, or
- * `defaultKind`), what each column fills, and the kind values that aren't kinds. `remembered` (the layout's saved
- * choices) is applied over the automatic ones.
+ * Make a column the name column ('name'), the kind column ('kind'), or an ordinary one again (null). The kind values
+ * that aren't kinds are listed again, and what every column fills by itself is worked out again.
+ */
+export function setColumnRole(t: ImportTable, p: TablePlan, index: number, role: 'name' | 'kind' | null): void {
+  if (index < 0 || index >= t.headers.length) return;
+  const col = p.columns[index];
+  if (role === 'name') { p.nameColumn = index; if (p.kindColumn === index) p.kindColumn = -1; }
+  else if (role === 'kind') { p.kindColumn = index; if (p.nameColumn === index) p.nameColumn = -1; }
+  else { if (p.nameColumn === index) p.nameColumn = -1; if (p.kindColumn === index) p.kindColumn = -1; }
+  if (col && role) col.choice = AUTO;
+  p.unknownKinds = unknownKindsOf(t, p.kindColumn, p.unknownKinds, undefined);
+  refreshAuto(t, p);
+}
+
+/**
+ * Plan a table: find the name and kind columns, the default kind (a remembered one for this tab or file, the tab's or
+ * file's name, or `defaultKind`), what each column fills, and the kind values that aren't kinds. `remembered` (the
+ * layout's saved choices) is applied over the automatic ones.
  */
 export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; remembered?: RememberedMapping | null } = {}): TablePlan {
   const rem = opts.remembered ?? null;
   const norms = t.headers.map((h) => normHeader(h));
-  const nameColumn = norms.findIndex((n) => NAME_WORDS.has(n));
-  const defaultKind: ImportKind | '' = (rem?.defaultKind && IMPORT_KINDS.includes(rem.defaultKind) ? rem.defaultKind : '') || opts.defaultKind || defaultKindFor(t) || '';
+  const remDefault = own(rem?.defaultKinds, tableNameKey(t));
+  const defaultKind: ImportKind | '' = (remDefault && IMPORT_KINDS.includes(remDefault) ? remDefault : '') || defaultKindFor(t) || opts.defaultKind || '';
+  const byHeader = (n: string | null | undefined) => (n ? norms.indexOf(n) : -1);
+  let nameColumn = rem && rem.name !== undefined ? byHeader(rem.name) : -1;
+  if (!(rem && rem.name !== undefined) || (rem.name && nameColumn < 0)) nameColumn = norms.findIndex((n) => NAME_WORDS.has(n));
   // The kind column: sr2e_type first, then a Type/Kind/Category column whose values are mostly kinds. A Type column
   // that isn't (a spell's M/P, a gear category) stays an ordinary column for the default kind.
-  let kindColumn = norms.indexOf(normHeader(KIND_KEY));
-  if (kindColumn < 0) {
-    for (let i = 0; i < norms.length; i++) {
-      if (!TYPE_WORDS.has(norms[i]!)) continue;
-      const cells = t.rows.map((r) => r.cells[i] ?? '').filter(Boolean);
-      if (!cells.length) continue;
-      const kinds = cells.filter((c) => kindOfCell(c)).length;
-      const remembered = cells.filter((c) => own(rem?.kinds, normHeader(c)) !== undefined).length;
-      if (kinds + remembered >= cells.length / 2 || (!defaultKind && norms[i] !== 'category')) { kindColumn = i; break; }
+  let kindColumn = -1;
+  if (rem && rem.kind !== undefined && (rem.kind === null || byHeader(rem.kind) >= 0)) kindColumn = byHeader(rem.kind);
+  else {
+    kindColumn = norms.indexOf(normHeader(KIND_KEY));
+    if (kindColumn < 0) {
+      for (let i = 0; i < norms.length; i++) {
+        if (i === nameColumn || !TYPE_WORDS.has(norms[i]!)) continue;
+        const cells = t.rows.map((r) => r.cells[i] ?? '').filter(Boolean);
+        if (!cells.length) continue;
+        const kinds = cells.filter((c) => kindOfCell(c)).length;
+        const remembered = cells.filter((c) => own(rem?.kinds, normHeader(c)) !== undefined).length;
+        if (kinds + remembered >= cells.length / 2 || (!defaultKind && norms[i] !== 'category')) { kindColumn = i; break; }
+      }
     }
   }
-  const unknown = new Map<string, KindValuePlan>();
-  if (kindColumn >= 0) {
-    for (const r of t.rows) {
-      const cell = r.cells[kindColumn] ?? '';
-      if (!cell || kindOfCell(cell)) continue;
-      const n = normHeader(cell);
-      const u = unknown.get(n) ?? { value: cell, rows: 0, choice: validKind(own(rem?.kinds, n)) };
-      u.rows++;
-      unknown.set(n, u);
-    }
-  }
-  const plan: TablePlan = { kindColumn, defaultKind, nameColumn, columns: [], unknownKinds: [...unknown.values()].sort((a, b) => b.rows - a.rows) };
-  const kinds = planKinds(t, plan);
+  if (kindColumn === nameColumn) kindColumn = -1;
+  const plan: TablePlan = { kindColumn, defaultKind, nameColumn, columns: [], unknownKinds: unknownKindsOf(t, kindColumn, [], rem?.kinds) };
   plan.columns = t.headers.map((header, index) => {
     const samples = t.rows.map((r) => r.cells[index] ?? '').filter(Boolean).slice(0, 3);
-    const auto = index === kindColumn ? 'kind' : index === nameColumn ? 'name' : autoFor(kinds, header);
     const r = own(rem?.columns, normHeader(header));
-    const choice = r !== undefined && (r === AUTO || r === SKIP || typeof r === 'string') ? r : AUTO;
-    return { index, header, samples, auto, choice };
+    const choice = typeof r === 'string' && r && r !== 'name' && normHeader(r) !== normHeader(KIND_KEY) ? r : AUTO;
+    return { index, header, samples, auto: null, choice };
   });
-  // A remembered "read it as name" choice gives the table its name column.
-  if (plan.nameColumn < 0) {
-    const named = plan.columns.find((c) => normHeader(c.choice) === 'name');
-    if (named) plan.nameColumn = named.index;
-  }
+  refreshAuto(t, plan);
   return plan;
 }
 
@@ -233,13 +273,20 @@ function own<T>(o: Record<string, T> | undefined | null, k: string): T | undefin
   return o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;
 }
 
-/** The choices of a plan, to remember for the next table with these headers. */
-export function rememberPlan(p: TablePlan, now = Date.now()): RememberedMapping {
-  const columns: Record<string, string> = Object.create(null);
+/**
+ * The choices of a plan, to remember for the next table with these headers (merged into what was remembered before,
+ * so the other tabs' default kinds stay). The default kind is kept only when it isn't the one the name gives.
+ */
+export function rememberPlan(t: ImportTable, p: TablePlan, before: RememberedMapping | null = null, now = Date.now()): RememberedMapping {
+  const columns: Record<string, string> = {};
   for (const c of p.columns) if (c.choice !== AUTO && normHeader(c.header)) columns[normHeader(c.header)] = c.choice;
-  const kinds: Record<string, string> = Object.create(null);
-  for (const u of p.unknownKinds) if (u.choice) kinds[normHeader(u.value)] = u.choice;
-  return { columns: { ...columns }, kinds: { ...kinds }, ...(p.defaultKind ? { defaultKind: p.defaultKind } : {}), used: now };
+  const kinds: Record<string, string> = { ...(before?.kinds ?? {}) };
+  for (const u of p.unknownKinds) { const n = normHeader(u.value); if (u.choice) kinds[n] = u.choice; else delete kinds[n]; }
+  const defaultKinds: Record<string, string> = { ...(before?.defaultKinds ?? {}) };
+  const nameKey = tableNameKey(t);
+  if (p.defaultKind && p.defaultKind !== (defaultKindFor(t) ?? '')) defaultKinds[nameKey] = p.defaultKind; else delete defaultKinds[nameKey];
+  const head = (i: number) => (i >= 0 ? normHeader(t.headers[i] ?? '') || null : null);
+  return { columns, kinds, name: head(p.nameColumn), kind: head(p.kindColumn), defaultKinds, used: now };
 }
 
 /** Keep the most recently used layouts (at most `max`). */
@@ -280,31 +327,38 @@ export function dateAsFraction(v: string): string | null {
 export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
   const out: TableNotes = { notes: [], skipped: [], restored: [] };
   const keys = t.headers.map((h, i) => {
-    if (i === p.kindColumn) return null;
-    if (i === p.nameColumn) return 'name';
+    if (i === p.kindColumn || i === p.nameColumn) return null;
     const c = p.columns[i];
     if (!c || c.choice === SKIP) return null;
     const key = c.choice === AUTO ? h : c.choice;
     if (!key.trim()) return null;
-    // A column read as the kind becomes the kind column's job; as "name", only for the name column itself.
+    // The name and the kind come only from their own columns (a column is made one with setColumnRole).
     if (normHeader(key) === normHeader(KIND_KEY) || NAME_WORDS.has(normHeader(key))) return null;
     // A "Type" that isn't the kind column is the kind's own type field (a spell's M/P), as the table reader reads it.
     if (normHeader(key) === 'type') return { fallback: true } as const;
     return key;
   });
-  const kindCol = p.kindColumn >= 0 ? p.kindColumn : p.columns.find((c) => normHeader(c.choice) === normHeader(KIND_KEY))?.index ?? -1;
   for (const r of t.rows) {
     const path = `${rowLabel(t, r.row)}.md`;
-    const name = p.nameColumn >= 0 ? (r.cells[p.nameColumn] ?? '').trim() : '';
+    // A name with a line break in its cell (Alt+Enter) is one line.
+    const name = p.nameColumn >= 0 ? (r.cells[p.nameColumn] ?? '').replace(/\s+/g, ' ').trim() : '';
     if (!name) { out.skipped.push({ path, reason: 'no name' }); continue; }
-    const cell = kindCol >= 0 ? (r.cells[kindCol] ?? '').trim() : '';
-    let kind: ImportKind | '' | typeof SKIP = cell ? (kindOfCell(cell) ?? mappedKind(p, cell)) : p.defaultKind;
+    const cell = p.kindColumn >= 0 ? (r.cells[p.kindColumn] ?? '').trim() : '';
+    const kind = rowKind(p, cell);
     if (kind === SKIP) { out.skipped.push({ path, reason: `kind "${cell}" left out` }); continue; }
     if (!kind) { out.skipped.push({ path, reason: cell ? `"${cell}" is not a kind` : 'no kind' }); continue; }
+    // Only a name: a row of notes in a vehicles sheet (a merged heading row) isn't a vehicle.
+    if ((kind === 'vehicle' || kind === 'critter') && !r.cells.some((v, i) => v && i !== p.nameColumn && i !== p.kindColumn && keys[i])) {
+      out.skipped.push({ path, reason: 'only a name' }); continue;
+    }
     // An item row keeps its own words (Bioware, Melee weapon…), which set a field; anything else is the kind itself.
     const kindWord = cell && kindOfCell(cell) === kind ? cell : kind;
     const lines = ['---', `${KIND_KEY}: ${yamlString(kindWord)}`, `name: ${yamlString(name)}`];
     const used = new Set<string>([normHeader(KIND_KEY), 'name']);
+    // A kind cell that isn't a kind (a spell's "M", a gun's "Heavy Pistol") on a row of the default kind is that kind's
+    // own type field where it has one, as a Type column is.
+    const ownType = cell && !kindOfCell(cell) && !mappedKind(p, cell) ? (TYPE_COLUMN_FALLBACK as Record<string, string>)[kind] : undefined;
+    if (ownType) { lines.push(`${yamlString(ownType)}: ${yamlString(cell)}`); used.add(normHeader(ownType)); }
     keys.forEach((k0, i) => {
       if (!k0) return;
       const k = typeof k0 === 'string' ? k0 : ((TYPE_COLUMN_FALLBACK as Record<string, string>)[kind as string] ?? '');
@@ -324,6 +378,9 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
   return out;
 }
 
+/** The most characters of one row's properties (every cell at its longest). */
+const ROW_MAX_CHARS = 8 * 1024 * 1024;
+
 /** One table and its plan, for `tablesToCatalogue`. */
 export interface PlannedTable { table: ImportTable; plan: TablePlan }
 
@@ -341,7 +398,8 @@ export function tablesToCatalogue(list: readonly PlannedTable[], opts: { existin
     rowsSkipped.push(...n.skipped);
     restored.push(...n.restored);
   }
-  const res = notesToCatalogue(notes, { existing: opts.existing ?? [], makeId: opts.makeId, description: true, skipStatus: [], allowSystem: true, ...(opts.only ? { only: opts.only } : {}) });
+  // A row's properties may run past a note's 64 KB (200 columns of long text): the notes reader takes them whole here.
+  const res = notesToCatalogue(notes, { existing: opts.existing ?? [], makeId: opts.makeId, description: true, skipStatus: [], allowSystem: true, maxFrontmatter: ROW_MAX_CHARS, ...(opts.only?.length ? { only: opts.only } : {}) });
   const strip = (s: string) => s.replace(/\.md(?=:|$)/, '');
   res.skipped = [...rowsSkipped, ...res.skipped].map((s) => ({ path: strip(s.path), reason: s.reason }));
   res.warnings = [...restored, ...res.warnings.map((w) => w.replace(/\.md: /, ': '))];

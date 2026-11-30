@@ -31,6 +31,8 @@ export interface RoutedFiles {
   catalogues: Array<{ path: string; parsed: ReturnType<typeof parseCatalogueJson> }>;
   /** Files no reader takes, by name. */
   ignored: string[];
+  /** Sheets and tables with a header row and nothing under it (left out: blank templates, a cover tab). */
+  emptyTables: number;
   errors: string[];
 }
 
@@ -42,6 +44,8 @@ export const IMPORT_MAX_BYTES = 200 * 1024 * 1024;
 export const IMPORT_MAX_TEXT = 30_000_000;
 /** The most of one Markdown note read (the notes import's limit). */
 const MAX_NOTE = 1024 * 1024;
+/** The most cells read from all the files together. */
+export const IMPORT_MAX_CELLS = 4_000_000;
 /** The most files read from zips in all. */
 const MAX_ZIP_ENTRIES = 40_000;
 
@@ -74,7 +78,22 @@ function noteHasType(body: string): boolean {
 
 /** Route the chosen files (zips opened) to their readers. Never throws for bad input. */
 export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFiles> {
-  const out: RoutedFiles = { tables: [], notes: [], catalogues: [], ignored: [], errors: [] };
+  const out: RoutedFiles = { tables: [], notes: [], catalogues: [], ignored: [], emptyTables: 0, errors: [] };
+  // v0.99.7 review (H2): a cell budget across every file, as each workbook has its own.
+  let cellsLeft = IMPORT_MAX_CELLS;
+  let budgetTold = false;
+  const addTables = (list: readonly ImportTable[]) => {
+    for (const t of list) {
+      if (!t.rows.length) { out.emptyTables++; continue; }
+      const n = t.rows.length * Math.max(1, t.headers.length);
+      if (n > cellsLeft) {
+        if (!budgetTold) { budgetTold = true; out.errors.push(`More than ${IMPORT_MAX_CELLS.toLocaleString('en')} cells in all; ${t.source}${t.sheet ? ` (${t.sheet})` : ''} and the tables after it were not read.`); }
+        continue;
+      }
+      cellsLeft -= n;
+      out.tables.push(t);
+    }
+  };
   let total = 0;
   let zipEntries = 0;
   const one = async (path: string, bytes: Uint8Array, inZip: boolean): Promise<void> => {
@@ -98,7 +117,7 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
     }
     if (e === 'xlsx' || e === 'ods') {
       const r = e === 'xlsx' ? await readXlsx(bytes, path) : await readOds(bytes, path);
-      out.tables.push(...r.tables);
+      addTables(r.tables);
       out.errors.push(...r.errors);
       if (!r.tables.length && !r.errors.length) out.errors.push(`${path}: no sheet has anything in it.`);
       return;
@@ -106,14 +125,14 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
     if (e === 'csv' || e === 'tsv' || e === 'txt') {
       if (bytes.length > IMPORT_MAX_TEXT) out.errors.push(`${path}: only the first ${IMPORT_MAX_TEXT.toLocaleString('en')} bytes were read.`);
       const t = delimitedTable(path, text(bytes), e === 'tsv', out.errors);
-      if (t) out.tables.push(t); else out.errors.push(`${path}: nothing in it.`);
+      if (t) addTables([t]); else out.errors.push(`${path}: nothing in it.`);
       return;
     }
     if (e === 'json') {
       const body = text(bytes);
       if (body.slice(0, 4096).includes(`"${CATALOGUE_FORMAT}"`)) { out.catalogues.push({ path, parsed: parseCatalogueJson(body) }); return; }
       const r = jsonToTables(body, path);
-      out.tables.push(...r.tables);
+      addTables(r.tables);
       out.errors.push(...r.errors);
       if (!r.tables.length && !r.errors.length) out.errors.push(`${path}: no list of records in it.`);
       return;
@@ -122,7 +141,7 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
       const body = text(bytes, MAX_NOTE);
       if (!noteHasType(body) && noteHasTable(body)) {
         const r = markdownTables(body, path, { noteName: noteName(path) });
-        out.tables.push(...r.tables);
+        addTables(r.tables);
         out.errors.push(...r.errors);
         return;
       }

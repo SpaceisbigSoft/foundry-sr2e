@@ -14,7 +14,7 @@ import { catalogueToJson } from '../rules/index.ts';
 import { notesToCatalogue, DEFAULT_SKIP_STATUS, OBSIDIAN_KINDS } from '../rules/obsidian.ts';
 import { routeFiles, combineCatalogues, IMPORT_EXTENSIONS, IMPORT_MAX_BYTES, type InputFile, type ParsedCatalogue, type RoutedFiles } from '../rules/importfile.ts';
 import {
-  planTable, planKinds, fieldChoices, headerTarget, tablesToCatalogue, mappingKey, rememberPlan, pruneMappings, IMPORT_KINDS, AUTO, SKIP, KIND_FIELD,
+  planTable, planKinds, fieldChoices, tablesToCatalogue, mappingKey, rememberPlan, pruneMappings, setColumnRole, refreshAuto, IMPORT_KINDS, AUTO, SKIP, KIND_FIELD,
   type PlannedTable, type RememberedMapping, type TablePlan,
 } from '../rules/importmap.ts';
 import { looksLikeMangledFraction } from '../rules/sheetread.ts';
@@ -43,7 +43,7 @@ function remembered(): Record<string, RememberedMapping> {
 async function remember(list: readonly PlannedTable[]): Promise<void> {
   const all = { ...remembered() };
   const now = Date.now();
-  for (const { table, plan } of list) all[mappingKey(table.headers)] = rememberPlan(plan, now);
+  for (const { table, plan } of list) { const k = mappingKey(table.headers); all[k] = rememberPlan(table, plan, all[k] ?? null, now); }
   try { await (game as any).settings.set(SYSTEM.id, IMPORT_MAPPINGS_SETTING, pruneMappings(all)); } catch (e) { console.warn('sr2e | import a file: the column choices were not saved', e); }
 }
 
@@ -105,35 +105,58 @@ interface Session {
   routed: RoutedFiles;
   planned: PlannedTable[];
   choices: ImportChoices;
+  /** v0.99.7 review (M3): each table's reading, kept until its plan changes (the summary redraws after every choice). */
+  cache: Map<number, { sig: string; res: ReturnType<typeof tablesToCatalogue> }>;
   /** The notes' and catalogue files' part, read once (the matching changes only the tables'). */
   fixed: { parsed: ParsedCatalogue; counts: Record<string, number>; skipped: Array<{ path: string; reason: string }>; warnings: string[]; unknown: Record<string, number>; notes: number };
 }
 
-/** Everything read into one catalogue, with the counts the window shows. */
-function readAll(s: Session) {
-  const t = tablesToCatalogue(s.planned, { existing: worldTemplates(), makeId: randomId });
-  const parsed = combineCatalogues([t.parsed, s.fixed.parsed, ...s.routed.catalogues.map((c) => c.parsed)]);
-  const counts: Record<string, number> = { ...s.fixed.counts };
-  for (const [k, n] of Object.entries(t.counts)) counts[k] = (counts[k] ?? 0) + n;
-  for (const c of s.routed.catalogues) {
-    for (const tp of c.parsed.templates) counts[tp.type] = (counts[tp.type] ?? 0) + 1;
-    for (const a of c.parsed.actors) { const k = a.type === 'vehicle' ? 'vehicle' : a.critter ? 'critter' : a.type; counts[k] = (counts[k] ?? 0) + 1; }
-  }
-  return { parsed, counts, skipped: [...t.skipped, ...s.fixed.skipped], warnings: [...t.warnings, ...s.fixed.warnings], unknown: { ...s.fixed.unknown, ...t.unknownFields } };
+/** One table's reading, from the cache while its plan is unchanged. */
+function readTable(s: Session, i: number): ReturnType<typeof tablesToCatalogue> {
+  const pt = s.planned[i]!;
+  const sig = JSON.stringify(pt.plan);
+  const hit = s.cache.get(i);
+  if (hit && hit.sig === sig) return hit.res;
+  const only = s.choices.kinds.length === OBSIDIAN_KINDS.length ? [] : s.choices.kinds;
+  const res = tablesToCatalogue([pt], { existing: worldTemplates(), makeId: randomId, only });
+  s.cache.set(i, { sig, res });
+  return res;
 }
 
-function columnOptions(kinds: readonly string[], col: TablePlan['columns'][number]): string {
+/** Everything read into one catalogue, with the counts the window shows (counted after duplicates are merged). */
+function readAll(s: Session) {
+  const per = s.planned.map((_, i) => readTable(s, i));
+  const parsed = combineCatalogues([...per.map((t) => t.parsed), s.fixed.parsed, ...s.routed.catalogues.map((c) => c.parsed)]);
+  const counts: Record<string, number> = {};
+  for (const tp of parsed.templates) counts[tp.type] = (counts[tp.type] ?? 0) + 1;
+  for (const a of parsed.actors) { const k = a.type === 'vehicle' ? 'vehicle' : a.critter ? 'critter' : a.type; counts[k] = (counts[k] ?? 0) + 1; }
+  const unknown: Record<string, number> = { ...s.fixed.unknown };
+  for (const t of per) for (const [k, n] of Object.entries(t.unknownFields)) unknown[k] = (unknown[k] ?? 0) + n;
+  return { parsed, counts, skipped: [...per.flatMap((t) => t.skipped), ...s.fixed.skipped], warnings: [...per.flatMap((t) => t.warnings), ...s.fixed.warnings], unknown };
+}
+
+/** A column's menu value for its role (the name or kind column), else its choice. */
+const ROLE_NAME = '@name';
+const ROLE_KIND = '@kind';
+
+function columnOptions(kinds: readonly string[], col: TablePlan['columns'][number], role: '' | typeof ROLE_NAME | typeof ROLE_KIND): string {
   const seen = new Set<string>();
   const opts: string[] = [];
-  const add = (value: string, label: string) => { if (seen.has(value)) return; seen.add(value); opts.push(`<option value="${esc(value)}"${col.choice === value ? ' selected' : ''}>${esc(label)}</option>`); };
-  add(AUTO, col.auto ? tx('SR2E.ImportFile997.auto', { field: col.auto }) : tx('SR2E.ImportFile997.notUsedAuto'));
+  const current = role || col.choice;
+  const add = (value: string, label: string) => { if (seen.has(value)) return; seen.add(value); opts.push(`<option value="${esc(value)}"${current === value ? ' selected' : ''}>${esc(label)}</option>`); };
+  add(ROLE_NAME, tx('SR2E.ImportFile997.isName'));
+  add(ROLE_KIND, tx('SR2E.ImportFile997.isKind'));
+  add(AUTO, role ? tx('SR2E.ImportFile997.notRole') : col.auto ? tx('SR2E.ImportFile997.auto', { field: col.auto }) : tx('SR2E.ImportFile997.notUsedAuto'));
   add(SKIP, tx('SR2E.ImportFile997.skip'));
-  const fixed: Record<string, string> = { name: tx('SR2E.ImportFile997.fieldName'), [KIND_FIELD]: tx('SR2E.ImportFile997.fieldKind'), description: tx('SR2E.ImportFile997.fieldDescription') };
+  // The name and kind are the two role entries above; the description is named in the user's language.
   for (const k of kinds.length ? kinds : [null]) {
-    for (const f of fieldChoices(k)) add(f.value, fixed[f.value] ?? (kinds.length > 1 ? `${f.label} (${kindLabel(k!)})` : f.label));
+    for (const f of fieldChoices(k)) {
+      if (f.value === 'name' || f.value === KIND_FIELD) continue;
+      add(f.value, f.value === 'description' ? tx('SR2E.ImportFile997.fieldDescription') : kinds.length > 1 ? `${f.label} (${kindLabel(k!)})` : f.label);
+    }
   }
   // A remembered choice no listed kind offers stays selectable, so it isn't lost by opening the window.
-  if (!seen.has(col.choice)) add(col.choice, col.choice);
+  if (!role && !seen.has(col.choice)) add(col.choice, col.choice);
   return opts.join('');
 }
 
@@ -148,16 +171,17 @@ function tableSection(pt: PlannedTable, ti: number): string {
   const kinds = planKinds(table, plan);
   const title = `${table.source}${table.sheet ? ` — ${table.sheet}` : ''}`;
   const rows = plan.columns.map((c) => {
-    if (c.index === plan.kindColumn) return `<tr><td>${esc(c.header)}</td><td class="hint">${esc(c.samples.join(', '))}</td><td>${esc(tx('SR2E.ImportFile997.isKind'))}</td></tr>`;
-    if (c.index === plan.nameColumn) return `<tr><td>${esc(c.header)}</td><td class="hint">${esc(c.samples.join(', '))}</td><td>${esc(tx('SR2E.ImportFile997.isName'))}</td></tr>`;
-    const odd = c.samples.some((v) => looksLikeMangledFraction(v)) ? ` <span class="sr2e-warn" title="${esc(tx('SR2E.ImportFile997.dateHint'))}">⚠</span>` : '';
+    const role = c.index === plan.nameColumn ? ROLE_NAME : c.index === plan.kindColumn ? ROLE_KIND : '';
+    const odd = !role && c.samples.some((v) => looksLikeMangledFraction(v)) ? ` <span class="sr2e-warn" title="${esc(tx('SR2E.ImportFile997.dateHint'))}">⚠</span>` : '';
     return `<tr><td>${esc(c.header)}</td><td class="hint">${esc(c.samples.join(', '))}${odd}</td>
-      <td><select data-table="${ti}" data-col="${c.index}">${columnOptions(kinds, c)}</select></td></tr>`;
+      <td><select data-table="${ti}" data-col="${c.index}">${columnOptions(kinds, c, role)}</select></td></tr>`;
   }).join('');
   const nameSel = plan.nameColumn < 0 ? `<div class="form-group"><label>${tx('SR2E.ImportFile997.nameColumn')}</label><select data-table="${ti}" data-name="1">
       <option value="">${esc(tx('SR2E.ImportFile997.choose'))}</option>${table.headers.map((h, i) => `<option value="${i}">${esc(h || `#${i + 1}`)}</option>`).join('')}</select></div>` : '';
+  // A value given no kind is read as the default kind, when there is one.
+  const unknownBlank = plan.defaultKind ? tx('SR2E.ImportFile997.useDefault', { kind: kindLabel(plan.defaultKind) }) : tx('SR2E.ImportFile997.choose');
   const unknownKinds = plan.unknownKinds.map((u, ui) => `<tr><td>${esc(u.value)}</td><td class="hint">${esc(tx('SR2E.ImportFile997.rows', { n: u.rows }))}</td>
-      <td><select data-table="${ti}" data-kindvalue="${ui}">${kindOptions(u.choice, tx('SR2E.ImportFile997.choose'), true)}</select></td></tr>`).join('');
+      <td><select data-table="${ti}" data-kindvalue="${ui}">${kindOptions(u.choice, unknownBlank, true)}</select></td></tr>`).join('');
   return `<fieldset class="sr2e-importfile-table" data-table="${ti}"><legend>${esc(title)} · ${esc(tx('SR2E.ImportFile997.rows', { n: table.rows.length }))}</legend>
     <div class="form-group"><label>${tx('SR2E.ImportFile997.defaultKind')}</label><select data-table="${ti}" data-default="1">${kindOptions(plan.defaultKind, tx('SR2E.ImportFile997.noDefault'))}</select></div>
     ${nameSel}
@@ -186,6 +210,7 @@ function filesHtml(r: RoutedFiles): string {
   if (r.tables.length) parts.push(tx('SR2E.ImportFile997.foundTables', { n: r.tables.length }));
   if (r.notes.length) parts.push(tx('SR2E.ImportFile997.foundNotes', { n: r.notes.length }));
   if (r.catalogues.length) parts.push(tx('SR2E.ImportFile997.foundCatalogues', { n: r.catalogues.length }));
+  if (r.emptyTables) parts.push(tx('SR2E.ImportFile997.emptyTables', { n: r.emptyTables }));
   const problems = r.errors.slice(0, 6).map((e) => `<li>${esc(e)}</li>`).join('');
   return `<p>${esc(parts.join(' · '))}</p>
     ${r.ignored.length ? `<p class="hint">${tx('SR2E.ImportFile997.ignored', { n: r.ignored.length, files: esc(r.ignored.slice(0, 5).join(', ')) })}</p>` : ''}
@@ -201,8 +226,7 @@ function wire(root: HTMLElement, s: Session): void {
     const fs = root.querySelector<HTMLElement>(`fieldset.sr2e-importfile-table[data-table="${ti}"]`);
     const pt = s.planned[ti];
     if (!fs || !pt) return;
-    const kinds = planKinds(pt.table, pt.plan);
-    for (const c of pt.plan.columns) if (c.index !== pt.plan.kindColumn && c.index !== pt.plan.nameColumn) c.auto = kinds.map((k) => headerTarget(k, c.header)).find(Boolean) ?? null;
+    refreshAuto(pt.table, pt.plan);
     fs.outerHTML = tableSection(pt, ti);
   };
   root.addEventListener('change', (ev) => {
@@ -212,8 +236,16 @@ function wire(root: HTMLElement, s: Session): void {
     if (!pt) return;
     const v = String(el.value ?? '');
     if (el.dataset.col !== undefined) {
-      const c = pt.plan.columns[Number(el.dataset.col)];
-      if (c) c.choice = v;
+      const i = Number(el.dataset.col);
+      const c = pt.plan.columns[i];
+      const wasRole = i === pt.plan.nameColumn || i === pt.plan.kindColumn;
+      if (v === ROLE_NAME) setColumnRole(pt.table, pt.plan, i, 'name');
+      else if (v === ROLE_KIND) setColumnRole(pt.table, pt.plan, i, 'kind');
+      else {
+        if (wasRole) setColumnRole(pt.table, pt.plan, i, null);
+        if (c) c.choice = v;
+      }
+      if (wasRole || v === ROLE_NAME || v === ROLE_KIND) redrawTable(Number(el.dataset.table));
     } else if (el.dataset.default) {
       pt.plan.defaultKind = IMPORT_KINDS.includes(v) ? v : '';
       redrawTable(Number(el.dataset.table));
@@ -223,7 +255,7 @@ function wire(root: HTMLElement, s: Session): void {
       redrawTable(Number(el.dataset.table));
     } else if (el.dataset.name) {
       const i = v === '' ? -1 : Number(v);
-      pt.plan.nameColumn = Number.isInteger(i) && i >= 0 && i < pt.table.headers.length ? i : -1;
+      if (Number.isInteger(i) && i >= 0 && i < pt.table.headers.length) setColumnRole(pt.table, pt.plan, i, 'name');
       redrawTable(Number(el.dataset.table));
     }
     later();
@@ -251,7 +283,7 @@ export async function importFileDialog(): Promise<void> {
     : null;
   const mem = remembered();
   const s: Session = {
-    routed, choices,
+    routed, choices, cache: new Map(),
     planned: routed.tables.map((table) => ({ table, plan: planTable(table, { remembered: mem[mappingKey(table.headers)] ?? null }) })),
     fixed: notesOut
       ? { parsed: notesOut.parsed, counts: notesOut.counts, skipped: notesOut.skipped, warnings: notesOut.warnings, unknown: notesOut.unknownFields, notes: notesOut.notes }

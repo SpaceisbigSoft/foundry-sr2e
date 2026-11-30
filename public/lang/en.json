@@ -21878,7 +21878,7 @@
       "skip": "Don’t use this column",
       "leaveRowsOut": "Leave these rows out",
       "isKind": "the kind of each row",
-      "isName": "the name",
+      "isName": "the name of each row",
       "dateHint": "This looks like a date a spreadsheet made out of a value such as 4/8. A vehicle’s Handling is read back as 4/8; check other columns in the original.",
       "nameColumn": "Which column has the names?",
       "choose": "Choose…",
@@ -21903,9 +21903,10 @@
       "matchHint": "Check what each column reads as. A column marked “not used” can be pointed at a field; a Type value the system doesn’t know can be given a kind.",
       "moreTables": "{n} more tables are read with their automatic choices.",
       "remember": "Remember these choices for files with the same columns",
-      "fieldName": "name",
-      "fieldKind": "kind (weapon, armor, vehicle…)",
-      "fieldDescription": "description"
+      "fieldDescription": "description",
+      "notRole": "(an ordinary column)",
+      "useDefault": "The default kind ({kind})",
+      "emptyTables": "Sheets with nothing under the headers, left out: {n}"
     }
   },
   "TYPES": {
