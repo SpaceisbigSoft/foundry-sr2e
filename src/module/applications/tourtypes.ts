@@ -32,3 +32,12 @@ export interface SR2TourDef {
   window: SR2TourWindow;
   steps: SR2Step[];
 }
+
+/**
+ * 0.99.7 (tours, L2), pure: the direction of a step's tooltip from its target's box and the screen: beside a tall
+ * target (on the wider side), else above it, or below one near the top of the screen.
+ */
+export function tooltipDirectionFor(r: { top: number; left: number; right: number; height: number }, screen: { width: number; height: number }): string {
+  if (r.height > screen.height * 0.45) return r.left > screen.width - r.right ? 'LEFT' : 'RIGHT';
+  return r.top > 220 ? 'UP' : 'DOWN';
+}

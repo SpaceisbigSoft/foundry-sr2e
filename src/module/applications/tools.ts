@@ -14,6 +14,7 @@ import { runHotkey, HOTKEYS } from './hotkeys.ts';
 import { openHelp } from './help.ts';
 import { openBugReport } from './bugreport.ts';
 import { startTour } from './tours.ts';
+import { startCampaignSetup } from './campaign.ts';
 import { SR2GmPanel } from './ui.ts';
 import { SR2NpcGenerator } from './npcgen.ts';
 import { openSceneBuilder } from './scenebuilder.ts';
@@ -103,6 +104,7 @@ export const TOOL_ACTIONS: Record<string, () => void> = {
   skillWeb: () => { openMenu('skillWebMenu'); },
   macros: () => { if (isGm()) (game as any).packs?.get?.(`${SYSTEM.id}.sr2e-macros`)?.render?.(true); },
   tourGm: () => { if (isGm()) void startTour('gm-panel'); },
+  campaignStart: () => { if (isGm()) void startCampaignSetup(); },
   accessoryItems: () => { if (isGm()) void openConversionTool(); },
   bookRules95: () => { if (isGm()) void openBookTool(); },
   rigging98: () => { if (isGm()) void openRiggingTool(); },

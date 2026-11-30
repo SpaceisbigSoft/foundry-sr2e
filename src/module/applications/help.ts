@@ -13,6 +13,7 @@ import { openBugReport } from './bugreport.ts';
 import { headingName } from '../helpers/heading.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { onEveryDocument } from '../helpers/docs.ts';
+import { chooseTour } from './tours.ts';
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -70,6 +71,18 @@ export class SR2Help extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onRender(context: any, options: any): Promise<void> {
     await (super._onRender as any)?.(context, options);
     const root: HTMLElement | null = (this as any).element ?? null;
+    // 0.99.7 (tours, M3): a Tours button in the title bar (the tours this user can take).
+    const header = root?.querySelector<HTMLElement>(':scope > .window-header');
+    if (header && !header.querySelector('.sr2e-help-tours')) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'header-control icon fa-solid fa-person-chalkboard sr2e-help-tours';
+      b.dataset['tooltip'] = tx('SR2E.App.Tours.toursButton');
+      b.setAttribute('aria-label', tx('SR2E.App.Tours.toursButton'));
+      b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); void chooseTour(); });
+      const before = header.querySelector('[data-action="toggleControls"], [data-action="close"]');
+      if (before?.parentElement) before.parentElement.insertBefore(b, before); else header.appendChild(b);
+    }
     const search = root?.querySelector<HTMLInputElement>('.sr2e-help-search');
     search?.addEventListener('input', () => {
       this.query = search.value;

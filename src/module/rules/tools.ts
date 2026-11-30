@@ -45,6 +45,8 @@ export const TOOLS: readonly ToolDef[] = [
   // v0.94.2: the Loot window (take from the lootable tokens on the scene).
   { id: 'loot', icon: 'fa-solid fa-sack-dollar', who: 'player', toolbar: false },
   // GM
+  // 0.99.7 (tours): the campaign setup (a GM journal and a tour; applications/campaign.ts).
+  { id: 'campaignStart', icon: 'fa-solid fa-flag-checkered', who: 'gm', toolbar: false },
   { id: 'gmPanel', icon: 'fa-solid fa-sliders', who: 'gm', toolbar: true, hotkey: 'gmPanel' },
   { id: 'sceneBuilder', icon: 'fa-solid fa-map-location-dot', who: 'gm', toolbar: true },
   { id: 'npcGenerator', icon: 'fa-solid fa-user-plus', who: 'gm', toolbar: true },

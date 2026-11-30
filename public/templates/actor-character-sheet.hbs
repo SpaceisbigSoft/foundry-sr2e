@@ -614,7 +614,7 @@
       <h2 data-heading="Character creation">{{sr2eT "SR2E.UI.characterCreation"}}</h2>
       {{#if creation.inCreation}}<p>{{sr2eT "SR2E.UI.isBeingBuiltInTheCreation" name=actor.name}}</p>{{else}}<p>{{sr2eT "SR2E.UI.hasNoCreationRecordYet" name=actor.name}}</p>{{/if}}
       <div class="sr2e-row">
-        {{#if creation.canEdit}}<button type="button" data-action="openWizard"><i class="fa-solid fa-wand-magic-sparkles"></i> {{#if creation.inCreation}}{{sr2eT "SR2E.UI.continueCreation"}}{{else}}{{sr2eT "SR2E.UI.createCharacter"}}{{/if}}</button>
+        {{#if creation.canEdit}}<button type="button" class="sr2e-create-wizard" data-action="openWizard"><i class="fa-solid fa-wand-magic-sparkles"></i> {{#if creation.inCreation}}{{sr2eT "SR2E.UI.continueCreation"}}{{else}}{{sr2eT "SR2E.UI.createCharacter"}}{{/if}}</button>
         <button type="button" data-action="recordAsIs" title="{{sr2eT "SR2E.UI.forACharacterMadeBeforeThe"}}"><i class="fa-solid fa-lock"></i> {{sr2eT "SR2E.UI.recordAsItStands"}}</button>{{/if}}
       </div>
       <p class="hint">{{sr2eT "SR2E.UI.theWizardWalksThroughThePriorities"}}</p>

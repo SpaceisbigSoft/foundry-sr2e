@@ -410,6 +410,17 @@
   {{/if}}
   {{#if tab.setup}}
   {{#with setup}}
+  {{!-- 0.99.7 (tours, M3): the way in for a new GM: the campaign setup and the three tours. --}}
+  <section class="sr2e-getting-started">
+    <h2 data-heading="Getting started">{{sr2eT "SR2E.UI.gettingStarted"}}</h2>
+    <p class="hint">{{sr2eT "SR2E.UI.gettingStartedHint"}}</p>
+    <div class="sr2e-row"><button type="button" class="sr2e-btn-primary sr2e-campaign-start" data-action="campaignStart"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> {{sr2eT "SR2E.UI.setUpYourCampaign"}}</button></div>
+    <div class="sr2e-row">
+      <button type="button" data-action="startTour" data-tour="gm-panel"><i class="fa-solid fa-person-chalkboard" aria-hidden="true"></i> {{sr2eT "SR2E.UI.tourOfTheGmPanel"}}</button>
+      <button type="button" data-action="startTour" data-tour="character-sheet"><i class="fa-solid fa-person-chalkboard" aria-hidden="true"></i> {{sr2eT "SR2E.UI.tourOfTheSheet"}}</button>
+      <button type="button" data-action="startTour" data-tour="add-window"><i class="fa-solid fa-person-chalkboard" aria-hidden="true"></i> {{sr2eT "SR2E.UI.tourOfTheAddWindow"}}</button>
+    </div>
+  </section>
   {{!-- v0.88.0: the starter demo (applications/demo.ts). --}}
   <section class="sr2e-demo">
     <h2 data-heading="Starter demo">{{sr2eT "SR2E.UI.starterDemo"}}</h2>
@@ -425,6 +436,12 @@
     <h2 data-heading="Rules source">{{sr2eT "SR2E.UI.rulesSource"}}</h2>
     <label>{{sr2eT "SR2E.UI.playWith"}} <select data-sr2e-rules-source>{{#each rulesSource.choices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
     <p class="hint">{{#if rulesSource.urr}}{{sr2eT "SR2E.UI.theUnifiedRulesRevampChangesRules" count=rulesSource.count}}{{else}}{{sr2eT "SR2E.UI.theSystemSDefaultRulesThe"}} <em>{{sr2eT "SR2E.UI.shadowrunClassicUnifiedRuleRevamp"}}</em> {{sr2eT "SR2E.UI.v12WithAFewHouse"}}{{/if}}</p>
+    {{!-- 0.99.7 (tours, M4): the house rules and the initiative mode beside the rules source. --}}
+    <div class="sr2e-row">
+      <button type="button" class="sr2e-house-rules-open" data-action="houseRules"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> {{sr2eT "SR2E.UI.editHouseRules"}}</button>
+      <label>{{sr2eT "SR2E.UI.initiativeMode"}} <select class="sr2e-initiative-mode" title="{{initiative.title}}">{{#each initiative.choices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    </div>
+    <p class="hint">{{sr2eT "SR2E.UI.houseRulesHint"}}</p>
   </section>
   <section class="sr2e-checklist">
     <h2 data-help="gm-setup">{{sr2eT "SR2E.UI.sessionChecklist" session=checklist.session}} <a data-action="checkNew" title="{{sr2eT "SR2E.UI.newSessionClearTheTicks"}}"><i class="fa-solid fa-arrow-rotate-right"></i></a></h2>
@@ -455,6 +472,7 @@
     <div class="sr2e-row"><button type="button" data-action="assignSave"><i class="fa-solid fa-user-tag"></i> {{sr2eT "SR2E.UI.saveWhoPlaysWhom"}}</button>
       <button type="button" data-action="award" title="{{sr2eT "SR2E.UI.karmaAndNuyenToSeveralCharacters"}}">{{sr2eT "SR2E.UI.awardToSeveral"}}</button></div>
     <p class="hint">{{sr2eT "SR2E.UI.eachPlayerSOwnCharacterIs"}}</p>
+    <p class="hint">{{sr2eT "SR2E.UI.createNewActorsHint"}}</p>
   </section>
 
   <section class="sr2e-token-setup">
@@ -507,6 +525,7 @@
 
   <section class="sr2e-catalogue">
     <h2 data-heading="Item catalogue">{{sr2eT "SR2E.UI.itemCatalogue"}}</h2>
+    <p class="hint">{{sr2eT "SR2E.UI.catalogueStartsEmpty"}}</p>
     <p class="hint">{{sr2eT "SR2E.UI.theWorldSItemTemplates" templateTotal=templateTotal}}{{#if templateCounts}}: {{templateCounts}}{{/if}}{{sr2eT "SR2E.UI.showFirstInEveryAddWindow"}}</p>
     <div class="sr2e-row">
       <button type="button" data-action="catPaste"><i class="fa-solid fa-table"></i> {{sr2eT "SR2E.UI.pasteSpreadsheetRows"}}</button>
@@ -540,8 +559,7 @@
     <h2 data-heading="Modules">{{sr2eT "SR2E.UI.modules"}}</h2>
     <ul class="sr2e-list">{{#each modules}}<li><strong>{{name}}</strong> <span class="hint">{{state}}</span><br><span class="hint">{{note}}</span></li>{{/each}}</ul>
     <p class="hint">{{sr2eT "SR2E.UI.alsoGoodWithSr2eNotSet"}}</p>
-    <div class="sr2e-row"><button type="button" data-action="startTour" data-tour="gm-panel"><i class="fa-solid fa-person-chalkboard"></i> {{sr2eT "SR2E.UI.tourOfTheGmPanel"}}</button>
-      <button type="button" data-action="openHelp"><i class="fa-solid fa-circle-question"></i> {{sr2eT "SR2E.UI.playerGuide"}}</button></div>
+    <div class="sr2e-row"><button type="button" data-action="openHelp"><i class="fa-solid fa-circle-question"></i> {{sr2eT "SR2E.UI.playerGuide"}}</button></div>
   </section>
   {{/with}}
   {{/if}}
