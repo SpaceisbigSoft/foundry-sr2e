@@ -1,6 +1,6 @@
 # Importing from Obsidian notes
 
-The GM panel's **Setup** tab has **Import from Obsidian notes…** under *Item catalogue*. It reads a folder of Markdown notes (or chosen `.md` files, or a `.zip` of them), one note per thing, and turns them into catalogue entries: item templates for the Add windows and the shop, vehicles and drones, and critters. You see what it found before anything changes. Then you either **load it into the world** (as a catalogue file loads) or **save it as a catalogue file** to load later or in another world.
+The GM panel's **Setup** tab has **Import a file…** under *Item catalogue* ([BRING-YOUR-OWN-DATA.md](BRING-YOUR-OWN-DATA.md) covers the spreadsheets and other files it reads). Given a folder of notes, it reads a folder of Markdown notes (or chosen `.md` files, or a `.zip` of them), one note per thing, and turns them into catalogue entries: item templates for the Add windows and the shop, vehicles and drones, and critters. You see what it found before anything changes. Then you either **load it into the world** (as a catalogue file loads) or **save it as a catalogue file** to load later or in another world.
 
 Obsidian is optional: any folder of Markdown files with YAML front matter (the `---` block at the top) works.
 

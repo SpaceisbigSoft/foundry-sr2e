@@ -1,0 +1,301 @@
+/**
+ * v0.99.7: "Import a file…" (GM panel > Setup > Item catalogue). One window for other people's own databases: CSV and
+ * TSV text, Excel and LibreOffice workbooks, JSON lists, Markdown notes (properties or a stats table), the system's
+ * own catalogue files, and zips of any of them. Each table found gets a column-matching step (a header or kind the
+ * system doesn't know can be pointed at a field or a kind; the choices are remembered for files with the same
+ * headers), then everything is loaded into the world or saved as one catalogue file, as the other catalogue tools do.
+ *
+ * The reading and planning are pure: rules/importfile.ts (which reader), rules/importmap.ts (the mapping) and the
+ * readers it names. Book text stays at the user's table: the window says so, and nothing here ships any.
+ */
+import { SYSTEM } from '../config/system.ts';
+import { escHtml } from '../rules/html.ts';
+import { catalogueToJson } from '../rules/index.ts';
+import { notesToCatalogue, DEFAULT_SKIP_STATUS, OBSIDIAN_KINDS } from '../rules/obsidian.ts';
+import { routeFiles, combineCatalogues, IMPORT_EXTENSIONS, IMPORT_MAX_BYTES, type InputFile, type ParsedCatalogue, type RoutedFiles } from '../rules/importfile.ts';
+import {
+  planTable, planKinds, fieldChoices, headerTarget, tablesToCatalogue, mappingKey, rememberPlan, pruneMappings, IMPORT_KINDS, AUTO, SKIP, KIND_FIELD,
+  type PlannedTable, type RememberedMapping, type TablePlan,
+} from '../rules/importmap.ts';
+import { looksLikeMangledFraction } from '../rules/sheetread.ts';
+import { t as tx } from '../helpers/i18n.ts';
+import { startProgress } from './progress.ts';
+import {
+  worldTemplates, download, reportCatalogueLoad, catalogueLoadPreview, loadCatalogue, catalogueLoadSteps, obsidianKindLabel, skippedByReason,
+  type CatalogueLoadResult,
+} from './catalogue.ts';
+
+const { DialogV2 } = foundry.applications.api;
+const esc = escHtml;
+const randomId = () => `w-${(foundry.utils as any).randomID?.() ?? Math.random().toString(36).slice(2, 12)}`;
+
+/** The world setting that remembers the column choices, by layout (rules/importmap.ts `mappingKey`); registered in settings.ts. */
+export const IMPORT_MAPPINGS_SETTING = 'importMappings';
+/** How long the preview waits after the last change before it reads the tables again. */
+const PREVIEW_DELAY_MS = 250;
+/** The most tables the matching step shows (each is a section; more are read with their automatic choices). */
+const MAX_TABLES_SHOWN = 30;
+
+function remembered(): Record<string, RememberedMapping> {
+  try { return ((game as any).settings.get(SYSTEM.id, IMPORT_MAPPINGS_SETTING) ?? {}) as Record<string, RememberedMapping>; } catch { return {}; }
+}
+
+async function remember(list: readonly PlannedTable[]): Promise<void> {
+  const all = { ...remembered() };
+  const now = Date.now();
+  for (const { table, plan } of list) all[mappingKey(table.headers)] = rememberPlan(plan, now);
+  try { await (game as any).settings.set(SYSTEM.id, IMPORT_MAPPINGS_SETTING, pruneMappings(all)); } catch (e) { console.warn('sr2e | import a file: the column choices were not saved', e); }
+}
+
+/** A kind's label ('weapon' → Weapons, 'vehicle' → Vehicles, 'critter' → Critters). */
+function kindLabel(kind: string): string {
+  if (kind === 'vehicle') return tx('SR2E.ImportFile997.vehicles');
+  return obsidianKindLabel(kind);
+}
+
+/** The chosen files' bytes, with their paths (a folder's files keep their place in it). */
+async function readChosen(files: readonly File[]): Promise<{ inputs: InputFile[]; tooMuch: boolean }> {
+  const inputs: InputFile[] = [];
+  let total = 0;
+  for (const f of files) {
+    const path = String((f as any).webkitRelativePath || f.name || '').replace(/\\/g, '/');
+    if (!IMPORT_EXTENSIONS.some((x) => path.toLowerCase().endsWith(x))) continue;
+    if (total + Number(f.size ?? 0) > IMPORT_MAX_BYTES) return { inputs, tooMuch: true };
+    total += Number(f.size ?? 0);
+    inputs.push({ path, bytes: new Uint8Array(await f.arrayBuffer()) });
+  }
+  return { inputs, tooMuch: false };
+}
+
+interface ImportChoices { files: File[]; mode: string; fill: boolean; desc: boolean; skip: string; kinds: string[] }
+
+async function chooseFiles(): Promise<ImportChoices | null> {
+  const kinds = OBSIDIAN_KINDS.map((k) => `<label class="sr2e-check"><input type="checkbox" name="kind" value="${esc(k)}" checked> ${esc(kindLabel(k))}</label>`).join('');
+  const r = await DialogV2.prompt({
+    window: { title: tx('SR2E.ImportFile997.title'), icon: 'fa-solid fa-file-import' }, classes: ['sr2e-dialog', 'sr2e-importfile'], position: { width: 600 },
+    content: `<p class="hint">${tx('SR2E.ImportFile997.intro')}</p>
+      <div class="form-group"><label>${tx('SR2E.ImportFile997.files')}</label><input type="file" name="files" multiple accept="${IMPORT_EXTENSIONS.join(',')}"></div>
+      <div class="form-group"><label>${tx('SR2E.ImportFile997.folder')}</label><input type="file" name="folder" webkitdirectory multiple></div>
+      <div class="form-group"><label>${tx('SR2E.Dialog.Catalogue.sameNameAlreadyHere')}</label><select name="mode">
+        <option value="replace">${tx('SR2E.Dialog.Catalogue.replaceIt')}</option><option value="skip">${tx('SR2E.Dialog.Catalogue.keepMine')}</option><option value="copy">${tx('SR2E.Dialog.Catalogue.keepBothTemplatesGet2Kits')}</option></select></div>
+      <label class="sr2e-check"><input type="checkbox" name="fill" checked> ${tx('SR2E.Dialog.Catalogue.fillInMissingValuesOfMatching')}</label>
+      <details class="sr2e-importfile-notes"><summary>${tx('SR2E.ImportFile997.notesOptions')}</summary>
+        <label class="sr2e-check"><input type="checkbox" name="desc" checked> ${tx('SR2E.Obsidian997.desc')}</label>
+        <div class="form-group"><label>${tx('SR2E.Obsidian997.skipStatus')}</label><input type="text" name="skip" value="${esc(DEFAULT_SKIP_STATUS.join(', '))}"></div>
+        <fieldset class="sr2e-pick-list"><legend>${tx('SR2E.Obsidian997.kinds')}</legend>${kinds}</fieldset>
+      </details>
+      <p class="hint">${tx('SR2E.ImportFile997.formatHint')}</p>`,
+    ok: {
+      label: tx('SR2E.Dialog.Catalogue.next'),
+      callback: (_e: Event, b: any) => {
+        const el = b.form.elements;
+        return {
+          files: [...(el.files?.files ?? []), ...(el.folder?.files ?? [])] as File[], mode: String(el.mode.value), fill: Boolean(el.fill.checked), desc: Boolean(el.desc.checked),
+          skip: String(el.skip.value ?? ''), kinds: [...b.form.querySelectorAll('input[name="kind"]:checked')].map((i: any) => String(i.value)),
+        };
+      },
+    },
+    rejectClose: false,
+  });
+  return r && typeof r === 'object' ? (r as ImportChoices) : null;
+}
+
+/** The window's state while the user matches columns. */
+interface Session {
+  routed: RoutedFiles;
+  planned: PlannedTable[];
+  choices: ImportChoices;
+  /** The notes' and catalogue files' part, read once (the matching changes only the tables'). */
+  fixed: { parsed: ParsedCatalogue; counts: Record<string, number>; skipped: Array<{ path: string; reason: string }>; warnings: string[]; unknown: Record<string, number>; notes: number };
+}
+
+/** Everything read into one catalogue, with the counts the window shows. */
+function readAll(s: Session) {
+  const t = tablesToCatalogue(s.planned, { existing: worldTemplates(), makeId: randomId });
+  const parsed = combineCatalogues([t.parsed, s.fixed.parsed, ...s.routed.catalogues.map((c) => c.parsed)]);
+  const counts: Record<string, number> = { ...s.fixed.counts };
+  for (const [k, n] of Object.entries(t.counts)) counts[k] = (counts[k] ?? 0) + n;
+  for (const c of s.routed.catalogues) {
+    for (const tp of c.parsed.templates) counts[tp.type] = (counts[tp.type] ?? 0) + 1;
+    for (const a of c.parsed.actors) { const k = a.type === 'vehicle' ? 'vehicle' : a.critter ? 'critter' : a.type; counts[k] = (counts[k] ?? 0) + 1; }
+  }
+  return { parsed, counts, skipped: [...t.skipped, ...s.fixed.skipped], warnings: [...t.warnings, ...s.fixed.warnings], unknown: { ...s.fixed.unknown, ...t.unknownFields } };
+}
+
+function columnOptions(kinds: readonly string[], col: TablePlan['columns'][number]): string {
+  const seen = new Set<string>();
+  const opts: string[] = [];
+  const add = (value: string, label: string) => { if (seen.has(value)) return; seen.add(value); opts.push(`<option value="${esc(value)}"${col.choice === value ? ' selected' : ''}>${esc(label)}</option>`); };
+  add(AUTO, col.auto ? tx('SR2E.ImportFile997.auto', { field: col.auto }) : tx('SR2E.ImportFile997.notUsedAuto'));
+  add(SKIP, tx('SR2E.ImportFile997.skip'));
+  const fixed: Record<string, string> = { name: tx('SR2E.ImportFile997.fieldName'), [KIND_FIELD]: tx('SR2E.ImportFile997.fieldKind'), description: tx('SR2E.ImportFile997.fieldDescription') };
+  for (const k of kinds.length ? kinds : [null]) {
+    for (const f of fieldChoices(k)) add(f.value, fixed[f.value] ?? (kinds.length > 1 ? `${f.label} (${kindLabel(k!)})` : f.label));
+  }
+  // A remembered choice no listed kind offers stays selectable, so it isn't lost by opening the window.
+  if (!seen.has(col.choice)) add(col.choice, col.choice);
+  return opts.join('');
+}
+
+function kindOptions(selected: string, blank: string, withSkip = false): string {
+  return [`<option value=""${selected ? '' : ' selected'}>${esc(blank)}</option>`,
+    ...(withSkip ? [`<option value="${SKIP}"${selected === SKIP ? ' selected' : ''}>${esc(tx('SR2E.ImportFile997.leaveRowsOut'))}</option>`] : []),
+    ...IMPORT_KINDS.map((k) => `<option value="${esc(k)}"${selected === k ? ' selected' : ''}>${esc(kindLabel(k))}</option>`)].join('');
+}
+
+function tableSection(pt: PlannedTable, ti: number): string {
+  const { table, plan } = pt;
+  const kinds = planKinds(table, plan);
+  const title = `${table.source}${table.sheet ? ` — ${table.sheet}` : ''}`;
+  const rows = plan.columns.map((c) => {
+    if (c.index === plan.kindColumn) return `<tr><td>${esc(c.header)}</td><td class="hint">${esc(c.samples.join(', '))}</td><td>${esc(tx('SR2E.ImportFile997.isKind'))}</td></tr>`;
+    if (c.index === plan.nameColumn) return `<tr><td>${esc(c.header)}</td><td class="hint">${esc(c.samples.join(', '))}</td><td>${esc(tx('SR2E.ImportFile997.isName'))}</td></tr>`;
+    const odd = c.samples.some((v) => looksLikeMangledFraction(v)) ? ` <span class="sr2e-warn" title="${esc(tx('SR2E.ImportFile997.dateHint'))}">⚠</span>` : '';
+    return `<tr><td>${esc(c.header)}</td><td class="hint">${esc(c.samples.join(', '))}${odd}</td>
+      <td><select data-table="${ti}" data-col="${c.index}">${columnOptions(kinds, c)}</select></td></tr>`;
+  }).join('');
+  const nameSel = plan.nameColumn < 0 ? `<div class="form-group"><label>${tx('SR2E.ImportFile997.nameColumn')}</label><select data-table="${ti}" data-name="1">
+      <option value="">${esc(tx('SR2E.ImportFile997.choose'))}</option>${table.headers.map((h, i) => `<option value="${i}">${esc(h || `#${i + 1}`)}</option>`).join('')}</select></div>` : '';
+  const unknownKinds = plan.unknownKinds.map((u, ui) => `<tr><td>${esc(u.value)}</td><td class="hint">${esc(tx('SR2E.ImportFile997.rows', { n: u.rows }))}</td>
+      <td><select data-table="${ti}" data-kindvalue="${ui}">${kindOptions(u.choice, tx('SR2E.ImportFile997.choose'), true)}</select></td></tr>`).join('');
+  return `<fieldset class="sr2e-importfile-table" data-table="${ti}"><legend>${esc(title)} · ${esc(tx('SR2E.ImportFile997.rows', { n: table.rows.length }))}</legend>
+    <div class="form-group"><label>${tx('SR2E.ImportFile997.defaultKind')}</label><select data-table="${ti}" data-default="1">${kindOptions(plan.defaultKind, tx('SR2E.ImportFile997.noDefault'))}</select></div>
+    ${nameSel}
+    <table class="sr2e-importfile-cols"><thead><tr><th>${tx('SR2E.ImportFile997.column')}</th><th>${tx('SR2E.ImportFile997.example')}</th><th>${tx('SR2E.ImportFile997.readsAs')}</th></tr></thead><tbody>${rows}</tbody></table>
+    ${unknownKinds ? `<p>${tx('SR2E.ImportFile997.unknownKinds')}</p><table class="sr2e-importfile-cols"><tbody>${unknownKinds}</tbody></table>` : ''}
+  </fieldset>`;
+}
+
+function summaryHtml(s: Session): string {
+  const all = readAll(s);
+  const pv = catalogueLoadPreview(all.parsed);
+  const counts = Object.entries(all.counts).filter(([, n]) => n > 0).map(([k, n]) => `<li>${esc(kindLabel(k))}: ${n}</li>`).join('');
+  const kitN = all.parsed.kits.length;
+  const reasons = skippedByReason(all.skipped).slice(0, 8).map(([why, n]) => `<li>${esc(why)}: ${n}</li>`).join('');
+  const unknown = Object.entries(all.unknown).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${esc(k)} (${n})`).join(', ');
+  const nothing = !all.parsed.templates.length && !all.parsed.actors.length && !kitN;
+  return `${nothing ? `<p class="sr2e-warn">${tx('SR2E.ImportFile997.nothingYet')}</p>` : `<p>${tx('SR2E.ImportFile997.makes')}</p><ul>${counts}${kitN ? `<li>${esc(tx('SR2E.ImportFile997.kits', { n: kitN }))}</li>` : ''}</ul>`}
+    ${pv.actorsExisting ? `<p class="hint">${tx('SR2E.Dialog.Catalogue.alreadyInTheWorld', { plural: esc(String(pv.actorsExisting)), part: s.choices.fill ? tx('SR2E.Dialog.Catalogue.theirItemsMissingValuesFilledIn') : tx('SR2E.Dialog.Catalogue.leftAsTheyAre') })}</p>` : ''}
+    ${reasons ? `<p>${tx('SR2E.ImportFile997.leftOut', { n: all.skipped.length })}</p><ul>${reasons}</ul>` : ''}
+    ${all.warnings.length ? `<p class="hint">${tx('SR2E.ImportFile997.notRead', { n: all.warnings.length })}</p>` : ''}
+    ${unknown ? `<p class="hint">${tx('SR2E.ImportFile997.unknownColumns', { fields: unknown })}</p>` : ''}`;
+}
+
+function filesHtml(r: RoutedFiles): string {
+  const parts: string[] = [];
+  if (r.tables.length) parts.push(tx('SR2E.ImportFile997.foundTables', { n: r.tables.length }));
+  if (r.notes.length) parts.push(tx('SR2E.ImportFile997.foundNotes', { n: r.notes.length }));
+  if (r.catalogues.length) parts.push(tx('SR2E.ImportFile997.foundCatalogues', { n: r.catalogues.length }));
+  const problems = r.errors.slice(0, 6).map((e) => `<li>${esc(e)}</li>`).join('');
+  return `<p>${esc(parts.join(' · '))}</p>
+    ${r.ignored.length ? `<p class="hint">${tx('SR2E.ImportFile997.ignored', { n: r.ignored.length, files: esc(r.ignored.slice(0, 5).join(', ')) })}</p>` : ''}
+    ${problems ? `<p>${tx('SR2E.ImportFile997.problems', { n: r.errors.length })}</p><ul class="sr2e-warn">${problems}</ul>` : ''}`;
+}
+
+/** Wire the matching step's menus to the plans, and redraw the summary (and a table, when its kinds change). */
+function wire(root: HTMLElement, s: Session): void {
+  const out = root.querySelector<HTMLElement>('.sr2e-importfile-summary');
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const later = () => { if (timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; if (out) out.innerHTML = summaryHtml(s); }, PREVIEW_DELAY_MS); };
+  const redrawTable = (ti: number) => {
+    const fs = root.querySelector<HTMLElement>(`fieldset.sr2e-importfile-table[data-table="${ti}"]`);
+    const pt = s.planned[ti];
+    if (!fs || !pt) return;
+    const kinds = planKinds(pt.table, pt.plan);
+    for (const c of pt.plan.columns) if (c.index !== pt.plan.kindColumn && c.index !== pt.plan.nameColumn) c.auto = kinds.map((k) => headerTarget(k, c.header)).find(Boolean) ?? null;
+    fs.outerHTML = tableSection(pt, ti);
+  };
+  root.addEventListener('change', (ev) => {
+    const el = ev.target as HTMLSelectElement | null;
+    if (!el || el.tagName !== 'SELECT' || el.dataset.table === undefined) return;
+    const pt = s.planned[Number(el.dataset.table)];
+    if (!pt) return;
+    const v = String(el.value ?? '');
+    if (el.dataset.col !== undefined) {
+      const c = pt.plan.columns[Number(el.dataset.col)];
+      if (c) c.choice = v;
+    } else if (el.dataset.default) {
+      pt.plan.defaultKind = IMPORT_KINDS.includes(v) ? v : '';
+      redrawTable(Number(el.dataset.table));
+    } else if (el.dataset.kindvalue !== undefined) {
+      const u = pt.plan.unknownKinds[Number(el.dataset.kindvalue)];
+      if (u) u.choice = v === SKIP ? SKIP : IMPORT_KINDS.includes(v) ? v : '';
+      redrawTable(Number(el.dataset.table));
+    } else if (el.dataset.name) {
+      const i = v === '' ? -1 : Number(v);
+      pt.plan.nameColumn = Number.isInteger(i) && i >= 0 && i < pt.table.headers.length ? i : -1;
+      redrawTable(Number(el.dataset.table));
+    }
+    later();
+  });
+}
+
+/** The window: choose the files, match the columns, then load into the world or save as a catalogue file. */
+export async function importFileDialog(): Promise<void> {
+  if (!(game as any).user?.isGM) return void ui.notifications.warn(tx('SR2E.Notify.Catalogue.onlyTheGmCanChangeThe'));
+  const choices = await chooseFiles();
+  if (!choices) return;
+  if (!choices.files.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.noFiles'));
+  const chosen = await readChosen(choices.files);
+  if (chosen.tooMuch) ui.notifications.warn(tx('SR2E.ImportFile997.tooMuch'));
+  if (!chosen.inputs.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.noneReadable'));
+  const routed = await routeFiles(chosen.inputs);
+  if (routed.errors.length) console.warn('sr2e | import a file, problems reading the files:', routed.errors);
+
+  const notesOut = routed.notes.length
+    ? notesToCatalogue(routed.notes, {
+      existing: worldTemplates(), makeId: randomId, description: choices.desc,
+      skipStatus: choices.skip.split(/[,;]/).map((x) => x.trim()).filter(Boolean),
+      only: choices.kinds.length === OBSIDIAN_KINDS.length ? [] : choices.kinds,
+    })
+    : null;
+  const mem = remembered();
+  const s: Session = {
+    routed, choices,
+    planned: routed.tables.map((table) => ({ table, plan: planTable(table, { remembered: mem[mappingKey(table.headers)] ?? null }) })),
+    fixed: notesOut
+      ? { parsed: notesOut.parsed, counts: notesOut.counts, skipped: notesOut.skipped, warnings: notesOut.warnings, unknown: notesOut.unknownFields, notes: notesOut.notes }
+      : { parsed: { templates: [], kits: [], actors: [], errors: [] }, counts: {}, skipped: [], warnings: [], unknown: {}, notes: 0 },
+  };
+  if (!routed.tables.length && !routed.notes.length && !routed.catalogues.length) {
+    for (const e of routed.errors.slice(0, 3)) ui.notifications.warn(esc(e));
+    return void ui.notifications.warn(tx('SR2E.ImportFile997.noneReadable'));
+  }
+  const shown = s.planned.slice(0, MAX_TABLES_SHOWN).map((pt, i) => tableSection(pt, i)).join('');
+  const choice = await DialogV2.wait({
+    window: { title: tx('SR2E.ImportFile997.title'), icon: 'fa-solid fa-file-import' }, classes: ['sr2e-dialog', 'sr2e-importfile'], position: { width: 760 },
+    content: `<div class="sr2e-importfile-body">${filesHtml(routed)}
+      ${s.planned.length ? `<p class="hint">${tx('SR2E.ImportFile997.matchHint')}</p>${shown}${s.planned.length > MAX_TABLES_SHOWN ? `<p class="hint">${tx('SR2E.ImportFile997.moreTables', { n: s.planned.length - MAX_TABLES_SHOWN })}</p>` : ''}
+        <label class="sr2e-check"><input type="checkbox" name="remember" checked> ${tx('SR2E.ImportFile997.remember')}</label>` : ''}
+      <div class="sr2e-importfile-summary sr2e-cat-preview">${summaryHtml(s)}</div>
+      <p class="hint">${tx('SR2E.Obsidian997.consoleHint')}</p></div>`,
+    buttons: [
+      { action: 'load', label: tx('SR2E.Obsidian997.load'), icon: 'fa-solid fa-file-arrow-up', default: true, callback: (_e: Event, b: any) => ({ go: 'load', remember: Boolean(b.form?.elements?.remember?.checked) }) },
+      { action: 'save', label: tx('SR2E.Obsidian997.save'), icon: 'fa-solid fa-file-arrow-down', callback: (_e: Event, b: any) => ({ go: 'save', remember: Boolean(b.form?.elements?.remember?.checked) }) },
+      { action: 'cancel', label: tx('SR2E.Obsidian997.cancel') },
+    ],
+    render: (_ev: any, dlg: any) => {
+      const root: HTMLElement | null = dlg?.element instanceof HTMLElement ? dlg.element : _ev?.target?.element instanceof HTMLElement ? _ev.target.element : null;
+      if (root) wire(root, s);
+    },
+    rejectClose: false,
+  });
+  if (!choice || typeof choice !== 'object') return;
+  const go = (choice as any).go as string;
+  if (s.planned.length && (choice as any).remember) await remember(s.planned);
+  const all = readAll(s);
+  if (all.skipped.length) console.warn('sr2e | import a file, rows and notes left out:', all.skipped);
+  if (all.warnings.length) console.warn('sr2e | import a file, values not read:', all.warnings);
+  if (!all.parsed.templates.length && !all.parsed.actors.length && !all.parsed.kits.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.nothingYet'));
+  if (go === 'save') {
+    download(catalogueToJson({ templates: all.parsed.templates, kits: all.parsed.kits, actors: all.parsed.actors, exportedAt: new Date().toISOString(), systemVersion: String((game as any).system?.version ?? '') }),
+      'application/json', `sr2e-catalogue-import-${(game as any).world?.id ?? 'world'}.json`);
+    ui.notifications.info(tx('SR2E.Notify.Catalogue.bookTextWarning'), { permanent: true });
+    return;
+  }
+  if (go !== 'load') return;
+  const progress = startProgress(tx('SR2E.Notify.Catalogue.loadingTheCatalogue'), catalogueLoadSteps(all.parsed, choices.fill));
+  let res: CatalogueLoadResult;
+  try { res = await loadCatalogue('', choices.mode as any, { fill: choices.fill, parsed: all.parsed as any, progress }); } finally { progress.done(); }
+  reportCatalogueLoad(res);
+}

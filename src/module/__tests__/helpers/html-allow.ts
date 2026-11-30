@@ -16,6 +16,10 @@ export const allowKey = (r: Pick<HtmlScanRow, 'fn' | 'sink' | 'expr'>): string =
 
 /** Reviewed: HTML on purpose, or a value the scanner can't follow that was checked by reading the code. */
 export const ALLOWED: Record<string, Record<string, string>> = {
+  'src/module/applications/importfile.ts': {
+    "tableSection | html | kindOptions(u.choice, tx('SR2E.ImportFile997.choose'), true)": 'v0.99.7: <option> elements built by kindOptions in this file: every value and label in them is escaped there (scanned where written).',
+    "tableSection | html | kindOptions(plan.defaultKind, tx('SR2E.ImportFile997.noDefault'))": 'v0.99.7: <option> elements built by kindOptions in this file: every value and label in them is escaped there (scanned where written).',
+  },
   'src/module/applications/mxops97.ts': {
     'P | html | html': "v0.97.0: wraps a card line in <p>: every caller passes HTML built in this file, whose interpolations are scanned where they are written (names and values escaped there).",
   },

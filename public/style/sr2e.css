@@ -814,6 +814,16 @@ body.theme-light .sr2e-add table.sr2e-add-list th, body.theme-light .sr2e-add .s
 .sr2e-cat-preview { margin-top: 0.4rem; max-height: 14rem; overflow-y: auto; }
 .sr2e-cat-preview .sr2e-chip { display: inline-block; margin: 0.1rem; font-size: 0.75rem; }
 .sr2e-cat-preview .sr2e-warn, .sr2e-cat-preview ul.sr2e-warn { color: var(--sr2e-danger); }
+/* v0.99.7: Import a file: the column-matching step. */
+.sr2e-importfile .sr2e-importfile-body { max-height: 70vh; overflow-y: auto; padding-right: 0.3rem; }
+.sr2e-importfile .sr2e-importfile-table { margin: 0.5rem 0; }
+.sr2e-importfile .sr2e-importfile-cols { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.sr2e-importfile .sr2e-importfile-cols th { text-align: left; }
+.sr2e-importfile .sr2e-importfile-cols td { padding: 0.1rem 0.3rem; vertical-align: middle; overflow-wrap: anywhere; }
+.sr2e-importfile .sr2e-importfile-cols td:first-child { width: 28%; font-weight: 600; }
+.sr2e-importfile .sr2e-importfile-cols td:nth-child(2) { width: 32%; }
+.sr2e-importfile .sr2e-importfile-cols select { width: 100%; }
+.sr2e-importfile .sr2e-importfile-summary { max-height: none; }
 
 /* The "?" after a heading. */
 .sr2e a.sr2e-help { margin-left: 0.35rem; font-size: 0.8em; font-weight: normal; color: var(--sr2e-muted); cursor: help; text-decoration: none; }

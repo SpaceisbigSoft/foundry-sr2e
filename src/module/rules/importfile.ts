@@ -1,0 +1,169 @@
+/**
+ * v0.99.7: "Import a file…": which reader each chosen file goes to. Foundry-free; the window
+ * (applications/importfile.ts) hands it the files' bytes.
+ *
+ * - .csv, .tsv, .txt: delimited text (tab, comma or semicolon, as the spreadsheet paste reads it) → one table;
+ * - .xlsx, .ods: every sheet → a table (rules/sheetread.ts); an old binary .xls is refused with a hint;
+ * - .json: the system's own catalogue file as it is, else any list of records (rules/jsonrecords.ts);
+ * - .md: a note with a `type` property goes to the Obsidian notes reader; a note whose stats sit in a table gives
+ *   its tables (rules/mdtable.ts); other notes go to the notes reader too, which lists them as left out;
+ * - .zip: the files inside, by the same rules.
+ */
+import { decodeText, readZip } from './zipread.ts';
+import { detectDelimiter, parseCatalogueJson, parseRecords, CATALOGUE_FORMAT, type CatalogueActor } from './catalogcsv.ts';
+import type { ItemTemplate } from './items.ts';
+import { parseNote } from './frontmatter.ts';
+import type { NoteFile } from './obsidian.ts';
+import { tableFromRows, type ImportTable } from './importtable.ts';
+import { readOds, readXlsx, sniffSpreadsheet } from './sheetread.ts';
+import { markdownTables, noteHasTable } from './mdtable.ts';
+import { jsonToTables } from './jsonrecords.ts';
+
+/** One chosen file (or a file inside a zip). */
+export interface InputFile { path: string; bytes: Uint8Array }
+
+export interface RoutedFiles {
+  /** Tables to plan and map. */
+  tables: ImportTable[];
+  /** Markdown notes for the Obsidian notes reader. */
+  notes: NoteFile[];
+  /** Catalogue files (the system's own format), parsed. */
+  catalogues: Array<{ path: string; parsed: ReturnType<typeof parseCatalogueJson> }>;
+  /** Files no reader takes, by name. */
+  ignored: string[];
+  errors: string[];
+}
+
+/** The extensions the window offers (the file picker's accept list). */
+export const IMPORT_EXTENSIONS = ['.csv', '.tsv', '.txt', '.xlsx', '.ods', '.xls', '.json', '.md', '.zip'] as const;
+/** The most bytes of files one import reads (what zips unpack to included). */
+export const IMPORT_MAX_BYTES = 200 * 1024 * 1024;
+/** The most characters of one text file read. */
+export const IMPORT_MAX_TEXT = 30_000_000;
+/** The most of one Markdown note read (the notes import's limit). */
+const MAX_NOTE = 1024 * 1024;
+/** The most files read from zips in all. */
+const MAX_ZIP_ENTRIES = 40_000;
+
+const ext = (path: string) => (/\.([a-z0-9]+)$/i.exec(path)?.[1] ?? '').toLowerCase();
+
+function text(bytes: Uint8Array, max = IMPORT_MAX_TEXT): string {
+  return decodeText(bytes.length > max ? bytes.subarray(0, max) : bytes);
+}
+
+/** Delimited text as a table (row numbers as in the file, blank rows counted). */
+export function delimitedTable(source: string, body: string, tab: boolean, errors: string[]): ImportTable | null {
+  const t = body.replace(/^﻿/, '');
+  const records = parseRecords(t, tab ? '\t' : detectDelimiter(t), (row) =>
+    errors.push(`${source}: a quote (") opened on row ${row} is never closed, so every row after it was read as one cell.`));
+  if (!records.length) return null;
+  const dense: string[][] = [];
+  for (const r of records) dense[r.row - 1] = r.cells;
+  for (let i = 0; i < dense.length; i++) dense[i] ??= [];
+  return tableFromRows(source, '', dense, errors, 1);
+}
+
+/** A note's file name without its folder or ".md". */
+const noteName = (path: string) => (path.split('/').pop() ?? path).replace(/\.md$/i, '');
+
+/** Does a note's properties give it a kind (`type` or `sr2e_type`)? */
+function noteHasType(body: string): boolean {
+  const fm = parseNote(body.slice(0, 70_000), '').frontmatter;
+  return Object.keys(fm).some((k) => ['type', 'sr2etype', 'sr2e_type'].includes(k.toLowerCase().replace(/[^a-z0-9_]/g, '')));
+}
+
+/** Route the chosen files (zips opened) to their readers. Never throws for bad input. */
+export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFiles> {
+  const out: RoutedFiles = { tables: [], notes: [], catalogues: [], ignored: [], errors: [] };
+  let total = 0;
+  let zipEntries = 0;
+  const one = async (path: string, bytes: Uint8Array, inZip: boolean): Promise<void> => {
+    const e = ext(path);
+    if (/(^|\/)(\.obsidian|\.trash|__MACOSX)\//.test(path) || /(^|\/)\./.test(path.split('/').pop() ?? '')) return;
+    if (e === 'zip') {
+      if (inZip) { out.ignored.push(path); return; }
+      const z = await readZip(bytes, {
+        // A zip inside is listed as skipped (only one level is opened).
+        accept: (p) => IMPORT_EXTENSIONS.some((x) => p.toLowerCase().endsWith(x)),
+        maxTotalBytes: Math.max(0, IMPORT_MAX_BYTES - total), maxEntries: MAX_ZIP_ENTRIES - zipEntries,
+      });
+      for (const err of z.errors.slice(0, 20)) out.errors.push(`${path}: ${err}`);
+      zipEntries += z.entries.length;
+      for (const en of z.entries) { total += en.bytes.length; await one(`${path}/${en.path}`, en.bytes, true); }
+      return;
+    }
+    if (e === 'xls' || ((e === 'xlsx' || e === 'ods') && sniffSpreadsheet(bytes) === 'xls')) {
+      out.errors.push(`${path}: an old Excel workbook (.xls) can't be read here; save it as .xlsx or .csv and choose that.`);
+      return;
+    }
+    if (e === 'xlsx' || e === 'ods') {
+      const r = e === 'xlsx' ? await readXlsx(bytes, path) : await readOds(bytes, path);
+      out.tables.push(...r.tables);
+      out.errors.push(...r.errors);
+      if (!r.tables.length && !r.errors.length) out.errors.push(`${path}: no sheet has anything in it.`);
+      return;
+    }
+    if (e === 'csv' || e === 'tsv' || e === 'txt') {
+      if (bytes.length > IMPORT_MAX_TEXT) out.errors.push(`${path}: only the first ${IMPORT_MAX_TEXT.toLocaleString('en')} bytes were read.`);
+      const t = delimitedTable(path, text(bytes), e === 'tsv', out.errors);
+      if (t) out.tables.push(t); else out.errors.push(`${path}: nothing in it.`);
+      return;
+    }
+    if (e === 'json') {
+      const body = text(bytes);
+      if (body.slice(0, 4096).includes(`"${CATALOGUE_FORMAT}"`)) { out.catalogues.push({ path, parsed: parseCatalogueJson(body) }); return; }
+      const r = jsonToTables(body, path);
+      out.tables.push(...r.tables);
+      out.errors.push(...r.errors);
+      if (!r.tables.length && !r.errors.length) out.errors.push(`${path}: no list of records in it.`);
+      return;
+    }
+    if (e === 'md') {
+      const body = text(bytes, MAX_NOTE);
+      if (!noteHasType(body) && noteHasTable(body)) {
+        const r = markdownTables(body, path, { noteName: noteName(path) });
+        out.tables.push(...r.tables);
+        out.errors.push(...r.errors);
+        return;
+      }
+      out.notes.push({ path, text: body });
+      return;
+    }
+    out.ignored.push(path);
+  };
+  for (const f of files) {
+    if (total + f.bytes.length > IMPORT_MAX_BYTES) { out.errors.push(`Only the first ${IMPORT_MAX_BYTES / 1024 / 1024} MB of files were read.`); break; }
+    if (ext(f.path) !== 'zip') total += f.bytes.length;
+    await one(f.path.replace(/\\/g, '/'), f.bytes, false);
+  }
+  return out;
+}
+
+/** One catalogue, the shape loadCatalogue's `parsed` takes. */
+export interface ParsedCatalogue { templates: ItemTemplate[]; kits: unknown[]; actors: CatalogueActor[]; errors: string[] }
+
+/**
+ * Several catalogues (the tables', the notes', the catalogue files') as one. A template or actor named twice (same
+ * type, name without case) is one entry: the later wins and keeps the earlier one's id, so nothing points at a
+ * template that is gone. Kits and errors are kept as they are.
+ */
+export function combineCatalogues(parts: readonly ParsedCatalogue[]): ParsedCatalogue {
+  const out: ParsedCatalogue = { templates: [], kits: [], actors: [], errors: [] };
+  const tIndex = new Map<string, number>();
+  const aIndex = new Map<string, number>();
+  for (const p of parts) {
+    for (const t of p.templates) {
+      const k = `${t.type}\u0000${t.name.trim().toLowerCase()}`;
+      const i = tIndex.get(k);
+      if (i === undefined) { tIndex.set(k, out.templates.length); out.templates.push(t); } else out.templates[i] = { ...t, id: out.templates[i]!.id };
+    }
+    for (const a of p.actors) {
+      const k = `${a.type}\u0000${a.name.trim().toLowerCase()}`;
+      const i = aIndex.get(k);
+      if (i === undefined) { aIndex.set(k, out.actors.length); out.actors.push(a); } else out.actors[i] = a;
+    }
+    out.kits.push(...p.kits);
+    out.errors.push(...p.errors);
+  }
+  return out;
+}

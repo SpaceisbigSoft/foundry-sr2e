@@ -1316,7 +1316,6 @@
       "exportAsCsv": "Export as CSV",
       "manageTemplates": "Manage templates…",
       "saveACatalogueFile": "Save a catalogue file",
-      "loadACatalogueFile": "Load a catalogue file…",
       "aCatalogueFileHoldsTheTemplates": "A catalogue file holds the templates and the kits, to take to another world. A file can also carry vehicles, NPCs, critters and spirits, and fill in the missing values of matching items already in the world.",
       "templatesFromACompendium": "Templates from a compendium…",
       "charactersFromAStatBlock": "Characters from a stat block",
@@ -18932,7 +18931,7 @@
             "i5": "<strong>Token setup</strong>: linked tokens, Physical and Stun bars, vision from eyes and cyberware, who sees names and bars, disposition, and whether tokens already on scenes change too (<em>Relink unlinked ones</em> drops those tokens' own changes). Apply it to <strong>The party's tokens</strong> or <strong>Pick actors…</strong>.",
             "i6": "<strong>Portraits by name</strong>: with a <em>Portrait folder</em> set in Configure Settings (see <a href=\"#look\">Your look</a>), <strong>Find portraits for every actor</strong> gives each actor that still has the default picture the one named after it.",
             "i7": "<strong>Starter kits</strong>: bundles of items. Make one from a sheet (+) or empty (the box), drop items on it, edit it (pencil), and give it to actors (the gift): it asks whether things arrive ready to use (installed, worn, bonded). Players find kits on the Add window's Kits tab.",
-            "i8": "<strong>Item catalogue</strong>: the world's item templates, which show first in every <a href=\"#adding\">Add window</a>. <strong>Paste spreadsheet rows…</strong>, <strong>Export as CSV</strong>, <strong>Manage templates…</strong>, save or load a catalogue file, and templates to or from a compendium. A catalogue file holds templates and kits (to take to another world) and can also hold vehicles and drones, NPCs, critters and spirits, so one file can bring a whole data set into a world. <strong>Load a catalogue file…</strong> shows what the file has and asks first. New actors go in the folder <em>Catalogue (SR2e)</em>, sorted into subfolders (vehicles and drones by kind, spirits, critters, NPCs; actors left at the top of the folder by an earlier load are sorted too, and anything you moved elsewhere stays put); an actor already in the world with the same name is never replaced. With <em>Fill in missing values</em> ticked, items already in the world with the same type and name (on characters too, and on actors the file also has) get the file's descriptive values (cost, Availability, a damage code, ranges, Essence…) only where theirs are still empty or zero. A value someone set is kept, and ratings, quantities, ammo, accessories and on/off switches are never changed. An actor already in the world is never changed itself. Any item sheet also has <strong>Save as template</strong>.",
+            "i8": "<strong>Item catalogue</strong>: the world's item templates, which show first in every <a href=\"#adding\">Add window</a>. <strong>Paste spreadsheet rows…</strong>, <strong>Export as CSV</strong>, <strong>Manage templates…</strong>, save or load a catalogue file, and templates to or from a compendium. A catalogue file holds templates and kits (to take to another world) and can also hold vehicles and drones, NPCs, critters and spirits, so one file can bring a whole data set into a world. <strong>Import a file…</strong> reads a catalogue file, and your own data too: spreadsheets (.xlsx, .ods, .csv, .tsv), JSON lists, Markdown notes and .zip files of them, with a step to match their columns to the fields (the system's docs, BRING-YOUR-OWN-DATA.md, show how to lay them out); it shows what the files make and asks first. New actors go in the folder <em>Catalogue (SR2e)</em>, sorted into subfolders (vehicles and drones by kind, spirits, critters, NPCs; actors left at the top of the folder by an earlier load are sorted too, and anything you moved elsewhere stays put); an actor already in the world with the same name is never replaced. With <em>Fill in missing values</em> ticked, items already in the world with the same type and name (on characters too, and on actors the file also has) get the file's descriptive values (cost, Availability, a damage code, ranges, Essence…) only where theirs are still empty or zero. A value someone set is kept, and ratings, quantities, ammo, accessories and on/off switches are never changed. An actor already in the world is never changed itself. Any item sheet also has <strong>Save as template</strong>.",
             "i9": "<strong>Characters from a stat block</strong>: paste a character write-up to make a new character.",
             "i10": "<strong>Modules</strong>: which helpful modules are on, a tour of the GM panel, and a link to this guide."
           }
@@ -19130,7 +19129,7 @@
           "b2": "The first time you load the world in v0.94.2, the old setting's templates are copied into the compendium; nothing is deleted. The Setup tab then offers <strong>Remove the old copy</strong>: it removes the setting's copy only after you confirm, and only when every template is in the compendium. Starter kits stay in their setting, and catalogue vehicles and drones stay world actors in the <em>Catalogue (SR2e)</em> folder.",
           "b3": "To copy the catalogue to another world:",
           "b4": {
-            "i1": "<strong>A catalogue file</strong> (simplest; it also carries kits and catalogue vehicles): <strong>Save a catalogue file</strong> on the Setup tab in this world, then <strong>Load a catalogue file</strong> in the other. The templates go into that world's compendium. <strong>Export as CSV</strong> and <strong>Paste spreadsheet rows</strong> move templates through a spreadsheet the same way.",
+            "i1": "<strong>A catalogue file</strong> (simplest; it also carries kits and catalogue vehicles): <strong>Save a catalogue file</strong> on the Setup tab in this world, then <strong>Import a file…</strong> in the other. The templates go into that world's compendium. <strong>Export as CSV</strong> and <strong>Paste spreadsheet rows</strong> move templates through a spreadsheet the same way.",
             "i2": "<strong>Foundry's compendiums</strong>: a world compendium belongs to its world, so drag the items from <em>SR2e catalogue</em> into a compendium of a module you share between worlds (your own content module), then in the other world drag them from there into its <em>SR2e catalogue</em>. For a few entries, an item's <em>Export Data</em> and <em>Import Data</em> also work. Items keep their template id and <em>In the shop</em> mark."
           },
           "b5": "Keep what you typed from your books for your own group."
@@ -21839,7 +21838,6 @@
       }
     },
     "Obsidian997": {
-      "button": "Import from Obsidian notes…",
       "title": "Import from Obsidian notes",
       "intro": "Choose a folder of notes (or Markdown files, or a .zip of them). Each note with a <code>type</code> property (weapon, armor, gear, cyberware, bioware, spell, adept power, focus, cyberdeck, program, vehicle, drone, critter…) becomes a catalogue entry; its other properties fill the fields by the same names the spreadsheet paste understands. Nothing is changed until you choose Load.",
       "folder": "A folder of notes",
@@ -21862,6 +21860,52 @@
       "cancel": "Cancel",
       "critters": "Critters",
       "noKinds": "Tick at least one kind to read."
+    },
+    "ImportFile997": {
+      "button": "Import a file…",
+      "title": "Import a file",
+      "intro": "Choose your own data: spreadsheets (.xlsx, .ods, .csv, .tsv), JSON lists, Markdown notes (properties or a stats table), catalogue files, or a .zip of them. Each sheet or table is one row per thing with a <strong>Name</strong> column; the next step shows what every column becomes and lets you point the ones the system doesn’t know at a field. Nothing is changed until you choose Load.",
+      "files": "Files",
+      "folder": "Or a folder (of notes, say)",
+      "notesOptions": "Options for Markdown notes with properties",
+      "formatHint": "How to lay out your data, and blank spreadsheets to start from, are in the system’s docs (BRING-YOUR-OWN-DATA.md). An old Excel .xls file can’t be read: save it as .xlsx or .csv first. What comes from a book stays at your table: don’t share the result.",
+      "noFiles": "Choose some files or a folder first.",
+      "tooMuch": "Only the first 200 MB of files were read.",
+      "noneReadable": "None of the chosen files can be read here (see the console for why).",
+      "vehicles": "Vehicles and drones",
+      "auto": "(by itself: {field})",
+      "notUsedAuto": "(not used by itself)",
+      "skip": "Don’t use this column",
+      "leaveRowsOut": "Leave these rows out",
+      "isKind": "the kind of each row",
+      "isName": "the name",
+      "dateHint": "This looks like a date a spreadsheet made out of a value such as 4/8. A vehicle’s Handling is read back as 4/8; check other columns in the original.",
+      "nameColumn": "Which column has the names?",
+      "choose": "Choose…",
+      "rows": "{n} rows",
+      "defaultKind": "Kind for rows that don’t name one",
+      "noDefault": "None (those rows are left out)",
+      "column": "Column",
+      "example": "Examples",
+      "readsAs": "Reads as",
+      "unknownKinds": "These kinds aren’t ones the system knows; choose what each is:",
+      "nothingYet": "Nothing can be made yet: choose a name column, a kind, or what the columns are.",
+      "makes": "This makes:",
+      "kits": "Starter kits: {n}",
+      "leftOut": "{n} rows or notes are left out:",
+      "notRead": "{n} values couldn’t be read; those rows keep their other fields (the console lists them).",
+      "unknownColumns": "Columns no field uses (ignored): {fields}.",
+      "foundTables": "Tables: {n}",
+      "foundNotes": "Notes: {n}",
+      "foundCatalogues": "Catalogue files: {n}",
+      "ignored": "{n} files no reader takes were skipped: {files}",
+      "problems": "{n} problems reading the files:",
+      "matchHint": "Check what each column reads as. A column marked “not used” can be pointed at a field; a Type value the system doesn’t know can be given a kind.",
+      "moreTables": "{n} more tables are read with their automatic choices.",
+      "remember": "Remember these choices for files with the same columns",
+      "fieldName": "name",
+      "fieldKind": "kind (weapon, armor, vehicle…)",
+      "fieldDescription": "description"
     }
   },
   "TYPES": {

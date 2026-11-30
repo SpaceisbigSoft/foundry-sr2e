@@ -128,7 +128,7 @@ Nested items (`rules/nesting942.ts`): the link is the item flag `flags.shadowrun
 
 The interface's history from v0.93.2, newest first. Each version's `CHANGELOG.md` entry repeats its line.
 
-- **v0.99.7:** nothing added to the public API. Internally, `rules/catalogcsv.ts` gains `recordsToTemplates` (the table half of `rowsToTemplates`, with a lenient mode) and `normHeader`; new pure modules `rules/obsidian.ts`, `rules/frontmatter.ts` and `rules/zipread.ts`.
+- **v0.99.7:** nothing added to the public API. Internally, `rules/catalogcsv.ts` gains `recordsToTemplates` (the table half of `rowsToTemplates`, with a lenient mode) and `normHeader`; new pure modules `rules/obsidian.ts`, `rules/frontmatter.ts` and `rules/zipread.ts`; for *Import a file…* `rules/importtable.ts`, `rules/importfile.ts` (which reader), `rules/importmap.ts` (the column mapping), `rules/sheetread.ts` (.xlsx and .ods), `rules/mdtable.ts` and `rules/jsonrecords.ts`. The world setting `importMappings` keeps the column choices.
 - **v0.99.6:** nothing added or removed.
 - **v0.99.5:** nothing added or removed.
 - **v0.99.4:** nothing added or removed.

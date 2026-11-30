@@ -548,7 +548,7 @@ gear,Example Rope,,,,,,,,,15,,
 
 Source: `src/module/rules/catalogcsv.ts` (`catalogueToJson`, `parseCatalogueJson`, `mergeTemplates`, `missingValues`), `src/module/rules/setup.ts` (`normalizeKit`, `mergeKits`), `src/module/applications/catalogue.ts` (`loadCatalogue`).
 
-**Where:** GM panel, **Setup**: **Save a catalogue file** downloads `sr2e-catalogue-<world id>.json` with the world's templates and starter kits. **Load a catalogue file…** reads one: pick the file, what to do with a template or kit of the same name (*Replace it*, *Keep mine*, *Keep both*: templates get "Name (2)", a kit of the same name keeps yours), and *Fill in missing values*. A second window lists what the file has before anything changes. GM only.
+**Where:** GM panel, **Setup**: **Save a catalogue file** downloads `sr2e-catalogue-<world id>.json` with the world's templates and starter kits. **Import a file…** reads one (and spreadsheets, JSON lists and notes: [BRING-YOUR-OWN-DATA.md](BRING-YOUR-OWN-DATA.md)): pick the file, what to do with a template or kit of the same name (*Replace it*, *Keep mine*, *Keep both*: templates get "Name (2)", a kit of the same name keeps yours), and *Fill in missing values*. A second window lists what the file has before anything changes. GM only.
 
 Save writes templates and kits only. A file you make yourself (or get from your group) may also carry **actors**: vehicles and drones, NPCs (with their data, or as stat-block text), critters and spirits.
 

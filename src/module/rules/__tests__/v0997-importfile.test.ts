@@ -1,0 +1,252 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { deflateRawSync } from 'node:zlib';
+import { routeFiles, delimitedTable, combineCatalogues, type InputFile } from '../importfile.ts';
+import {
+  planTable, tablesToCatalogue, tableNotes, mappingKey, rememberPlan, pruneMappings, kindOfCell, defaultKindFor, fieldChoices, headerTarget, dateAsFraction, AUTO, SKIP,
+} from '../importmap.ts';
+import { catalogueToJson } from '../catalogcsv.ts';
+import type { ImportTable } from '../importtable.ts';
+
+const enc = new TextEncoder();
+const file = (path: string, text: string): InputFile => ({ path, bytes: enc.encode(text) });
+let n = 0;
+const makeId = () => `id${n++}`;
+const csvTable = (text: string, source = 'data.csv'): ImportTable => delimitedTable(source, text, false, [])!;
+
+// A tiny ZIP writer (stored and deflated entries), as the zip reader's tests have.
+const CRC = (() => { const t: number[] = []; for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t.push(c >>> 0); } return t; })();
+const crc32 = (b: Uint8Array) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff]! ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(files: Array<{ name: string; data: string }>): Uint8Array {
+  const parts: Uint8Array[] = []; const central: Uint8Array[] = []; let off = 0;
+  for (const f of files) {
+    const raw = enc.encode(f.data); const comp = new Uint8Array(deflateRawSync(raw)); const name = enc.encode(f.name);
+    const l = new DataView(new ArrayBuffer(30));
+    l.setUint32(0, 0x04034b50, true); l.setUint16(4, 20, true); l.setUint16(8, 8, true); l.setUint32(14, crc32(raw), true);
+    l.setUint32(18, comp.length, true); l.setUint32(22, raw.length, true); l.setUint16(26, name.length, true);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(10, 8, true); c.setUint32(16, crc32(raw), true);
+    c.setUint32(20, comp.length, true); c.setUint32(24, raw.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    parts.push(new Uint8Array(l.buffer), name, comp); central.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + comp.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  const all = [...parts, ...central, new Uint8Array(e.buffer)];
+  const out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; for (const a of all) { out.set(a, p); p += a.length; }
+  return out;
+}
+
+describe('v0.99.7 Import a file: kinds and fields', () => {
+  test('kind words, plurals and the table name', () => {
+    assert.equal(kindOfCell('Weapons'), 'weapon');
+    assert.equal(kindOfCell('Bioware'), 'cyberware');
+    assert.equal(kindOfCell('Drones'), 'vehicle');
+    assert.equal(kindOfCell('Critter'), 'critter');
+    assert.equal(kindOfCell('Hold-out'), null);
+    assert.equal(defaultKindFor({ source: 'my stuff/cyberware.csv', sheet: '' }), 'cyberware');
+    assert.equal(defaultKindFor({ source: 'book.xlsx', sheet: 'Spells' }), 'spell');
+    assert.equal(defaultKindFor({ source: 'book.xlsx', sheet: 'Sheet1' }), null);
+  });
+  test('field choices and what a header fills by itself', () => {
+    const w = fieldChoices('weapon').map((c) => c.value);
+    assert.ok(w.includes('name') && w.includes('cost') && w.includes('damage'));
+    assert.ok(fieldChoices('vehicle').some((c) => c.value === 'handling'));
+    assert.equal(headerTarget('weapon', 'Conc.'), 'concealability');
+    assert.equal(headerTarget('weapon', 'Dmg Code'), null);
+    assert.match(headerTarget('weapon', 'Damage')!, /damageLevel/);
+    assert.equal(headerTarget('spell', 'Type'), 'spell type');
+    assert.equal(headerTarget('critter', 'Body'), 'body');
+  });
+});
+
+describe('v0.99.7 Import a file: planning and mapping a table', () => {
+  const t = csvTable('Name,Type,Dmg Code,Conc.,Cost\nZZ Pistol,Hold-out,4L,8,"1,200"\nZZ Rifle,Weapon,8M,3,900\nZZ Van,Vehicle,,,30000\nZZ Odd,Hold-out,6L,6,100');
+  test('finds the name and kind columns and the unknown kinds', () => {
+    const p = planTable(t);
+    assert.equal(p.nameColumn, 0);
+    assert.equal(p.kindColumn, 1);
+    assert.deepEqual(p.unknownKinds.map((u) => [u.value, u.rows]), [['Hold-out', 2]]);
+    assert.equal(p.columns[2]!.auto, null);
+    assert.equal(p.columns[3]!.auto, 'concealability');
+  });
+  test('unmapped: unknown kinds left out, unknown columns reported', () => {
+    const r = tablesToCatalogue([{ table: t, plan: planTable(t) }], { makeId });
+    assert.deepEqual(r.parsed.templates.map((x) => x.name), ['ZZ Rifle']);
+    assert.equal(r.parsed.actors.length, 1);
+    assert.equal(r.skipped.filter((s) => /Hold-out/.test(s.reason)).length, 2);
+    assert.ok(r.skipped[0]!.path.startsWith('data.csv row 2'));
+    assert.ok('Dmg Code' in r.unknownFields);
+  });
+  test('mapped: a column pointed at a field, a kind value at a kind, a column skipped', () => {
+    const p = planTable(t);
+    p.columns[2]!.choice = 'damage';
+    p.columns[4]!.choice = SKIP;
+    p.unknownKinds[0]!.choice = 'weapon';
+    const r = tablesToCatalogue([{ table: t, plan: p }], { makeId });
+    const pistol = r.parsed.templates.find((x) => x.name === 'ZZ Pistol')!;
+    assert.equal(pistol.type, 'weapon');
+    assert.equal((pistol.system as any).damagePower, 4);
+    assert.equal((pistol.system as any).damageLevel, 'L');
+    assert.equal((pistol.system as any).cost, undefined);
+    assert.equal(r.parsed.templates.length, 3);
+  });
+  test('a kind value chosen to leave out', () => {
+    const p = planTable(t);
+    p.unknownKinds[0]!.choice = SKIP;
+    const r = tablesToCatalogue([{ table: t, plan: p }], { makeId });
+    assert.equal(r.skipped.filter((s) => /left out/.test(s.reason)).length, 2);
+  });
+  test('the choices are remembered by header set and come back', () => {
+    const p = planTable(t);
+    p.columns[2]!.choice = 'damage';
+    p.unknownKinds[0]!.choice = 'weapon';
+    const mem = rememberPlan(p, 5);
+    const again = csvTable('cost,conc,dmg code,TYPE,name\n1,7,3L,Hold-out,ZZ Two', 'other.csv');
+    assert.equal(mappingKey(again.headers), mappingKey(t.headers));
+    const p2 = planTable(again, { remembered: mem });
+    assert.equal(p2.columns.find((c) => c.header === 'dmg code')!.choice, 'damage');
+    assert.equal(p2.unknownKinds[0]!.choice, 'weapon');
+    assert.equal(rememberPlan(planTable(t)).columns.dmgcode, undefined);
+  });
+  test('pruning keeps the newest and only well-formed keys', () => {
+    const all: any = { 'h00000001-3': { columns: {}, kinds: {}, used: 1 }, 'h00000002-3': { columns: {}, kinds: {}, used: 3 }, bad: { used: 9 } };
+    assert.deepEqual(Object.keys(pruneMappings(all, 1)), ['h00000002-3']);
+  });
+  test('a default kind, a spell table whose Type is the spell type', () => {
+    const s = csvTable('Name,Type,Drain\nZZ Bolt,M,(F/2)M\nZZ Ball,P,(F/2)+1S', 'spells.csv');
+    const p = planTable(s);
+    assert.equal(p.defaultKind, 'spell');
+    assert.equal(p.kindColumn, -1);
+    const r = tablesToCatalogue([{ table: s, plan: p }], { makeId });
+    assert.equal(r.parsed.templates.length, 2);
+    assert.equal((r.parsed.templates[0]!.system as any).spellType, 'mana');
+  });
+  test('no name column: nothing, until one is chosen', () => {
+    const s = csvTable('Item Label,Cost\nZZ A,10', 'gear.csv');
+    const p = planTable(s);
+    assert.equal(p.nameColumn, -1);
+    assert.equal(tablesToCatalogue([{ table: s, plan: p }], { makeId }).parsed.templates.length, 0);
+    p.nameColumn = 0;
+    assert.equal(tablesToCatalogue([{ table: s, plan: p }], { makeId }).parsed.templates[0]!.name, 'ZZ A');
+  });
+  test('values with quotes, colons and line breaks survive the trip through properties', () => {
+    const s = csvTable('Name,Description,Cost\n"ZZ ""Q"": x","line one\nline: two #3",5', 'gear.csv');
+    const notes = tableNotes(s, planTable(s));
+    assert.equal(notes.notes.length, 1);
+    const r = tablesToCatalogue([{ table: s, plan: planTable(s) }], { makeId });
+    assert.equal(r.parsed.templates[0]!.name, 'ZZ "Q": x');
+    assert.match(String((r.parsed.templates[0]!.system as any).description), /line: two #3/);
+  });
+  test('system.* columns are read from a table (as the paste and the CSV export do)', () => {
+    const s = csvTable('Name,system.weight\nZZ A,2.5', 'gear.csv');
+    const r = tablesToCatalogue([{ table: s, plan: planTable(s) }], { makeId });
+    assert.equal((r.parsed.templates[0]!.system as any).weight, 2.5);
+  });
+  test('a Handling a spreadsheet turned into a date is read back as month/day', () => {
+    const s = csvTable('Name,Handling,Speed\nZZ Van,2026-04-08,120', 'vehicles.csv');
+    const r = tablesToCatalogue([{ table: s, plan: planTable(s) }], { makeId });
+    assert.equal((r.parsed.actors[0]!.system as any).handling, 4);
+    assert.equal((r.parsed.actors[0]!.system as any).handlingOffroad, 8);
+    assert.match(r.warnings[0]!, /read back as 4\/8/);
+    assert.equal(dateAsFraction('2026-12-01'), '12/1');
+    assert.equal(dateAsFraction('4/8'), null);
+  });
+  test('critter rows become NPCs', () => {
+    const s = csvTable('Name,Body,Quickness,Strength,Charisma,Intelligence,Willpower\nZZ Beast,6,4,7,1,2,3', 'critters.csv');
+    const r = tablesToCatalogue([{ table: s, plan: planTable(s) }], { makeId });
+    assert.equal(r.parsed.actors[0]!.critter, true);
+    assert.match(r.parsed.actors[0]!.statBlock, /6 4 7 1 2 3/);
+  });
+});
+
+describe('v0.99.7 Import a file: routing files', () => {
+  test('CSV, TSV, JSON list, catalogue, Markdown table and Markdown notes', async () => {
+    const cat = catalogueToJson({ templates: [{ id: 'x', type: 'gear', name: 'ZZ Cat', system: {} }], kits: [], exportedAt: '2026', systemVersion: '0.99.7' });
+    const r = await routeFiles([
+      file('a.csv', 'Name,Cost\nZZ A,1'),
+      file('b.tsv', 'Name\tCost\nZZ B,1\t2'),
+      file('c.json', JSON.stringify([{ name: 'ZZ C', cost: 3 }])),
+      file('d.json', cat),
+      file('e.md', '# ZZ E\n\n| Name | Cost |\n|---|---|\n| ZZ E1 | 4 |\n'),
+      file('f.md', '---\ntype: gear\n---\n# ZZ F\n'),
+      file('g.pdf', 'x'),
+    ]);
+    assert.deepEqual(r.tables.map((t) => t.source), ['a.csv', 'b.tsv', 'c.json', 'e.md']);
+    assert.deepEqual(r.tables[1]!.rows[0]!.cells, ['ZZ B,1', '2']);
+    assert.equal(r.catalogues.length, 1);
+    assert.deepEqual(r.notes.map((x) => x.path), ['f.md']);
+    assert.deepEqual(r.ignored, ['g.pdf']);
+  });
+  test('a zip of files, folders kept in the names; a zip in a zip is skipped; dot-folders ignored', async () => {
+    const z = zip([{ name: 'gear/a.csv', data: 'Name\nZZ A' }, { name: 'notes/b.md', data: '---\ntype: gear\n---\n' }, { name: 'inner.zip', data: 'PK' }, { name: '.obsidian/x.json', data: '[]' }]);
+    const r = await routeFiles([{ path: 'all.zip', bytes: z }]);
+    assert.deepEqual(r.tables.map((t) => t.source), ['all.zip/gear/a.csv']);
+    assert.deepEqual(r.notes.map((x) => x.path), ['all.zip/notes/b.md']);
+    assert.deepEqual(r.ignored, ['all.zip/inner.zip']);
+  });
+  test('an old .xls is refused with a hint, even renamed', async () => {
+    const ole = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]);
+    const r = await routeFiles([{ path: 'old.xls', bytes: ole }, { path: 'renamed.xlsx', bytes: ole }]);
+    assert.equal(r.errors.length, 2);
+    assert.ok(r.errors.every((e) => /\.xlsx or \.csv/.test(e)));
+  });
+  test('bad files are errors, not throws', async () => {
+    const r = await routeFiles([file('bad.json', '{nope'), file('bad.xlsx', 'not a zip'), file('empty.csv', '')]);
+    assert.equal(r.tables.length, 0);
+    assert.ok(r.errors.length >= 3);
+  });
+  test('CSV row numbers are the file\'s own (blank rows counted)', async () => {
+    const r = await routeFiles([file('a.csv', 'Name,Cost\n\nZZ A,1\n')]);
+    assert.equal(r.tables[0]!.rows[0]!.row, 3);
+  });
+});
+
+describe('v0.99.7 Import a file: one catalogue from several', () => {
+  test('a name twice: the later wins and keeps the earlier id', () => {
+    const c = combineCatalogues([
+      { templates: [{ id: 'a', type: 'gear', name: 'ZZ X', system: { cost: 1 } }], kits: [], actors: [], errors: ['e1'] },
+      { templates: [{ id: 'b', type: 'gear', name: 'zz x ', system: { cost: 2 } }, { id: 'c', type: 'weapon', name: 'ZZ X', system: {} }], kits: [{ k: 1 }], actors: [], errors: [] },
+    ]);
+    assert.equal(c.templates.length, 2);
+    assert.equal(c.templates[0]!.id, 'a');
+    assert.equal((c.templates[0]!.system as any).cost, 2);
+    assert.equal(c.kits.length, 1);
+    assert.deepEqual(c.errors, ['e1']);
+  });
+  test('AUTO is the default choice', () => {
+    const t = csvTable('Name,Cost\nZZ,1');
+    assert.ok(planTable(t).columns.every((c) => c.choice === AUTO));
+  });
+});
+
+describe('v0.99.7 Import a file: the blank spreadsheets in docs/import-templates', () => {
+  test('every column of every kind\'s blank sheet is read by itself (regenerate with scripts/import-templates.mts)', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const dir = 'docs/import-templates';
+    const csvs = readdirSync(dir).filter((f) => f.endsWith('.csv') && f !== 'mixed.csv');
+    assert.ok(csvs.length >= 13);
+    for (const f of csvs) {
+      const kind = f.replace(/\.csv$/, '');
+      const headers = readFileSync(`${dir}/${f}`, 'utf8').trim().split(',');
+      const missing = headers.filter((h) => !headerTarget(kind, h));
+      assert.deepEqual(missing, [], `${f}: ${missing.join(', ')}`);
+    }
+    // The mixed sheet's columns mean something once a row names its kind.
+    const mixed = csvTable(`${readFileSync(`${dir}/mixed.csv`, 'utf8').trim()}\nZZ Thing,Gear,1,2,1,,1,x`, 'mixed.csv');
+    const p = planTable(mixed);
+    assert.equal(p.kindColumn, 1);
+    assert.deepEqual(p.columns.filter((c) => !c.auto).map((c) => c.header), []);
+  });
+  test('the blank workbooks read back with one table per kind, named by their tabs', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['sr2e-blank.xlsx', 'sr2e-blank.ods']) {
+      const r = await routeFiles([{ path: f, bytes: new Uint8Array(readFileSync(`docs/import-templates/${f}`)) }]);
+      assert.deepEqual(r.errors, [], f);
+      assert.equal(r.tables.length, 14, f);
+      assert.equal(planTable(r.tables[1]!).defaultKind, 'weapon');
+      assert.equal(planTable(r.tables[12]!).defaultKind, 'vehicle');
+    }
+  });
+});

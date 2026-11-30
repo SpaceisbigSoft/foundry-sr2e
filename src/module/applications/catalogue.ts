@@ -28,6 +28,8 @@ import { catalogueTemplates, saveCatalogueTemplates, openCataloguePack, removeOl
 import { importInput, sameImport, MAX_IMPORT_JSON, type ImportInput } from '../rules/imports094.ts';
 import { notesToCatalogue, OBSIDIAN_KINDS, DEFAULT_SKIP_STATUS, MAX_NOTES, type NoteFile } from '../rules/obsidian.ts';
 import { readZip, decodeText } from '../rules/zipread.ts';
+// v0.99.7: "Import a file…" (its window uses this file's load and save helpers; only called from a click).
+import { importFileDialog } from './importfile.ts';
 
 const { DialogV2 } = foundry.applications.api;
 /** A-15: the shared escape helper (rules/html.ts). */
@@ -36,7 +38,7 @@ const randomId = () => `w-${(foundry.utils as any).randomID?.() ?? Math.random()
 /** v0.89.5: a counted noun in the user's language (`SR2E.Count`), named by its English word. */
 const plural = (n: number, noun: CountNoun) => tNoun(n, noun);
 
-function worldTemplates(): ItemTemplate[] {
+export function worldTemplates(): ItemTemplate[] {
   // v0.94.2 (item 32): the world compendium (applications/catalogue942.ts).
   return catalogueTemplates();
 }
@@ -44,7 +46,7 @@ async function saveTemplates(list: ItemTemplate[]): Promise<void> {
   await saveCatalogueTemplates(list);
 }
 
-function download(text: string, type: string, name: string): void {
+export function download(text: string, type: string, name: string): void {
   const save: any = (foundry.utils as any).saveDataToFile ?? (globalThis as any).saveDataToFile;
   if (typeof save === 'function') return void save(text, type, name);
   const a = document.createElement('a');
@@ -496,7 +498,7 @@ async function importCatalogueDialog(): Promise<void> {
 }
 
 /** The notes after a catalogue load (a file's, or v0.99.7 the Obsidian notes'): its problems and what it made. */
-function reportCatalogueLoad(res: CatalogueLoadResult): void {
+export function reportCatalogueLoad(res: CatalogueLoadResult): void {
   for (const e of res.errors.slice(0, 5)) ui.notifications.warn(tx('SR2E.Notify.Catalogue.catalogueFile', { e: esc(e) }));
   if (res.errors.length) console.warn('sr2e | catalogue load:', res.errors);
   ui.notifications.info(tx('SR2E.Notify.Catalogue.loadedSummary', {
@@ -515,7 +517,7 @@ const OBSIDIAN_MAX_BYTES = 200 * 1024 * 1024;
 const OBSIDIAN_MAX_NOTE = 1024 * 1024;
 
 /** A kind's label in the window ('weapon' → Weapons, 'critter' → Critters). */
-function obsidianKindLabel(kind: string): string {
+export function obsidianKindLabel(kind: string): string {
   return kind === 'critter' ? tx('SR2E.Obsidian997.critters') : typeLabel(kind);
 }
 
@@ -544,7 +546,7 @@ export async function readNoteFiles(files: readonly File[]): Promise<{ notes: No
 }
 
 /** How many notes were left out for each reason, most first. */
-function skippedByReason(list: ReadonlyArray<{ reason: string }>): Array<[string, number]> {
+export function skippedByReason(list: ReadonlyArray<{ reason: string }>): Array<[string, number]> {
   const m = new Map<string, number>();
   for (const s of list) m.set(s.reason, (m.get(s.reason) ?? 0) + 1);
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
@@ -821,6 +823,9 @@ export const CATALOGUE_ACTIONS: Record<string, (this: any, ev: Event, t: HTMLEle
   catImport: () => once('catImport', importCatalogueDialog),
   // v0.99.7: a folder or zip of Obsidian notes (rules/obsidian.ts).
   catObsidian: () => once('catObsidian', importObsidianDialog),
+  // v0.99.7: one window for any file (CSV, TSV, Excel, LibreOffice, JSON, Markdown, catalogue files, zips), with a
+  // column-matching step (applications/importfile.ts). The two above stay for macros and older links.
+  catImportFile: () => once('catImportFile', importFileDialog),
   catList: () => manageTemplates(),
   // v0.94.2 (item 32): the catalogue compendium, and removing the old setting's copy once it has moved.
   catPack: () => openCataloguePack(),

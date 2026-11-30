@@ -199,6 +199,8 @@ export interface ObsidianOptions {
   only?: string[];
   /** The longest description kept (characters). */
   maxDescription?: number;
+  /** v0.99.7: read "system.…" properties as raw fields (the file import's tables; never a vault's notes). */
+  allowSystem?: boolean;
 }
 
 export interface ObsidianResult {
@@ -303,7 +305,8 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
       const k = normHeader(key);
       if (NOTE_KEYS.has(k)) continue;
       // "system.x" would write a field as it is (the spreadsheet paste allows it); notes may come from anyone's vault.
-      if (/^\s*system\./i.test(key)) { rawRefused.add(key); continue; }
+      // v0.99.7: a file import's table (rules/importmap.ts) may carry them, as the paste and the CSV export do.
+      if (/^\s*system\./i.test(key) && !opts.allowSystem) { rawRefused.add(key); continue; }
       const v = cellOf(raw);
       if (!v || EMPTY_VALUE.test(v)) continue;
       if (kind.type === 'weapon' && (k === 'weaponclass' || k === 'class')) {

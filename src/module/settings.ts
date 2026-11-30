@@ -1820,6 +1820,8 @@ export function registerSettings(): void {
   }
   // v0.41.0: world item templates, dice colours, Dice So Nice colours.
   game.settings.register(SYSTEM.id, "itemTemplates", { scope: "world", config: false, type: Array, default: [], onChange: () => refreshShops() });
+  // v0.99.7: "Import a file…" remembers its column choices per set of headers (applications/importfile.ts).
+  game.settings.register(SYSTEM.id, "importMappings", { scope: "world", config: false, type: Object, default: {} });
   // v0.91.4 review (B1): vehicle orders as the GM recorded them (id → buyer, key, purchaser, what was paid); only the GM writes it.
   game.settings.register(SYSTEM.id, "vehicleOrders", { scope: "world", config: false, type: Object, default: {} });
   // v0.66.0: starter kits and the session checklist (GM panel, Setup tab).

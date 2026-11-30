@@ -596,7 +596,8 @@ export const VEHICLE_SHORTHANDS: CatalogueShorthand[] = [{
 }];
 
 /** The column a "Type" header means when its cells aren't item types (spell Type M/P, program Type Attack...). */
-const TYPE_COLUMN_FALLBACK: Partial<Record<CatalogueType, string>> = { spell: 'spellType', focus: 'focusType', program: 'kind', cyberware: 'kind', skill: 'kind' };
+/** v0.99.7: exported for the file import's column plan (rules/importmap.ts). */
+export const TYPE_COLUMN_FALLBACK: Partial<Record<CatalogueType, string>> = { spell: 'spellType', focus: 'focusType', program: 'kind', cyberware: 'kind', skill: 'kind' };
 
 // ---------------------------------------------------------------- Cells
 
