@@ -837,7 +837,7 @@ body.theme-light .sr2e-add table.sr2e-add-list th, body.theme-light .sr2e-add .s
 /* 0.99.7 (guide, L5): the GM's categories in a block of their own, with a heading and a one-line intro. */
 .sr2e-help-window .sr2e-help-gm { margin: 1.1rem 0 0.4rem; padding: 0.35rem 0.4rem 0.4rem; border: 1px solid color-mix(in srgb, var(--sr2e-accent) 45%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--sr2e-accent) 6%, transparent); }
 .sr2e-help-window .sr2e-help-gm .sr2e-help-gm-title { margin: 0; padding: 0; font-size: 0.9rem; font-weight: 700; border: none; }
-.sr2e-help-window .sr2e-help-gm .sr2e-help-gm-intro { margin: 0.15rem 0 0; font-size: 0.75rem; opacity: 0.8; }
+.sr2e-help-window .sr2e-help-gm .sr2e-help-gm-intro { margin: 0.15rem 0 0; font-size: 0.75rem; color: var(--sr2e-muted); }
 .sr2e-help-window .sr2e-help-body { overflow-y: auto; padding: 0.6rem 1rem 1rem; line-height: 1.45; }
 .sr2e-help-window .sr2e-help-body h2 { margin-top: 0; }
 .sr2e-help-window .sr2e-help-body kbd { padding: 0 0.25rem; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 3px; font-size: 0.85em; }
