@@ -1880,6 +1880,8 @@ export function registerSettings(): void {
   game.settings.register(SYSTEM.id, "starterKits", { scope: "world", config: false, type: Array, default: [] });
   game.settings.register(SYSTEM.id, "sessionChecklist", { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(SYSTEM.id, "tokenSetup", { scope: "world", config: false, type: Object, default: {} });
+  // 0.99.7 (tours): the "Set up your campaign" journal's Done ticks (step id → true; applications/campaign.ts).
+  game.settings.register(SYSTEM.id, "campaignSetup", { scope: "world", config: false, type: Object, default: {} });
   // v0.66.0: Item Piles and Health Estimate support (on by default when those modules are active).
   game.settings.register(SYSTEM.id, "moduleSupport", {
     name: "SR2E.Settings.moduleSupport.Name",

@@ -21888,6 +21888,98 @@
       "hiddenSheet": "(a hidden sheet: left out unless you tick it)",
       "otherNotes": "{n} other notes, such as dates read back or a thing in two files (the console lists them).",
       "duplicate": "{thing}: in more than one file; the one read last is used."
+    },
+    "Campaign": {
+      "tourTitle": "SR2e: set up your campaign",
+      "tourDescription": "Setting up a new campaign, one decision at a time: the demo, the rules, the catalogue, characters, players, tokens, a scene, NPCs and a first fight.",
+      "journalName": "SR2e: set up your campaign",
+      "folderName": "Campaign setup (SR2e)",
+      "intro": "This tour only points and explains: nothing changes until you press a button yourself. You can stop any time; the journal {journal} keeps your place, and its buttons do each step.",
+      "pageIntro": "One page per step, in order. Each page's buttons do the step or open the right place; tick a page when it is done and come back any time from the Journal tab of the sidebar. The last page, {players}, is for showing your players (the journal's Show Players button).",
+      "tickOpen": "☐ Mark as done",
+      "tickDone": "☑ Done",
+      "gmOnly": "Setting up the campaign is for the GM.",
+      "removeTitle": "Remove the setup journal",
+      "removeAsk": "Delete the \"SR2e: set up your campaign\" journal and its folder? Your ticks are kept, so a new journal (Setup, Getting started) picks up where you left off.",
+      "noDemo": "The demo is not in this world. Make it on the first page of this journal.",
+      "failed": "That step could not be finished; the console (F12) says why.",
+      "step": {
+        "demo": {
+          "title": "Try the demo first",
+          "body": "The starter demo is a small ready-made world to try the rules in: four runners, a gang, a night scene and a journal that walks you through them. Optional: press {create} in the GM panel's {setup} to make it, and {remove} there takes it all out again when you are done."
+        },
+        "rules": {
+          "title": "Rules source",
+          "body": "The rules source sets the ruleset for everyone: {book} by default, or the {revamp}, an alternate ruleset from the community. Choose one under {rules} in {setup}; you can change it later."
+        },
+        "houseRules": {
+          "title": "House rules",
+          "body": "House rules change single rule values for this world, such as target numbers, healing or melee. Optional: open {edit} to look through them; every rule you change can be switched back to the book's value."
+        },
+        "initiative": {
+          "title": "Initiative",
+          "body": "Initiative decides who acts when in a Combat Turn. {sr2} is the book's way and the default; {sr3} and {sr1} are options. Pick one under {initiative} in {setup}, or later in the combat tracker's header."
+        },
+        "catalogue": {
+          "title": "Your item catalogue",
+          "body": "A new world has only generic templates and nothing to buy: the system ships no book content. Under {catalogue} in {setup}, use {import} to bring in your own data, or type in the entries you need from your book as you go."
+        },
+        "characters": {
+          "title": "Characters",
+          "body": "Each player needs a character: you make one per player, or the players make their own (give them Foundry's Create New Actors permission in Configure Permissions, on the Settings tab of the sidebar). To make one, open the Actors tab of the sidebar on the right and press Create Actor, then press {wizard} on the sheet's {creation} tab."
+        },
+        "players": {
+          "title": "Players and characters",
+          "body": "This says which character each player plays; the player becomes the character's owner. Under {players} in {setup}, pick who plays whom, then press {save}."
+        },
+        "tokens": {
+          "title": "The party's tokens",
+          "body": "A token is a character's piece on the map. Under {tokens} in {setup}, press {party}: linked tokens, Physical and Stun bars and vision, in one click."
+        },
+        "scene": {
+          "title": "A first scene",
+          "body": "A scene is a map for the tokens to stand on. Open the Scenes tab of the sidebar and press {builder}, then walk through its steps: it makes the scene and a GM journal for it, and can start the combat."
+        },
+        "npcs": {
+          "title": "NPCs",
+          "body": "NPCs are the people the runners meet or fight. Press {generator} in the Actors tab of the sidebar, or fill in {whosThere} in the {builder}."
+        },
+        "combat": {
+          "title": "Your first combat",
+          "body": "Select the tokens in the fight, right-click one and add them to the combat tracker, then roll initiative; the GM panel's {combat} tab follows the fight. To attack, hover over the target's token and press T to target it, then attack from the sheet; the target presses {defend}, then {resist}, on the chat card. The demo journal's {fight} page shows one."
+        },
+        "sessions": {
+          "title": "Every session after this",
+          "body": "That's the campaign set up. From now on, the session checklist in {setup} lists what to do at the start and the end of each session, and a button on a line does that step."
+        }
+      },
+      "act": {
+        "tour": "Start the tour",
+        "demo": "Create the demo",
+        "rules": "Open the rules source",
+        "houseRules": "Edit house rules",
+        "initiative": "Open the initiative choice",
+        "catalogue": "Open the item catalogue",
+        "createActor": "Create a character",
+        "permissions": "Configure Permissions",
+        "sheetTour": "The character-sheet tour",
+        "players": "Open Players and characters",
+        "tokens": "Open Token setup",
+        "sceneBuilder": "Open the Scene builder",
+        "npcGenerator": "Open the NPC generator",
+        "combat": "Open the combat tab and tracker",
+        "demoFight": "Show the demo's fight",
+        "checklist": "Open the session checklist",
+        "remove": "Remove this journal"
+      },
+      "players": {
+        "title": "For your players",
+        "sheet": "Your character sheet: open the Actors tab of the sidebar on the right and double-click your character, or double-click your token on the map.",
+        "wizard": "A new character: on the sheet's {creation} tab, press {wizard}. It walks you through priorities, attributes, skills and gear, one step at a time.",
+        "defend": "When you are attacked, the attack's chat card has {defend} and {resist}: press {defend} first, then {resist}.",
+        "help": "Press {keys} for help on the window you are in.",
+        "tour": "For a guided tour of the sheet, open the Settings tab of the sidebar, then Tours, and pick {tour}."
+      }
     }
   },
   "TYPES": {
