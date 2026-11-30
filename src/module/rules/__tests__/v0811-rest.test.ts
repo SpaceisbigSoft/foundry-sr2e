@@ -355,15 +355,9 @@ describe('RA-4 siblings: sensor locks and vehicle positions know their combat', 
 });
 
 describe('RB2-9 / RB2-7: wound levels and the regex escaper', () => {
-  test('woundLevelForBoxes with a table listed high-first', () => {
-    const h = R.MAGIC_V56.healing;
-    const old = h.woundLevels;
-    try {
-      const asc = [...old].sort((a: any, b: any) => a[0] - b[0]);
-      const expect = [1, 3, 6, 10].map((n) => woundLevelForBoxes(n));
-      h.woundLevels = [...asc].reverse();
-      assert.deepEqual([1, 3, 6, 10].map((n) => woundLevelForBoxes(n)), expect);
-    } finally { h.woundLevels = old; }
+  test('woundLevelForBoxes: one table (audit 0.99.7 PRAC-8: the healing table\'s own copy is gone)', () => {
+    assert.equal(R.MAGIC_V56.healing.woundLevels, undefined);
+    assert.deepEqual([0, 1, 3, 6, 10].map((n) => woundLevelForBoxes(n)), [null, 'L', 'M', 'S', 'D']);
   });
   test('a totem tag with regex characters still matches literally', () => {
     assert.equal(totemHelpsSpirit('c++', { kind: 'c++ spirit' }), true);

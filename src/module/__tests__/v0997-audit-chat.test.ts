@@ -4,7 +4,8 @@
  *   the author's own source), the blast flag only ever makes it wait, and a player's `blastAt` gives no Power 200;
  * - PRAC-6: a card action that throws says so on screen (escaped) and turns its button on again;
  * - PRAC-14: the chain index's key without copying the log;
- * - DEAD-9: the retarget menu entry in the v14 shape, on the v14 hook only.
+ * - DEAD-9: the retarget menu entry in the v14 shape, on the v14 hook only;
+ * - SEC-A-5 follow-up: sealing older worlds' plain true names is offered to the GM, a record posted first, never automatic.
  */
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -77,7 +78,7 @@ const GM = { id: 'gm', name: 'GM', isGM: true };
 const P1 = { id: 'p1', name: 'Player One', isGM: false };
 const P2 = { id: 'p2', name: 'Player Two', isGM: false };
 const users = Object.assign([GM, P1, P2], { activeGM: { id: 'gm', isSelf: true }, get: (id: string) => [GM, P1, P2].find((u) => u.id === id) });
-g.game = { user: GM, users, settings: { get: (_s: string, k: string) => settingsNow[k] ?? false }, messages: { contents: [] }, actors: [], scenes: [] };
+g.game = { user: GM, users, settings: { get: (_s: string, k: string) => settingsNow[k] ?? false, set: async (_s: string, k: string, v: unknown) => { settingsNow[k] = v; } }, messages: { contents: [] }, actors: [], scenes: [] };
 
 /** A stub actor owned by `owners` (user ids). */
 function actor(id: string, owners: string[], extra: any = {}): any {
@@ -212,5 +213,74 @@ describe('PRAC-14 and DEAD-9 (source)', () => {
     assert.equal(typeof options[0].onClick, 'function');
     assert.equal(typeof options[0].visible, 'function');
     assert.equal(options[0].callback, undefined);
+  });
+});
+
+describe('SEC-A-5 follow-up: sealing plain true names is the GM\'s choice', () => {
+  const plainSpirit = (name: string, trueName: string) => {
+    const a: any = actor(`sp${Math.random()}`, [], { type: 'spirit', name, system: { trueName, trueNameHash: '', trueNameSalt: '' } });
+    a.update = async (u: any) => { a.system.trueName = u['system.trueName']; a.system.trueNameHash = u['system.trueNameHash']; a.system.trueNameSalt = u['system.trueNameSalt']; };
+    return a;
+  };
+
+  test('nothing is sealed on load by itself; the lead GM is asked once', async () => {
+    await setup();
+    const tn = await import('../applications/truenames.ts');
+    const s1 = plainSpirit('Azreth the free', 'Azreth');
+    g.game.actors = [s1];
+    tn._resetTrueNameOffer(); confirms.length = 0; posted.length = 0;
+    confirmAnswer = false;                               // "Not now"
+    try { assert.equal(await tn.offerTrueNameSeal(), 0); } finally { confirmAnswer = true; }
+    assert.equal(confirms.length, 1);
+    assert.equal(s1.system.trueName, 'Azreth');           // untouched
+    assert.equal(posted.length, 0);
+    assert.equal(settingsNow['trueNameSealAsked'], true);
+    // Not asked again (this session or the next load), unless from the Settings button.
+    tn._resetTrueNameOffer();
+    assert.equal(await tn.offerTrueNameSeal(), 0);
+    assert.equal(confirms.length, 1);
+    // A closed dialog (no answer) doesn't count as asked.
+    settingsNow['trueNameSealAsked'] = false; tn._resetTrueNameOffer();
+    confirmAnswer = null as any;
+    try { await tn.offerTrueNameSeal(); } finally { confirmAnswer = true; }
+    assert.equal(settingsNow['trueNameSealAsked'], false);
+    g.game.actors = [];
+  });
+
+  test('yes: the record goes to the GMs first (no rolls, names escaped), then the names are sealed', async () => {
+    await setup();
+    const tn = await import('../applications/truenames.ts');
+    const { isTrueName } = await import('../rules/truename.ts');
+    const s1 = plainSpirit('Azreth the free', ' Azreth ');
+    const s2 = plainSpirit('Odd', 'Knife} [[1d1+49]] {');
+    const sealedAlready = plainSpirit('Done', '');
+    g.game.actors = [s1, s2, sealedAlready];
+    settingsNow['trueNameSealAsked'] = true; posted.length = 0;
+    const n = await tn.offerTrueNameSeal({ force: true });    // the Settings button
+    assert.equal(n, 2);
+    assert.equal(posted.length, 1);
+    const card = posted[0];
+    assert.deepEqual(card.whisper, ['gm']);
+    assert.equal(card.rolls, undefined);
+    assert.match(card.content, /Azreth/);
+    assert.ok(!card.content.includes('[[1d1+49]]'));
+    assert.equal(s1.system.trueName, '');
+    assert.equal(await isTrueName(s1.system, 'azreth'), true);
+    assert.equal(await isTrueName(s2.system, 'Knife} [[1d1+49]] {'), true);
+    // The Settings button with nothing left: nothing asked.
+    confirms.length = 0;
+    assert.equal(await tn.offerTrueNameSeal({ force: true }), 0);
+    assert.equal(confirms.length, 0);
+    g.game.actors = [];
+  });
+
+  test('a player is never asked; chat registers the offer, not the seal', async () => {
+    await setup();
+    const tn = await import('../applications/truenames.ts');
+    g.game.user = P1;
+    try { assert.equal(await tn.offerTrueNameSeal({ force: true }), 0); } finally { g.game.user = GM; }
+    const src = readFileSync('src/module/applications/chat.ts', 'utf8');
+    assert.ok(src.includes('registerTrueNameOffer();'));
+    assert.ok(!/Hooks\.once\('ready'[^\n]*sealTrueNames/.test(src));
   });
 });

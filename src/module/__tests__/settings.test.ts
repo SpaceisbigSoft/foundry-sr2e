@@ -22,6 +22,14 @@ describe('house rules', () => {
     }
   });
 
+  test('audit 0.99.7 (PRAC-8): a stored value for a removed rule path is skipped quietly', () => {
+    assert.ok(mod.REMOVED_RULE_PATHS.includes('MAGIC_V56.healing.woundLevels'));
+    const problems = mod.applyHouseRules({ advanced: { 'MAGIC_V56.healing.woundLevels': [[1, 'L'], [4, 'M']] } });
+    assert.deepEqual(problems, []);
+    assert.equal(RULES.MAGIC_V56.healing.woundLevels, undefined);
+    mod.applyHouseRules({});
+  });
+
   test('applying, coercing and resetting', () => {
     const problems = mod.applyHouseRules({ values: { 'RANGE_TN.short': '3', 'COMBAT.melee.opposed': false }, advanced: { 'COMBAT.prone.targetMelee': -1, 'NOPE.x': 1, 'MIN_TARGET_NUMBER': 'abc' } });
     assert.equal(RULES.RANGE_TN.short, 3);

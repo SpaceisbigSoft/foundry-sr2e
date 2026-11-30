@@ -7139,7 +7139,7 @@ export class SR2Actor extends Actor {
       if (!a) return { cost: 0, from: 0, to: 0, ok: false, reason: tx('SR2E.Text.Actor.noSuchAttribute'), label: key };
       const from = a.natural ?? a.base;
       // v0.73.0 (O38): Exceptional Attribute raises the maximum; raising above the racial maximum costs the dearer band
-      // (RULES.CHARACTERS_V73.qualities / karmaAboveRacial; attributeKarmaCost = attributeCost with that switch off).
+      // (RULES.CHARACTERS_V73.qualities / karmaAboveRacial; attributeKarmaCost with that switch off).
       const mx = this.usesMetatypeSafe() ? attributeMaximumsWith(this.sys.metatype, key as any, this.sys.qualities ?? []) : { natural: 99, augmented: 99 };
       const c = attributeKarmaCost({ to: from + 1, max: mx.natural, augmented: mx.augmented });
       return { cost: c.cost, ok: c.ok, reason: c.reason, from, to: from + 1, label: key.charAt(0).toUpperCase() + key.slice(1) + (c.band === 'aboveRacial' ? tx('SR2E.Text.Actor.aboveTheRacialMaximum') : '') };
@@ -7912,15 +7912,22 @@ export class SR2Actor extends Actor {
     return r;
   }
 
-  /** v0.61.0: what this actor hears with: working cyberears plus an adept's improved hearing. */
   /**
-   * Audit 0.99.7 (SEC-A-5): the true names still kept as text on spirits (worlds from before 0.99.7), world actors
-   * and unlinked tokens alike, replaced by their fingerprints. The lead GM's client, once per load.
+   * Audit 0.99.7 (SEC-A-5): the spirits (world actors and unlinked tokens) that still keep their true name as text
+   * (worlds from before 0.99.7).
    */
-  static async sealTrueNames(): Promise<number> {
-    if (!(game as any).user?.isGM) return 0;
+  static plainTrueNameSpirits(): any[] {
     const spirits: any[] = [...((game as any).actors ?? [])].filter((a: any) => a?.type === 'spirit');
     for (const sc of [...((game as any).scenes ?? [])]) for (const t of [...(sc.tokens ?? [])]) if (!t.actorLink && t.actor?.type === 'spirit') spirits.push(t.actor);
+    return spirits.filter((a: any) => String(a?.system?.trueName ?? '').trim());
+  }
+
+  /**
+   * Audit 0.99.7 (SEC-A-5): replace those plain true names by their fingerprints (GM). Never run by itself: the GM
+   * chooses it, after the names were posted to the GMs as a record (applications/truenames.ts).
+   */
+  static async sealTrueNames(spirits: any[] = SR2Actor.plainTrueNameSpirits()): Promise<number> {
+    if (!(game as any).user?.isGM) return 0;
     let n = 0;
     for (const a of spirits) {
       const sealed = await sealTrueName(a.system?.trueName);
@@ -7936,6 +7943,7 @@ export class SR2Actor extends Actor {
     return canHear({ ears, range: range === 'high' || range === 'low' ? range : 'normal' });
   }
 
+  /** v0.61.0: what this actor hears with: working cyberears plus an adept's improved hearing. */
   hearingNow(): ReturnType<typeof earsDerived> {
     const ears = (this.sys.derived?.cyber?.ears ?? earsDerived([])) as ReturnType<typeof earsDerived>;
     return { ...ears, adept: Boolean(this.sys.derived?.vision?.hearing) };

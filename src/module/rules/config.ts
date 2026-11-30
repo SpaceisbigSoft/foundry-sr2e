@@ -2883,8 +2883,8 @@ export const RULES = {
    *   Armor...). The spell's Effects fields give the change; with "per success" each `step` successes
    *   add one more (capped at the Force when `capAtForce`). `reflexesExclusive`: initiative dice from
    *   spells don't stack with wired / boosted reflexes or adept reflexes (the best counts).
-   * - `healing`: a health spell set to drain "by the wound" drains at the level of the wound it heals
-   *   (`woundLevels`: boxes on the track → level; the highest level reached). A Treat spell only works
+   * - `healing`: a health spell set to drain "by the wound" drains at the level of the wound it heals (the level the
+   *   boxes reach by BOXES_PER_LEVEL; audit 0.99.7 PRAC-8: its own `woundLevels` copy is gone). A Treat spell only works
    *   within `treatHours` hours of the newest damage (0 = any time); `treatBlock` refuses, else warns.
    * - `touch`: a touch-range spell needs no line of sight but contact. Against an unwilling target the
    *   caster first rolls `skill` (defaulting as usual) vs `tn`, opposed by the target's `defense`
@@ -2924,7 +2924,7 @@ export const RULES = {
    */
   MAGIC_V56: {
     spellEffects: { reflexesExclusive: true, step: 1, capAtForce: true },
-    healing: { woundLevels: [[1, 'L'], [3, 'M'], [6, 'S'], [10, 'D']] as ReadonlyArray<readonly [number, 'L' | 'M' | 'S' | 'D']>, treatHours: 1, /* v0.92.3: Treat "must" be within one hour (Core p. 155): true (was false, a warning) */ treatBlock: true },
+    healing: { treatHours: 1, /* v0.92.3: Treat "must" be within one hour (Core p. 155): true (was false, a warning) */ treatBlock: true },
     touch: { skill: 'Unarmed Combat', tn: 4, opposed: true, defense: 'quickness' as 'quickness' | 'reaction' | 'body', reachMetres: 2, distance: 'warn' as 'warn' | 'block' | 'off' },
     learning: { enabled: true, skill: 'Sorcery', daysPerForce: 1, site: 'warn' as 'warn' | 'block' | 'off' },
     permanent: { enabled: true, turnsPerForce: 1, secondsPerTurn: 0, undoHealing: true },

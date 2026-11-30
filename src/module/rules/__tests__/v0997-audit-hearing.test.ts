@@ -33,4 +33,13 @@ describe('DEAD-3: sound frequency in hearing perception', () => {
     assert.ok(en.SR2E.Notify.Actor.cantHearHigh.includes('{name}'));
     assert.ok(en.SR2E.Notify.Actor.cantHearLow.includes('{name}'));
   });
+
+  test('the Perception dialog offers sounds above and below human range and passes the range', () => {
+    const sheets = readFileSync('src/module/applications/sheets.ts', 'utf8');
+    assert.match(sheets, /<option value="hearing-high">\$\{tx\('SR2E\.Dialog\.Sheet\.hearingHigh'\)\}<\/option><option value="hearing-low">/);
+    assert.match(sheets, /range: el\.sense\.value === "hearing-high" \? "high" : el\.sense\.value === "hearing-low" \? "low" : "normal"/);
+    assert.match(sheets, /\.\.\.\(r\.sense === "hearing" \? \{ range: r\.range \} : \{\}\)/);
+    const en = JSON.parse(readFileSync('public/lang/en.json', 'utf8'));
+    assert.ok(en.SR2E.Dialog.Sheet.hearingHigh && en.SR2E.Dialog.Sheet.hearingLow);
+  });
 });
