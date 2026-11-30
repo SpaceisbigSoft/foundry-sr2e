@@ -174,9 +174,27 @@ describe('v0.60.0 regions (glue)', () => {
     await new Promise((r) => setTimeout(r, 10));
     assert.equal(detected.length, 1);
     const late2: any = { ...late, uuid: 'Scene.s.Token.t4', actor: { uuid: 'Actor.late2', id: 'late2', system: {} } };
-    fire('updateToken', late2, { x: 1150 }, { sr2eWatchedBefore: [] });
+    // v0.99.7 (audit SEC-A-4): the mover's list counts only from a GM's client.
+    const usersGet = (g.game.users as any).get;
+    (g.game.users as any).get = (id: string) => (id === 'gm' ? { id: 'gm', isGM: true } : id === 'p1' ? { id: 'p1', isGM: false } : undefined);
+    fire('updateToken', late2, { x: 1150 }, { sr2eWatchedBefore: [] }, 'gm');
     await new Promise((r) => setTimeout(r, 10));
     assert.equal(detected.length, 2);
+    // A player's client claiming the token already stood in the camera's view: ignored (no record, so no entry noticed,
+    // and no forged list either).
+    const late3: any = { ...late, uuid: 'Scene.s.Token.t5', actor: { uuid: 'Actor.late3', id: 'late3', system: {} } };
+    fire('updateToken', late3, { x: 1150 }, { sr2eWatchedBefore: ['c'] }, 'p1');
+    // A player's forged empty list doesn't make a walk-in either (only a GM's list is read).
+    const late4: any = { ...late, uuid: 'Scene.s.Token.t6', actor: { uuid: 'Actor.late4', id: 'late4', system: {} } };
+    fire('updateToken', late4, { x: 1150 }, { sr2eWatchedBefore: [] }, 'p1');
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(detected.length, 2);
+    // Foundry's own record of the move's origin (outside the camera) is read instead: a walk-in.
+    const late5: any = { ...late, uuid: 'Scene.s.Token.t7', movement: { origin: { x: 0, y: 0 } }, actor: { uuid: 'Actor.late5', id: 'late5', system: {} } };
+    fire('updateToken', late5, { x: 1150 }, { sr2eWatchedBefore: ['c'] }, 'p1');
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(detected.length, 3);
+    (g.game.users as any).get = usersGet;
     site.system.devices[0]!.bypassed = true;
     // Only the active GM's client watches.
     g.game.users.activeGM = { isSelf: false };
@@ -184,7 +202,7 @@ describe('v0.60.0 regions (glue)', () => {
     runner.x = 0; fire('updateToken', runner, { x: 0 });
     runner.x = 1100; fire('updateToken', runner, { x: 1100 });
     await new Promise((r) => setTimeout(r, 10));
-    assert.equal(detected.length, 2);
+    assert.equal(detected.length, 3);
   });
 
   test('v0.96.4: Foundry v14 animates doc.x: the entry is read from the update, not the old spot', async () => {

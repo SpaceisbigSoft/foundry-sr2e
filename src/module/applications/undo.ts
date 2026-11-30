@@ -356,13 +356,26 @@ function stash(doc: any, changes: any, options: any, key: string, source: any): 
   } catch (err) { console.warn('sr2e | undo: could not note the change', err); }
 }
 
-/** GM clients log; an undo's own changes (flagged) and what this client sets off just after one aren't logged. Other users' changes always are. */
-const gmLogs = (options: any, doc: any, userId: string): boolean => Boolean(game.user?.isGM) && !options?.sr2eUndoing && !doc?.pack
-  && !(userId === game.user?.id && SR2Undo.undoing) && !options?.isUndo;
+/**
+ * v0.99.7 (audit SEC-A-4): whether the user who made a change is a GM. Update options travel unchanged from the client
+ * that made the change, so the "this is an undo" options (`sr2eUndoing`, Foundry's `isUndo`) are read only from a
+ * GM's change: a player's client setting them can't keep their own edits out of the GM's log, or make it forget.
+ */
+export function changeByGm(userId: string | undefined): boolean {
+  if (!userId) return false;
+  const me: any = game.user;
+  if (me && me.id === userId) return Boolean(me.isGM);
+  return Boolean((game as any).users?.get?.(userId)?.isGM);
+}
 
-/** Foundry's own (canvas) undo: not a new step, and the log forgets what it put back. */
-function coreUndo(options: any, doc: any, op: 'update' | 'create' | 'delete', paths: string[] = []): void {
-  if (!options?.isUndo || !game.user?.isGM || doc?.pack) return;
+/** GM clients log; an undo's own changes (flagged) and what this client sets off just after one aren't logged. Other users' changes always are. */
+export const gmLogs = (options: any, doc: any, userId: string): boolean => Boolean(game.user?.isGM) && !doc?.pack
+  && !(changeByGm(userId) && (options?.sr2eUndoing || options?.isUndo))
+  && !(userId === game.user?.id && SR2Undo.undoing);
+
+/** Foundry's own (canvas) undo: not a new step, and the log forgets what it put back (a GM's undo only). */
+function coreUndo(options: any, doc: any, op: 'update' | 'create' | 'delete', paths: string[] = [], userId?: string): void {
+  if (!options?.isUndo || !game.user?.isGM || doc?.pack || !changeByGm(userId)) return;
   SR2Undo.forget(op, String(doc.uuid), paths);
 }
 
@@ -372,7 +385,7 @@ export function registerUndoHooks(): void {
   for (const name of [...LOGGED_DOCS, 'Region'] as string[]) {
     Hooks.on(`preUpdate${name}`, (doc: any, changes: any, options: any) => { if (follows(name)) stash(doc, changes, options, String(doc.uuid), sourceOf(doc)); });
     Hooks.on(`update${name}`, (doc: any, changed: any, options: any, userId: string) => {
-      coreUndo(options, doc, 'update', changePaths(changed));
+      coreUndo(options, doc, 'update', changePaths(changed), userId);
       if (!follows(name) || !gmLogs(options, doc, userId)) return;
       if (name === 'Setting' && !loggedSetting(String(doc.key ?? ''))) return;
       if (name === 'Token' && RULES.GM_TOOLS.undo.skipTokenMoves && onlyMoves(changed)) return;
@@ -389,7 +402,7 @@ export function registerUndoHooks(): void {
         ...(name === 'Setting' ? { settingKey: String(doc.key) } : {}) }, userId);
     });
     Hooks.on(`create${name}`, (doc: any, options: any, userId: string) => {
-      coreUndo(options, doc, 'delete');
+      coreUndo(options, doc, 'delete', [], userId);
       if (!follows(name) || !gmLogs(options, doc, userId)) return;
       if (name === 'Setting' && !loggedSetting(String(doc.key ?? ''))) return;
       SR2Undo.record({ op: 'create', docName: name, uuid: String(doc.uuid), name: nameOf(doc),
@@ -397,7 +410,7 @@ export function registerUndoHooks(): void {
         ...(name === 'Setting' ? { settingKey: String(doc.key) } : {}) }, userId);
     });
     Hooks.on(`delete${name}`, (doc: any, options: any, userId: string) => {
-      coreUndo(options, doc, 'create');
+      coreUndo(options, doc, 'create', [], userId);
       if (!follows(name) || !gmLogs(options, doc, userId) || undoSkipsChange(name, 'delete', options)) return;
       if (name === 'Setting' && !loggedSetting(String(doc.key ?? ''))) return;
       let data: unknown = null;

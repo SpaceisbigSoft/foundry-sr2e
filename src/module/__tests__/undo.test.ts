@@ -387,7 +387,10 @@ describe('v0.51.0 undo log', () => {
     await wall.update({ ds: 1 });
     assert.equal(SR2Undo.steps().length, 1);
     SR2Undo.endQuiet();
-    await wall.update({ ds: 0 }, { isUndo: true });
+    // v0.99.7 (audit SEC-A-4): read only from a GM's change (the options travel from the changing client).
+    const was = g.__userId;
+    g.__userId = 'gm1';
+    try { await wall.update({ ds: 0 }, { isUndo: true }); } finally { g.__userId = was; }
     assert.equal(SR2Undo.steps().length, 0);
   });
 });

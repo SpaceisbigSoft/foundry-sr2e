@@ -296,6 +296,24 @@ function wardMove(doc: any, change: any, userId: string): boolean {
   return true;
 }
 
+/**
+ * v0.99.7 (audit SEC-A-4): where a token stood before a move the GM has no record of (a scene not loaded since a
+ * reload). The mover's own `sr2eWatchedBefore` only from a GM's client (a player's could name every region, so no
+ * camera notices them); otherwise the move's origin as Foundry reports it (`doc.movement.origin`), else `now` (no
+ * false entry). Exported for the tests.
+ */
+export function watchedBeforeFor(doc: any, options: any, userId: string | undefined, now: string[]): string[] {
+  const mover: any = userId ? (game as any).users?.get?.(userId) : null;
+  if (mover?.isGM && Array.isArray(options?.sr2eWatchedBefore)) return options.sr2eWatchedBefore.map(String);
+  const o: any = doc?.movement?.origin;
+  if (o && Number.isFinite(Number(o.x)) && Number.isFinite(Number(o.y))) {
+    const size = Number(doc.parent?.grid?.size ?? (globalThis as any).canvas?.grid?.size ?? 100) || 100;
+    const at = { x: Number(o.x) + (Number(o.width ?? doc.width ?? 1) * size) / 2, y: Number(o.y) + (Number(o.height ?? doc.height ?? 1) * size) / 2, elevation: Number(o.elevation ?? doc._source?.elevation ?? doc.elevation ?? 0) };
+    return watchedIdsAt(doc.parent, at);
+  }
+  return now;
+}
+
 export function registerRegionHooks(): void {
   Hooks.on('renderRegionConfig', (app: any, html: HTMLElement) => {
     try { decorateRegionConfig(app, html); } catch (err) { console.warn('sr2e | region config', err); }
@@ -326,13 +344,13 @@ export function registerRegionHooks(): void {
     const p = movedPoint(doc);
     if (p) options.sr2eWatchedBefore = watchedIdsAt(doc.parent, p);
   });
-  Hooks.on('updateToken', (doc: any, change: any, options: any) => {
+  Hooks.on('updateToken', (doc: any, change: any, options: any, userId?: string) => {
     if (change?.x === undefined && change?.y === undefined && change?.elevation === undefined) return;
     if (!gmWindow()) return;
     const p = movedPoint(doc, change);
     if (!p) return;
     const now = watchedIdsAt(doc.parent, p);
-    const before = lastSeen.get(String(doc.uuid)) ?? (Array.isArray(options?.sr2eWatchedBefore) ? options.sr2eWatchedBefore : now);
+    const before = lastSeen.get(String(doc.uuid)) ?? watchedBeforeFor(doc, options, userId, now);
     lastSeen.set(String(doc.uuid), now);
     if (!isLeadGm()) return;
     for (const id of enteredRegions(before, now)) {
