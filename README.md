@@ -57,7 +57,7 @@ You need **Foundry VTT version 14** (older versions won't load it) and your own 
 
 | Playing | Every tool in one place |
 |---|---|
-| ![A character sheet beside an attack in chat: Defend, then Resist, with the outcome banners](public/media/screenshot-play.png) | ![The SR2e tools window, listing every tool with its hotkey](public/media/screenshot-tools.png) |
+| ![A character sheet beside an attack in chat: Defend, then Resist, with the outcome banners](public/media/screenshot-play.png) | ![The SR2e tools window: every tool grouped by what you are doing, with a search and each hotkey](public/media/screenshot-tools.png) |
 
 **Setting up a campaign:** the GM panel's *Getting started* beside the *SR2e: set up your campaign* journal, one page per step with its buttons and *Done* ticks.
 
