@@ -14,6 +14,7 @@
  * It imports nothing from documents/ or the sheets (they call into this file).
  */
 import { SYSTEM_ID } from '../config/system.ts';
+import { rollInfoFlag } from '../rules/rollinfo.ts';
 import { RULES } from '../rules/config.ts';
 import { successTest, type DiceRoller, type TargetNumberModifier } from '../rules/dice.ts';
 import { escHtml } from '../rules/html.ts';
@@ -209,7 +210,7 @@ export async function maskTest(viewer: any, subject: any, roll?: DiceRoller, ret
   const r = await successTest({ dice: num(viewer.system?.derived?.magic), targetNumber: Math.max(RULES.MIN_TARGET_NUMBER, num(subject.system?.derived?.magic)), modifiers: retry ? [{ id: 'maskRetry96', label: tx('SR2E.Sorcery96.Mod.maskRetry'), value: 2 }] : [], roll: roll ?? roller(rolls) });
   const seen = r.successes >= th.need;
   // SEC-A-1 (audit 0.99.7): no rolls on this GM-only card (a message's rolls reach every client).
-  await post({ speaker: alias(), whisper: gmIds(), content: `${resultLine(tx('SR2E.Sorcery96.Card.maskTest', { viewer: viewer.name, subject: subject.name }), r)}<p>${seen ? tx('SR2E.Sorcery96.Card.maskSeen', { need: th.need }) : tx('SR2E.Sorcery96.Card.maskHolds', { need: th.need })}</p>` });
+  await post({ speaker: alias(), whisper: gmIds(), flags: { [SYSTEM_ID]: rollInfoFlag(rolls) }, content: `${resultLine(tx('SR2E.Sorcery96.Card.maskTest', { viewer: viewer.name, subject: subject.name }), r)}<p>${seen ? tx('SR2E.Sorcery96.Card.maskSeen', { need: th.need }) : tx('SR2E.Sorcery96.Card.maskHolds', { need: th.need })}</p>` });
   return seen;
 }
 

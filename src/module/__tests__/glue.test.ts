@@ -8257,10 +8257,16 @@ describe("v0.51.0 GM tools: calculator roll, healing several, panel rows", () =>
     assert.match(card.content, /Guard &lt;Perception&gt;/);
     assert.match(card.content, /sr2e-banner/);
     assert.equal(card.flags.shadowrun2e_unified.gmRoll.successes, 1);
+    // Audit 0.99.7 (review 2 M3): no rolls on the private card, but a roll flag, so the GM panel's recent rolls lists it.
+    assert.equal(card.rolls, undefined);
+    assert.ok(card.flags.shadowrun2e_unified.rollInfo.count >= 1);
+    const { recentRollRow } = await import("../applications/groups.ts");
+    assert.ok(recentRollRow(card, (h: string) => h));
     faces.push(1, 1);
     await SR2Actor.gmRoll({ dice: 2, targetNumber: 4, public: true });
     assert.equal(chat.at(-1).whisper, undefined);
     assert.equal(chat.at(-1).flags.shadowrun2e_unified.gmRoll.botch, true);
+    assert.equal(chat.at(-1).flags.shadowrun2e_unified.rollInfo, undefined);
   });
 
   test("healing several: boxes off one track, both, or cleared; owners only; one GM card", async () => {

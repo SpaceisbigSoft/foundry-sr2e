@@ -20,6 +20,7 @@ import { SYSTEM } from '../config/system.ts';
 import { deltaSafeUpdate } from '../helpers/flags.ts';
 import { undoFieldsToKeep } from '../rules/trust.ts';
 import { escHtml } from '../rules/html.ts';
+import { hasRolls } from '../rules/rollinfo.ts';
 import {
   RULES, beforeValues, afterValues, inverseUpdate, changedSince, logChange, newestStep, describeEntry, fieldLabel,
   cardTitle, sanitizeLog, stepChecks, pickUndo, purgeHistory, changePaths, forgetMatch, pathsOverlap, stepLabel, undoDocsV73, undoSkipsChange, type UndoStep, type UndoEntry, type FieldChange,
@@ -74,8 +75,8 @@ export function nameOf(doc: any): string {
   return String(doc?.name ?? doc?.id ?? '');
 }
 
-/** Plain chat: no system flags and no dice (typed chat, not a game change). */
-export const isPlainChat = (msg: any): boolean => !msg?.flags?.[SYSTEM.id] && !(msg?.rolls?.length);
+/** Plain chat: no system flags and no dice (typed chat, not a game change). A GM-only card's roll flag counts as dice (rules/rollinfo.ts). */
+export const isPlainChat = (msg: any): boolean => !msg?.flags?.[SYSTEM.id] && !hasRolls(msg);
 
 /** The source a change is compared against (a setting is just its stored value). */
 const sourceOf = (doc: any): any => (doc?.documentName === 'Setting' ? { value: doc._source?.value } : doc?._source);

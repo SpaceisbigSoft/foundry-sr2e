@@ -1,4 +1,5 @@
 import { guessSpiritKind } from '../rules/spiritkind.ts';
+import { rollInfoFlag } from '../rules/rollinfo.ts';
 import { attributeDisplayLabel } from '../rules/customlists.ts';
 import {
   successTest, tagDice, woundTnModifiers, privacyFor, regionBackgroundSources, regionWeather, regionEnvironmentTags,
@@ -4679,7 +4680,7 @@ export class SR2Actor extends Actor {
       speaker: { alias: tx('SR2E.Card.Actor.gm') },
       content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.groupRollTn', { what: escText(what), tn })}</h3><table class="sr2e-group"><tr><th>${tx('SR2E.Card.Actor.who')}</th><th>${tx('SR2E.Card.Actor.dice2')}</th><th>${tx('SR2E.Card.Actor.tn2')}</th><th>${tx('SR2E.Card.Actor.successes3')}</th></tr>${rows.map((r) => `<tr><td>${escText(r.name)}${r.note ? ` <em>(${escText(r.note)})</em>` : ''}</td><td>${r.dice}</td><td>${r.tn}</td><td>${r.botch ? `<strong class="sr2e-botch">${tx('SR2E.Card.Actor.disaster2')}</strong>` : `<strong>${r.successes}</strong>`}</td></tr>`).join('')}</table></div>`,
       // SEC-A-1 (audit 0.99.7): a GM-only card carries no rolls (a message's rolls reach every client); the dice are in its text.
-      ...(opts.public ? { rolls } : { whisper: gms }),
+      ...(opts.public ? { rolls } : { whisper: gms, flags: { [SYSTEM_ID]: rollInfoFlag(rolls) } }),
     });
     return rows.map((r) => ({ name: r.name, successes: r.successes, botch: r.botch }));
   }
@@ -4716,7 +4717,7 @@ export class SR2Actor extends Actor {
       speaker: { alias: tx('SR2E.Card.Actor.gm') },
       content: outcomeBanner({ kind: 'plain', botch: r.botch, successes: r.successes }, html) + html,
       ...(o.public ? { rolls } : {}),
-      flags: { [SYSTEM_ID]: { gmRoll: { dice: r.totalDice, targetNumber: r.targetNumber, successes: r.successes, botch: r.botch } } },
+      flags: { [SYSTEM_ID]: { gmRoll: { dice: r.totalDice, targetNumber: r.targetNumber, successes: r.successes, botch: r.botch }, ...(o.public ? {} : rollInfoFlag(rolls)) } },
       ...(o.public ? {} : { whisper: gms }),
     });
     return r;
@@ -4908,7 +4909,7 @@ export class SR2Actor extends Actor {
       ] };
       await ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }), content: SR2Actor.contestContent(contest),
-        ...(opts.whisper ? { whisper: gms, blind: true } : { rolls }), flags: { [SYSTEM_ID]: { contest } },
+        ...(opts.whisper ? { whisper: gms, blind: true } : { rolls }), flags: { [SYSTEM_ID]: { contest, ...(opts.whisper ? rollInfoFlag(rolls) : {}) } },
       });
       return { noticed, net: noticed ? mine.successes : 0 };
     }
@@ -4924,7 +4925,7 @@ export class SR2Actor extends Actor {
     ] };
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }), content: SR2Actor.contestContent(contest),
-      ...(opts.whisper ? { whisper: gms, blind: true } : { rolls }), flags: { [SYSTEM_ID]: { contest } },
+      ...(opts.whisper ? { whisper: gms, blind: true } : { rolls }), flags: { [SYSTEM_ID]: { contest, ...(opts.whisper ? rollInfoFlag(rolls) : {}) } },
     });
     return { noticed, net: o.winner === 'initiator' ? o.net : 0 };
   }
@@ -5170,7 +5171,7 @@ export class SR2Actor extends Actor {
     return ChatMessage.create({
       speaker: message.speaker, content: `${SR2Actor.contestContent(nc)}<p class="hint">${escText(note)}</p>`, ...keepAuthor,
       ...(message.whisper?.length ? { whisper: [...message.whisper], blind: Boolean(message.blind) } : { rolls }),
-      flags: { [SYSTEM_ID]: { contest: nc, ...SR2Actor.contestFlags(nc) } },
+      flags: { [SYSTEM_ID]: { contest: nc, ...SR2Actor.contestFlags(nc), ...(message.whisper?.length ? rollInfoFlag(rolls) : {}) } },
     }).then(async (m: any) => { await SR2Actor.#findRescored(nc); return m; });
   }
 
@@ -5946,7 +5947,7 @@ export class SR2Actor extends Actor {
     }
     if (!rows.length) return [];
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: gms, blind: true,
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: gms, blind: true, flags: { [SYSTEM_ID]: rollInfoFlag(rolls) }, 
       content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.whoRecognises', { name: escText(this.name) })}</h3><p>${book ? (pub != null ? tx('SR2E.Card.Core923.recognitionPublic', { tn, rep }) : tx('SR2E.Card.Core923.recognitionPrivate', { tn, rep })) : tx('SR2E.Card.Actor.vsTnPublicAwareness', { attr: escText(cap(attr)), tn, recognitionBaseTn: RULES.CHARACTERS_V58.recognition.baseTn, pa })}</p></div><ul>${rows.join('')}</ul><p>${who.length ? `<strong>${tx('SR2E.Card.Actor.recognised')}</strong> ${tx('SR2E.Card.Actor.by5', { who: who.map(escText).join(', ') })}` : tx('SR2E.Card.Actor.noOneRecognisesThem')}</p>` });
     return who;
   }
@@ -6141,7 +6142,7 @@ export class SR2Actor extends Actor {
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: [...new Set([...gms, (game as any).user?.id])],
       content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.sweepsForBugs', { name: escText(this.name), targetName: escText(target.name) })}</h3><p>${tx('SR2E.Card.Actor.rating', { scName: escText(sc.name), rating })}</p></div><p>${found.length ? `<strong>${tx('SR2E.Card.Actor.found')}</strong> ${found.map(escText).join(', ')}.` : `<strong>${tx('SR2E.Card.Actor.nothingFound')}</strong>`}</p>${buttons.length ? `<p>${buttons.join(' ')}</p>` : ''}` });
-    if (rows.length) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: gms, blind: true, content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> ${tx('SR2E.Card.Actor.theSweepOf', { targetName: escText(target.name) })}</p><ul>${rows.join('')}</ul>` });
+    if (rows.length) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: gms, blind: true, flags: { [SYSTEM_ID]: rollInfoFlag(rolls) }, content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> ${tx('SR2E.Card.Actor.theSweepOf', { targetName: escText(target.name) })}</p><ul>${rows.join('')}</ul>` });
     return found;
   }
 
@@ -6197,7 +6198,7 @@ export class SR2Actor extends Actor {
     // With 'netSuccess' the fake rolls back: its rating vs the checker's rating; the checker needs more.
     const forger = RULES.STREET_V61.identity.spottedOn === 'netSuccess' ? await successTest({ dice: Math.max(0, Number(idn.rating ?? 0)), targetNumber: Math.max(RULES.MIN_TARGET_NUMBER, checkerRating), roll: foundryRoller(rolls) }) : null;
     const o = idCheckOutcome(r.successes, forger?.successes ?? 0);
-    await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Actor.idCheck') }, whisper: gms, ...(isGmNow() ? {} : { blind: true }),
+    await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Actor.idCheck') }, whisper: gms, ...(isGmNow() ? {} : { blind: true }), flags: { [SYSTEM_ID]: rollInfoFlag(rolls) },
       content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> ${forger ? tCount(r.successes, 'SR2E.Card.Actor.sRatingAgainstARatingCheckerFake', { name: escText(this.name), name2: escText(it.name), idnRating: escText(idn.rating), checkerRating, dice: t.dice, tn: t.tn, forgerSuccesses: forger.successes }) : tCount(r.successes, 'SR2E.Card.Actor.sRatingAgainstARatingChecker', { name: escText(this.name), name2: escText(it.name), idnRating: escText(idn.rating), checkerRating, dice: t.dice, tn: t.tn })} <strong>${escText(o.note)}</strong></p>` });
     return { spotted: o.spotted };
   }
@@ -6483,7 +6484,7 @@ export class SR2Actor extends Actor {
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }), ...(opts.whisper ? { whisper: gms, blind: true } : { rolls }),
-      content: SR2Actor.contestContent(contest), flags: { [SYSTEM_ID]: { contest } },
+      content: SR2Actor.contestContent(contest), flags: { [SYSTEM_ID]: { contest, ...(opts.whisper ? rollInfoFlag(rolls) : {}) } },
     });
     return out;
   }
@@ -6782,7 +6783,7 @@ export class SR2Actor extends Actor {
       const rolls: any[] = [];
       const r = await successTest({ dice: heat, targetNumber: h.traceTn, roll: foundryRoller(rolls) });
       const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-      await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Actor.heat') }, whisper: gms, blind: true,
+      await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Actor.heat') }, whisper: gms, blind: true, flags: { [SYSTEM_ID]: rollInfoFlag(rolls) },
         content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(tx('SR2E.Card.Actor.sHeatVs', { itemName: item.name, heat, traceTn: h.traceTn }), r)}<p>${r.successes > 0 ? `<strong>${tx('SR2E.Card.Actor.wordGetsAround')}</strong> ${tx('SR2E.Card.Actor.someoneIsAskingWhoSold', { itemName: escText(item.name), plural: escText(plural(r.successes, 'success')) })}` : tx('SR2E.Card.Actor.theSaleGoesUnnoticed')}</p>` });
     }
     const q = Number(item.system.quantity ?? 1);
@@ -14716,7 +14717,7 @@ export class SR2Actor extends Actor {
     const dt = M923.datatrailHolds(d6, left);
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
     // Review fix: made on the decker's client at a jack-out: blind, so its player doesn't read the GM's card.
-    await ChatMessage.create({ speaker: { alias: t.icName }, whisper: gms, ...(isGmNow() ? {} : { blind: true }), content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> · ${tx('SR2E.Card.Actor.datatrail923', { name: escText(this.name), turns: dt.turns, left })}</p>` });
+    await ChatMessage.create({ speaker: { alias: t.icName }, whisper: gms, ...(isGmNow() ? {} : { blind: true }), flags: { [SYSTEM_ID]: rollInfoFlag(rolls) }, content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> · ${tx('SR2E.Card.Actor.datatrail923', { name: escText(this.name), turns: dt.turns, left })}</p>` });
     if (dt.completes) await this.#completeTrace(t);
   }
 
@@ -15686,10 +15687,10 @@ export class SR2Actor extends Actor {
     await ChatMessage.create({
       speaker: { alias: host.name },
       content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(roll.label, roll.result)}${body}`,
-      // SEC-A-1 (audit 0.99.7): no rolls on this GM-only card; the dice are in its text.
+      // SEC-A-1 (audit 0.99.7): no rolls on this GM-only card; the dice are in its text (review 2 M3: a roll flag instead).
       whisper: gms,
       blind: true,
-      flags,
+      flags: { ...flags, [SYSTEM_ID]: { ...((flags as any)[SYSTEM_ID] ?? {}), ...rollInfoFlag(roll.rolls) } },
     });
   }
 
@@ -21897,7 +21898,7 @@ export class SR2Actor extends Actor {
       speaker: { alias: this.name },
       content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(tx('SR2E.Card.Actor.watchesFor', { name: d.name, kind: d.kind, rating: d.rating, part: pool ? tx('SR2E.Card.Actor.controlPool2', { pool }) : '', intruderName: intruder.name }), dev)}${describeResult(`${intruder.name}: ${stealth > 0 ? `${det.skill} ${stealth}` : tx('SR2E.Card.Actor.no', { detSkill: det.skill, detAttribute: cap(det.attribute) })}`, intr)}
         <p>${out.detected ? `<strong>${tx('SR2E.Card.Actor.isDetected', { intruderName: escText(intruder.name) })}</strong> ${tx('SR2E.Card.Actor.net3', { outNet: out.net })}` : `<strong>${tx('SR2E.Card.Actor.slipsByUnseen', { intruderName: escText(intruder.name) })}</strong>`}</p>`,
-      whisper: gms, blind: true,
+      whisper: gms, blind: true, flags: { [SYSTEM_ID]: rollInfoFlag(rolls) },
     });
     if (out.detected) await SR2Actor.changeSite(this, { add: out.tally, minAlert: out.minAlert }, tx('SR2E.Card.Actor.detects', { name: d.name, intruderName: intruder.name }), this.uuid as string);
     return { detected: out.detected };
@@ -22000,7 +22001,7 @@ export class SR2Actor extends Actor {
         lockS = r.successes;
         next.lockSuccesses = lockS;
         const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-        await ChatMessage.create({ speaker: { alias: site?.name ?? tx('SR2E.Card.Actor.security') }, whisper: gms, blind: true,
+        await ChatMessage.create({ speaker: { alias: site?.name ?? tx('SR2E.Card.Actor.security') }, whisper: gms, blind: true, flags: { [SYSTEM_ID]: rollInfoFlag(rolls) },
           content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(tx('SR2E.Card.Actor.ratingVsTheDeviceS', { bpDeviceName: bp.deviceName, wwAnswers: ww.answers, bpLockRating: bp.lockRating, bpDeception: bp.deception }), r)}` });
       }
       const v = voiceOutcome(snap.successes, lockS);
@@ -22065,7 +22066,7 @@ export class SR2Actor extends Actor {
         next.tamperRolled = true;
         next.tampered = tamperTrips(r.successes, snap.successes);
         const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-        await ChatMessage.create({ speaker: { alias: site?.name ?? tx('SR2E.Card.Actor.security') }, whisper: gms, blind: true,
+        await ChatMessage.create({ speaker: { alias: site?.name ?? tx('SR2E.Card.Actor.security') }, whisper: gms, blind: true, flags: { [SYSTEM_ID]: rollInfoFlag(rolls) },
           content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(tx('SR2E.Card.Actor.sTamperAlarmVs', { bpDeviceName: bp.deviceName, bpTamper: bp.tamper, tn }), r)}<p>${next.tampered ? `<strong>${tx('SR2E.Card.Actor.theTamperAlarmTrips2')}</strong> ${tx('SR2E.Card.Actor.vsTheBypassS', { successes: r.successes, successes2: snap.successes })}` : tx('SR2E.Card.Actor.theTamperAlarmStaysQuiet')}</p>` });
         if (next.tampered && site) {
           const prior = (fu.siteChange ?? null);

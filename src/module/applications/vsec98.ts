@@ -12,6 +12,7 @@
  * (or a GM) resists it. Every value put into HTML is escaped.
  */
 import { SYSTEM_ID } from '../config/system.ts';
+import { rollInfoFlag } from '../rules/rollinfo.ts';
 import { RULES, type DamageLevel } from '../rules/config.ts';
 import { escHtml } from '../rules/html.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
@@ -248,7 +249,7 @@ export async function riggerPerception(site: any, trigger: string, tamperSuccess
   const rolls: any[] = [];
   const r = await successTest({ dice: Math.max(0, Math.floor(Number(pd.dice) || 0)), targetNumber: t.tn, modifiers: pd.modifiers ?? [], roll: roller(rolls) });
   await post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${tx('SR2E.VSec98.Perception.head', { rigger: name(rigger), trigger: escHtml(label), site: name(site) })}</p>${rollLine(tx('SR2E.VSec98.Perception.test'), r)}<p><strong>${r.successes > 0 ? tx('SR2E.VSec98.Perception.notices', { rigger: name(rigger) }) : tx('SR2E.VSec98.Perception.misses', { rigger: name(rigger) })}</strong></p>`,
-    { whisper: gmIds(), blind: true }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card; the dice are in its text
+    { whisper: gmIds(), blind: true, flags: { [SYSTEM_ID]: rollInfoFlag(rolls) } }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card; the dice are in its text
   return r;
 }
 

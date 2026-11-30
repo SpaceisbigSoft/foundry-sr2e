@@ -4,6 +4,7 @@ import { monitorView } from '../rules/look.ts';
 import { mookLine, type MookLine } from '../rules/gmdash.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
 import { SYSTEM_ID } from '../config/system.ts';
+import { hasRolls } from '../rules/rollinfo.ts';
 
 /**
  * v0.81.1 (SEC2b-1, design 8): the most Overflow boxes a panel builds, one element each. Body comes from the actor (a
@@ -133,7 +134,8 @@ export function personRow(a: any, extra: Record<string, unknown> = {}): any {
 export function recentRollRow(m: any, strip: (html: string, flavor?: string) => string): any | null {
   const sys = m?.flags?.[SYSTEM_ID] ?? {};
   const snap = sys.test;
-  if (!snap && !(m?.rolls?.length)) return null;
+  // Audit 0.99.7 (review 2 M3): a GM-only card has no rolls (SEC-A-1) but a roll flag (rules/rollinfo.ts).
+  if (!snap && !hasRolls(m)) return null;
   const html = String(m?.content ?? '');
   const banner = (/class="sr2e-banner[^"]*">([^<]*)</.exec(html)?.[1] ?? '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   const outcome = banner || (snap ? (snap.botch ? tx('SR2E.Card.Actor.disaster2') : tCount(Number(snap.successes ?? 0) || 0, 'SR2E.Count.success')) : sys.gmRoll ? tCount(Number(sys.gmRoll.successes) || 0, 'SR2E.Count.success') : '');

@@ -15,6 +15,7 @@
  * stand-ins (a picture set by hand is kept).
  */
 import { SYSTEM } from '../config/system.ts';
+import { hasRolls, hasSystemFlagsBesidesRoll } from '../rules/rollinfo.ts';
 import {
   THEME_CHOICE_LABELS, DEFAULT_THEME_CHOICE, PRESET_LABELS, OPACITY_RANGE, TEXT_SCALE_RANGE, LOOK_DEFAULTS, normalizeLook, lookBody, palette, paletteCss,
   cardArea, cardKindLabel, dialogArea, isArea, ITEM_AREA, TAB_AREA, ACTOR_AREA, portraitFor, portraitReplaceable, cleanFolder, normalizeThemeChoice, foundrySchemeFrom, resolveTheme, windowTheme,
@@ -266,7 +267,8 @@ export function markSystemDialogs(D: any = (foundry as any)?.applications?.api?.
 
 /** Whether a chat message is one of ours. */
 export function isOurCard(message: any, html: HTMLElement): boolean {
-  if (message?.flags?.[ID]) return true;
+  // Audit 0.99.7 (review 2 M3): a GM-only card's roll flag alone doesn't make it ours (it stands for the rolls it left out).
+  if (hasSystemFlagsBesidesRoll(message)) return true;
   if (html.querySelector?.('.sr2e-roll, .sr2e-banner, .sr2e-item-card')) return true;
   return plainSystemCard(message);
 }
@@ -279,7 +281,7 @@ export function isOurCard(message: any, html: HTMLElement): boolean {
 export function plainSystemCard(message: any): boolean {
   const content = String(message?.content ?? '').trim();
   if (!content.startsWith('<')) return false;
-  if ((message?.rolls?.length ?? 0) > 0 || content.includes('inline-roll')) return false;
+  if (hasRolls(message) || content.includes('inline-roll')) return false;
   // Typed chat (out of character, in character, emotes) has a style; the system's notices are "other" (0).
   if (Number(message?.style ?? 0) !== 0) return false;
   // Any other package's flags, or Foundry's own beyond the harmless pop-out one (roll tables, initiative), are not ours.
