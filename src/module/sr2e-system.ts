@@ -30,7 +30,7 @@ import { SR2SafehouseSheet } from "./applications/safehouse.ts";
 import { SR2CharacterSheet, SR2NpcSheet, SR2SpiritSheet, SR2BarrierSheet, SR2HostSheet, SR2IcSheet, SR2VehicleSheet, SR2SiteSheet, SR2ItemSheet, registerGuideButton } from "./applications/sheets.ts";
 import { registerChatHandlers } from "./applications/chat.ts";
 import { configureTokens, registerTokenHooks, useItem, runSheetAction, syncTokenVision, registerStateStatusHooks, registerMovementRuler, latestAttackOn } from "./applications/tokens.ts";
-import { registerMigrationSetting, runMigrations } from "./migrations.ts";
+import { registerMigrationSetting, runMigrations, pendingMigrations } from "./migrations.ts";
 import { moveClientSettings } from "./helpers/move.ts";
 import { registerClockSetting } from "./helpers/clock.ts";
 import { registerSettings } from "./settings.ts";
@@ -68,7 +68,6 @@ import { registerLookSettings, registerLook, applyLook, findAllPortraits, applyP
 import { registerDefaultArtSettings, registerDefaultArt, applyDefaultArt, defaultArtForAll, defaultArtOf } from "./applications/tokenart.ts";
 import { registerInterfaceSettings, registerInterface } from "./applications/interface.ts";
 import { importCharacter, pasteCatalogueRows, sortCatalogueWithNotice } from "./applications/catalogue.ts";
-import { registerQuenchBatches } from "../quench/sr2e-quench.ts";
 import { registerFixes942 } from "./applications/fixes942.ts";
 import { registerMelee95 } from "./applications/melee95.ts";
 import { registerSorcery96 } from "./applications/sorcery96.ts";
@@ -248,8 +247,11 @@ export class SR2System {
     // v0.68.0: layouts, the status strip, roll dialogs, steppers, grouped notifications, window memory, settings sections.
     registerInterfaceSettings();
     registerInterface();
-    // v0.92.2: in-Foundry test batches, only when the Quench module is active (src/quench).
-    registerQuenchBatches();
+    // v0.92.2: in-Foundry test batches, only when the Quench module is active (src/quench). v0.99.7 (audit): loaded
+    // with a dynamic import, so the batches are a chunk of their own and stay out of index.mjs for every other table.
+    if (game.modules?.get?.('quench')?.active) {
+      void import("../quench/sr2e-quench.ts").then((m) => m.registerQuenchBatches({ SYSTEM, pendingMigrations })).catch((e) => console.error(e));
+    }
 
     CONFIG.Actor.documentClass = SR2Actor;
     CONFIG.Item.documentClass = SR2Item;
