@@ -27,7 +27,7 @@ You need **Foundry VTT version 14** (older versions won't load it) and your own 
 - Three short tours show the screens: *your character sheet*, *adding things* (the Add window) and, for the GM, *the GM panel*. Start them from the top of the GM panel's **Setup** view, the **Tours** button in the guide window, the SR2e tools window, or Foundry's **Settings → Tour Management**.
 - An empty world? The system ships no book data: [docs/BRING-YOUR-OWN-DATA.md](docs/BRING-YOUR-OWN-DATA.md) shows how to fill it from your own spreadsheets, notes or files (GM panel, **Setup**, **Import a file…**).
 - Give each player their character in **Setup → Players and characters** (they become its owner). A player who can't see or make their character: see "Permissions and players" in `docs/TROUBLESHOOTING.md`.
-- The **Guide** button on every sheet, or **Alt+H**, opens the in-game player guide.
+- The **Guide** button on every sheet, or **Alt+H**, opens the in-game guide.
 
 **Updating:** when there is a new version, Foundry shows an **Update** button next to the system in the **Game Systems** tab. After updating, fully quit and restart Foundry if something looks missing (some changes are only read when Foundry starts).
 
@@ -63,7 +63,7 @@ The pictures show the starter demo (GM panel, Setup, Create the demo).
 
 ## Built with AI
 
-**This system was built with AI.** Its code, tests and documentation, including this README and the in-game player guide, were written by Anthropic's Claude, an AI model, working under the direction of the project's human owner, Spaceisbig ([GitHub](https://github.com/SpaceisbigSoft)). Claude wrote the code, ran the automated tests, deployed builds to a test world and played through them in Foundry as a GM and a player. Independent AI reviews checked each version before release. The cover painting was made by the owner with another AI, the open-weight Qwen-Image 2.1 model run on his own PC, from a brief Claude wrote; Claude added the title.
+**This system was built with AI.** Its code, tests and documentation, including this README and the in-game guide, were written by Anthropic's Claude, an AI model, working under the direction of the project's human owner, Spaceisbig ([GitHub](https://github.com/SpaceisbigSoft)). Claude wrote the code, ran the automated tests, deployed builds to a test world and played through them in Foundry as a GM and a player. Independent AI reviews checked each version before release. The cover painting was made by the owner with another AI, the open-weight Qwen-Image 2.1 model run on his own PC, from a brief Claude wrote; Claude added the title.
 
 **Who decided what.** The owner chose what to build and in what order, and made these decisions himself:
 - the licence (CC BY-SA 4.0), and that no rulebook text, art or book compendia ship;
@@ -118,7 +118,7 @@ What changed in each version: `CHANGELOG.md`.
 - **At the table:** `@SR2Test[...]` roll links in journals and the `/sr2` chat command, an **SR2e Macros** compendium of ready macros (tests, attacks, spells, defense, initiative, and a few for the GM), and built-in support for Token Action HUD Core, Item Piles and Health Estimate, and Monk's Enhanced Journal in one dark look with Foundry's dark scheme.
 - **Scene builder:** a step-by-step window for the GM that builds a whole scene: a map (one of the system's own backdrops with matching walls, doors and lamps, or your own picture), time of day and weather, background count and wards, the player characters and NPCs (your actors or made by the NPC generator) in their start areas, a security site and its Matrix host, a GM journal, music and the combat tracker. It also changes an existing scene, saves set-ups as templates, and removes what it made.
 - **Default token art:** the system's own pictures and tokens (AI-drawn vector art): people by metatype and figure with an archetype badge, critters, spirits, vehicles and drones, IC, hosts and more, with a rim coloured by area (the same colours as the sheets, chosen to stay apart with colour blindness), picked by themselves and following the actor's changes until you set a picture of your own.
-- **Look and feel:** per-player themes, colour presets and text size, sheet layouts, a status strip, colourblind-safe dice, an in-game player guide (the **Guide** button in every sheet's title bar, and the **?** beside each heading; also `docs/PLAYER-GUIDE.md`).
+- **Look and feel:** per-player themes, colour presets and text size, sheet layouts, a status strip, colourblind-safe dice, an in-game guide, with a section for the GM (the **Guide** button in every sheet's title bar, and the **?** beside each heading; also `docs/PLAYER-GUIDE.md`).
 
 ## Security
 

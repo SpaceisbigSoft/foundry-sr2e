@@ -1,14 +1,16 @@
 /**
- * v0.66.0: the player guide inside Foundry. A "?" after each section heading on SR2e's windows opens the
+ * v0.66.0: the guide inside Foundry. A "?" after each section heading on SR2e's windows opens the
  * guide at the topic that explains it; `openHelp()` with no topic opens the whole guide (the GM panel's
  * Player guide button, and the Guide button in every SR2e sheet's title bar: sheets.ts `addGuideButton`).
  * The topics are `rules/guide.ts`, their text `SR2E.Guide` in lang/en.json (v0.89.7; the English is docs/PLAYER-GUIDE.md).
  * v0.82.0: folded sections (`<details><summary>`) get a "?" too, and a heading can name its topic with
  * `data-help="<topic id>"` (or `data-help="none"`: no "?"). A player who follows a link to a GM topic is told it is
  * for the GM instead of landing silently on the first topic.
+ * 0.99.7 (guide, L5): the GM's categories are a section of their own, "For the GM", after the players' categories
+ * and before 'What changed'; a player doesn't see the section at all (a link to a GM topic still gets the note).
  */
 import { SYSTEM } from '../config/system.ts';
-import { GUIDE_TOPICS, matchesSearch, guideGroups, guideTopicFor, helpTopicFor, HELP_HEADING_SELECTOR } from '../rules/index.ts';
+import { GUIDE_TOPICS, matchesSearch, guideSections, guideTopicFor, helpTopicFor, HELP_HEADING_SELECTOR, type GuideGroup } from '../rules/index.ts';
 import { openBugReport } from './bugreport.ts';
 import { headingName } from '../helpers/heading.ts';
 import { t as tx } from '../helpers/i18n.ts';
@@ -53,16 +55,23 @@ export class SR2Help extends HandlebarsApplicationMixin(ApplicationV2) {
     // v0.82.0: a GM topic reached by a player (a link) shows a note saying so; an unknown id opens the first topic.
     const shown = guideTopicFor(this.topic, gm);
     const open = shown ? { id: this.topic, ...shown } : list[0] ? { id: list[0].id, title: list[0].title, body: list[0].body } : null;
+    // v0.76.0: grouped by category (guide.ts GUIDE_CATEGORIES); a group whose topics all miss the search is hidden.
+    const view = (g: GuideGroup) => {
+      const topics = g.topics.map((t) => {
+        const search = `${t.title} ${t.headings.join(' ')} ${t.body.replace(/<[^>]+>/g, ' ')}`;
+        return { id: t.id, title: t.title, active: t.id === open?.id, search, hidden: !matchesSearch(search, this.query) };
+      });
+      return { label: g.label, topics, hidden: topics.every((t) => t.hidden) };
+    };
+    const sections = guideSections(gm);
+    const gmGroups = sections.gm.map(view);
     return {
       query: this.query,
-      // v0.76.0: grouped by category (guide.ts GUIDE_CATEGORIES); a group whose topics all miss the search is hidden.
-      groups: guideGroups(gm).map((g) => {
-        const topics = g.topics.map((t) => {
-          const search = `${t.title} ${t.headings.join(' ')} ${t.body.replace(/<[^>]+>/g, ' ')}`;
-          return { id: t.id, title: t.title, active: t.id === open?.id, search, hidden: !matchesSearch(search, this.query) };
-        });
-        return { label: g.label, topics, hidden: topics.every((t) => t.hidden) };
-      }),
+      groups: sections.before.map(view),
+      // 0.99.7 (guide, L5): the GM section (empty for a player: not drawn), then 'What changed'. Its texts are plain
+      // (the template's {{…}} escapes them).
+      gmSection: gmGroups.length ? { title: tx('SR2E.Guide.Section.gm'), intro: tx('SR2E.Guide.Section.gmIntro'), groups: gmGroups, hidden: gmGroups.every((g) => g.hidden) } : null,
+      afterGroups: sections.after.map(view),
       title: open?.title ?? '',
       body: open?.body ?? `<p>${tx('SR2E.App.Help.noGuideText')}</p>`,
     };
@@ -88,6 +97,8 @@ export class SR2Help extends HandlebarsApplicationMixin(ApplicationV2) {
       this.query = search.value;
       for (const li of Array.from(root!.querySelectorAll<HTMLElement>('[data-topic-text]'))) li.hidden = !matchesSearch(li.dataset['topicText'] ?? '', this.query);
       for (const sec of Array.from(root!.querySelectorAll<HTMLElement>('[data-help-group]'))) sec.hidden = Array.from(sec.querySelectorAll<HTMLElement>('[data-topic-text]')).every((li) => li.hidden);
+      // 0.99.7 (guide, L5): the GM section hides with its last shown group.
+      for (const sec of Array.from(root!.querySelectorAll<HTMLElement>('[data-help-gm]'))) sec.hidden = Array.from(sec.querySelectorAll<HTMLElement>('[data-help-group]')).every((g) => g.hidden);
     });
     // Links between topics (#topic-id) stay in the window.
     for (const a of Array.from(root?.querySelectorAll<HTMLAnchorElement>('.sr2e-help-body a[href^="#"]') ?? [])) {

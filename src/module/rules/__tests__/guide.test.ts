@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { englishTemplate } from '../../__tests__/helpers/english.ts';
 import {
-  GUIDE_TOPICS, GUIDE_CATEGORIES, guideGroups, topicForHeading, normaliseHeading, guideMarkdown, guideTopicHtml, bodyMarkdown, markdownAnchor,
+  GUIDE_TOPICS, GUIDE_CATEGORIES, guideGroups, guideSections, topicForHeading, normaliseHeading, guideMarkdown, guideTopicHtml, bodyMarkdown, markdownAnchor,
   helpTopicFor, guideTopicFor, HELP_HEADING_SELECTOR, HELP_NONE,
 } from '../guide.ts';
 
@@ -150,6 +150,40 @@ describe('v0.66.0 player guide topics', () => {
     assert.ok(guideGroups(false).every((g) => g.topics.every((t) => t.audience !== 'gm')));
     assert.equal(guideGroups(true).length, GUIDE_CATEGORIES.length);
     assert.equal(guideGroups(true).reduce((n, g) => n + g.topics.length, 0), GUIDE_TOPICS.length);
+  });
+  test('0.99.7 (guide, L5): the GM categories come together in the GM section, after every players\' category but What changed', () => {
+    const ids = GUIDE_CATEGORIES.map((c) => c.id);
+    const gmIdx = GUIDE_CATEGORIES.flatMap((c, i) => c.audience === 'gm' ? [i] : []);
+    assert.ok(gmIdx.length >= 2, 'gm-run and gm-setup');
+    assert.deepEqual(gmIdx, gmIdx.map((_x, k) => gmIdx[0]! + k), 'the GM categories are contiguous');
+    const players = GUIDE_CATEGORIES.flatMap((c, i) => c.audience === 'players' ? [i] : []);
+    for (const i of players) {
+      if (ids[i] === 'changes') assert.ok(i > gmIdx.at(-1)!, 'What changed after the GM section');
+      else assert.ok(i < gmIdx[0]!, `${ids[i]} before the GM section`);
+    }
+    const gm = guideSections(true);
+    assert.deepEqual(gm.gm.map((g) => g.id), gmIdx.map((i) => ids[i]));
+    assert.ok(gm.before.every((g) => g.audience === 'players') && gm.after.every((g) => g.audience === 'players'));
+    assert.deepEqual(gm.after.map((g) => g.id), ['changes']);
+    assert.deepEqual([...gm.before, ...gm.gm, ...gm.after].map((g) => g.id), ids);
+    const player = guideSections(false);
+    assert.deepEqual(player.gm, []);
+    assert.deepEqual([...player.before, ...player.after].map((g) => g.id), ids.filter((id) => !id.startsWith('gm-')));
+  });
+  test('0.99.7 (guide, L5): Item Piles setup is a GM topic in the GM setup category', () => {
+    assert.equal(GUIDE_TOPICS.find((t) => t.id === 'item-piles')?.audience, 'gm');
+    assert.ok(GUIDE_CATEGORIES.find((c) => c.id === 'gm-setup')!.topics.includes('item-piles'));
+  });
+  test('0.99.7 (guide, L5): the window draws the GM section under its own heading (escaped), then What changed', () => {
+    const hbs = read('public/templates/help.hbs');
+    const src = read('src/module/applications/help.ts');
+    assert.ok(hbs.indexOf('{{#each groups}}') < hbs.indexOf('{{#if gmSection}}'));
+    assert.ok(hbs.indexOf('{{#if gmSection}}') < hbs.indexOf('{{#each afterGroups}}'));
+    // Escaped by Handlebars ({{…}}, never {{{…}}}).
+    assert.match(hbs, /<h3 [^>]*>\{\{gmSection\.title\}\}<\/h3>/);
+    assert.match(hbs, /<p [^>]*>\{\{gmSection\.intro\}\}<\/p>/);
+    assert.match(src, /title: tx\('SR2E\.Guide\.Section\.gm'\), intro: tx\('SR2E\.Guide\.Section\.gmIntro'\)/);
+    assert.match(src, /gmSection: gmGroups\.length \?/);
   });
   test('GM topics come after the players\' topics', () => {
     const firstGm = GUIDE_TOPICS.findIndex((t) => t.audience === 'gm');
@@ -313,14 +347,18 @@ describe('v0.66.0 player guide topics', () => {
 
   test('the Markdown guide has the title, contents and a GM part', () => {
     const md = guideMarkdown();
-    assert.ok(md.startsWith('# SR2e player guide\n'));
+    assert.ok(md.startsWith('# SR2e guide\n'));
     assert.ok(md.includes('## Contents'));
-    // v0.76.0: one H1 per category, players' categories first.
-    for (const c of GUIDE_CATEGORIES) assert.ok(md.includes(`\n# ${c.label}\n`), c.id);
-    for (const t of GUIDE_TOPICS) assert.ok(md.includes(`\n## ${t.title}\n`), t.id);
-    assert.ok(md.indexOf('## The GM panel') > md.indexOf('# GM: running the game'));
-    assert.ok(md.indexOf('# GM: running the game') > md.indexOf('# NPCs and vehicles'));
-    assert.ok(md.lastIndexOf('\n# What changed\n') > md.indexOf('# GM: setup and world'), 'What changed is last');
+    // v0.76.0: one H1 per players' category; 0.99.7 (guide, L5): the GM's categories are H2s under "# For the GM",
+    // their topics H3s, and the contents has a For the GM entry.
+    for (const c of GUIDE_CATEGORIES) assert.ok(md.includes(`\n${c.audience === 'gm' ? '##' : '#'} ${c.label}\n`), c.id);
+    for (const t of GUIDE_TOPICS) assert.ok(md.includes(`\n${t.audience === 'gm' ? '###' : '##'} ${t.title}\n`), t.id);
+    assert.ok(md.includes('\n**[For the GM](#for-the-gm)**\n'));
+    assert.ok(md.includes('\n# For the GM\n\nRunning the game and setting up the world.'));
+    assert.ok(md.indexOf('\n# For the GM\n') > md.indexOf('\n# Sheets, settings and help\n'));
+    assert.ok(md.indexOf('### The GM panel') > md.indexOf('\n## GM: running the game\n'));
+    assert.ok(md.indexOf('\n## GM: running the game\n') > md.indexOf('\n# For the GM\n'));
+    assert.ok(md.lastIndexOf('\n# What changed\n') > md.indexOf('## GM: setup and world'), 'What changed is last');
     assert.ok(!/<(?!\/?kbd>)[a-z/!][^>]*>/.test(md.replace(/<!--[\s\S]*?-->/, '')), 'no HTML tags but kbd');
   });
 

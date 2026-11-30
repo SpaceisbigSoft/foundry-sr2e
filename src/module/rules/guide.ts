@@ -1,5 +1,5 @@
 /**
- * v0.66.0: the player guide. One set of topics feeds two outputs:
+ * v0.66.0: the guide (players' topics, then a GM section). One set of topics feeds two outputs:
  *  - the in-Foundry help window (a "?" beside each sheet heading opens the topic for that heading:
  *    `topicForHeading`, `guideTopicHtml`);
  *  - `docs/PLAYER-GUIDE.md` for the GitHub release (`guideMarkdown`).
@@ -130,7 +130,6 @@ export const GUIDE_TOPICS: GuideTopic[] = [
   topic('money', 'both', ['Money and lifestyle', 'Ledger'], ['p', 3, 'p']),
   // v0.94.2: give, stash and loot (applications/trade942.ts), and the Item Piles route.
   topic('trade', 'both', [], ['p', 5, 'p']),
-  topic('item-piles', 'both', [], ['p', 3]),
   topic('spend-karma', 'both', ['Karma', 'More', 'Recent Karma'], ['p', 'p', 4, 'p', 'p', 'p']),
   topic('under-way', 'both', ['Under way'], ['p', 'p', 3, 'p']),
   topic('contacts', 'both', ['Contacts'], ['p', 'p', 'p', 'p']),
@@ -166,6 +165,9 @@ export const GUIDE_TOPICS: GuideTopic[] = [
   topic('scene-builder', 'gm', [], ['p', 7, 'p', 'p']),
   // v0.94.2: the GM's catalogue in a world compendium, and copying it to another world (applications/catalogue942.ts).
   topic('gm-catalogue', 'gm', [], ['p', 'p', 'p', 2, 'p']),
+  // 0.99.7 (guide, L5): Item Piles instead of give, stash and loot is a world setup step (world settings, the module's
+  // own tools): moved from the players' Gear and money to the GM's setup.
+  topic('item-piles', 'gm', [], ['p', 3]),
   topic('gm-undo', 'gm', ['Undo', "What undo can't do", 'Recent rolls'], ['p', 'p', 'p', 'p']),
   topic('gm-cards', 'gm', [], [9, 'p', 10]),
   topic('house-rules', 'gm', [], ['p', 'p', 'p', 'p', 'p', 5, 'p', 'p', 'p']),
@@ -176,6 +178,8 @@ export const GUIDE_TOPICS: GuideTopic[] = [
 /**
  * v0.76.0: the guide's categories, in order (the help window's sidebar and the Markdown contents). Labels never equal a topic title (Markdown anchors).
  * The players' categories, then the GM's, then 'changes' (for everyone) last.
+ * 0.99.7 (guide, L5): the GM's categories sit together in a section of their own, "For the GM" (`guideSections`):
+ * the window shows it under its own heading (to the GM only), the Markdown as its own top-level part.
  */
 export interface GuideCategory { id: string; readonly label: string; audience: 'players' | 'gm'; topics: string[] }
 
@@ -188,24 +192,44 @@ export const GUIDE_CATEGORIES: GuideCategory[] = [
   category('start', 'players', ['getting-started', 'first-session', 'sheet-tools', 'tools', 'troubleshooting']),
   category('rolls', 'players', ['rolling', 'targeting', 'chat-cards', 'karma-pool', 'pools', 'inline-tests', 'physical-dice']),
   category('character', 'players', ['attributes', 'condition-monitor', 'skills', 'skill-picker', 'current-tab', 'effects', 'health', 'contacts', 'bio', 'token-art']),
-  category('gear', 'players', ['weapons', 'cyberware', 'gear', 'item-sheet', 'money', 'trade', 'item-piles', 'adding', 'catalogue', 'new-entry']),
+  category('gear', 'players', ['weapons', 'cyberware', 'gear', 'item-sheet', 'money', 'trade', 'adding', 'catalogue', 'new-entry']),
   category('advancement', 'players', ['creation-wizard', 'creation-record', 'spend-karma', 'under-way', 'approval']),
   category('magic', 'players', ['magic', 'conjuring', 'spells', 'spell-formulas', 'powers']),
   category('matrix', 'players', ['matrix', 'rigging']),
   category('sheets', 'players', ['npc-sheets', 'vehicles']),
   category('screen', 'players', ['summary-bar', 'layouts', 'look', 'shortcuts', 'printing', 'interpretations', 'credits']),
   category('gm-run', 'gm', ['gm-panel', 'gm-time', 'gm-combat', 'gm-party', 'gm-cards', 'gm-undo']),
-  category('gm-setup', 'gm', ['gm-setup', 'gm-catalogue', 'scene-builder', 'gm-world', 'gm-tools', 'house-rules']),
-  // 0.99.7 (docs): what each version changed in the rules, last (for players and the GM alike).
+  category('gm-setup', 'gm', ['gm-setup', 'gm-catalogue', 'item-piles', 'scene-builder', 'gm-world', 'gm-tools', 'house-rules']),
+  // 0.99.7 (docs): what each version changed in the rules, last (for players and the GM alike). 0.99.7 (guide, L5):
+  // after the GM section too: it is reference for everyone that few read in order, so the how-to categories stay
+  // together at the top, and a player (who has no GM section) sees it last as well.
   category('changes', 'players', ['rules-v079', 'rules-v0923-combat', 'rules-v095-fire', 'rules-v095-melee', 'rules-v095-core', 'rules-v096-health', 'rules-urr']),
 ];
 
+export interface GuideGroup { id: string; label: string; audience: GuideCategory['audience']; topics: GuideTopic[] }
+
 /** The categories with their topics, for a player or the GM (GM categories only for the GM). */
-export function guideGroups(gm: boolean): Array<{ id: string; label: string; topics: GuideTopic[] }> {
+export function guideGroups(gm: boolean): GuideGroup[] {
   const byId = new Map(GUIDE_TOPICS.map((t) => [t.id, t]));
   return GUIDE_CATEGORIES.filter((c) => gm || c.audience === 'players')
-    .map((c) => ({ id: c.id, label: c.label, topics: c.topics.map((id) => byId.get(id)).filter((t): t is GuideTopic => Boolean(t)) }))
+    .map((c) => ({ id: c.id, label: c.label, audience: c.audience, topics: c.topics.map((id) => byId.get(id)).filter((t): t is GuideTopic => Boolean(t)) }))
     .filter((g) => g.topics.length);
+}
+
+/**
+ * 0.99.7 (guide, L5): the guide in three runs: the players' categories before the GM section, the GM section's
+ * categories (empty for a player), and the players' categories after it ('What changed').
+ */
+export function guideSections(gm: boolean): { before: GuideGroup[]; gm: GuideGroup[]; after: GuideGroup[] } {
+  const groups = guideGroups(true);
+  const first = groups.findIndex((g) => g.audience === 'gm');
+  const gmGroups = groups.filter((g) => g.audience === 'gm');
+  if (first < 0) return { before: groups, gm: [], after: [] };
+  return {
+    before: groups.slice(0, first).filter((g) => g.audience === 'players'),
+    gm: gm ? gmGroups : [],
+    after: groups.slice(first).filter((g) => g.audience === 'players'),
+  };
 }
 
 // ---------------------------------------------------------------- lookup
@@ -325,18 +349,25 @@ export function bodyMarkdown(body: string): string {
   return out.join('\n\n');
 }
 
-/** The whole guide as Markdown (docs/PLAYER-GUIDE.md). */
+/** The whole guide as Markdown (docs/PLAYER-GUIDE.md). 0.99.7 (guide, L5): the GM's categories under "# For the GM". */
 export function guideMarkdown(): string {
-  const groups = guideGroups(true);
-  const link = (t: GuideTopic) => `- [${t.title}](#${markdownAnchor(t.title)})`;
-  const section = (t: GuideTopic) => `## ${t.title}\n\n${bodyMarkdown(t.body)}`;
+  const { before, gm, after } = guideSections(true);
+  const gmTitle = tx('SR2E.Guide.Section.gm');
+  const link = (t: GuideTopic, indent = '') => `${indent}- [${t.title}](#${markdownAnchor(t.title)})`;
+  const section = (t: GuideTopic, level: string) => `${level} ${t.title}\n\n${bodyMarkdown(t.body)}`;
+  const contents = (g: GuideGroup) => [`**${g.label}**`, '', ...g.topics.map((t) => link(t))].join('\n');
+  const part = (g: GuideGroup) => [`# ${g.label}`, ...g.topics.map((t) => section(t, '##'))];
   const parts = [
-    '# SR2e player guide',
-    'How to use the unofficial Shadowrun 2nd Edition system for Foundry VTT: what the sheets, buttons and chat cards do. For the rules themselves, use your SR2 rulebook. In Foundry, the small ? beside a heading on a sheet opens this guide at that topic. The system and this guide were built with AI (Anthropic\'s Claude) under human direction; see Credits and licence.',
+    '# SR2e guide',
+    'How to use the unofficial Shadowrun 2nd Edition system for Foundry VTT: what the sheets, buttons and chat cards do. For the rules themselves, use your SR2 rulebook. In Foundry, the small ? beside a heading on a sheet opens this guide at that topic. The GM\'s topics are together at the end, under For the GM. The system and this guide were built with AI (Anthropic\'s Claude) under human direction; see Credits and licence.',
     '<!-- Generated by guideMarkdown() (src/module/rules/guide.ts) from the SR2E.Guide texts in public/lang/en.json: edit those, then regenerate this file (the command is in guide.ts). -->',
     '## Contents',
-    groups.map((g) => [`**${g.label}**`, '', ...g.topics.map(link)].join('\n')).join('\n\n'),
-    ...groups.flatMap((g) => [`# ${g.label}`, ...g.topics.map(section)]),
+    ...before.map(contents),
+    ...(gm.length ? [[`**[${gmTitle}](#${markdownAnchor(gmTitle)})**`, '', ...gm.flatMap((g) => [`- **${g.label}**`, ...g.topics.map((t) => link(t, '  '))])].join('\n')] : []),
+    ...after.map(contents),
+    ...before.flatMap(part),
+    ...(gm.length ? [`# ${gmTitle}`, tx('SR2E.Guide.Section.gmIntro'), ...gm.flatMap((g) => [`## ${g.label}`, ...g.topics.map((t) => section(t, '###'))])] : []),
+    ...after.flatMap(part),
   ];
   return `${parts.join('\n\n')}\n`;
 }

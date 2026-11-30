@@ -23,7 +23,7 @@ const TOPIC_IDS = new Set(GUIDE_TOPICS.map((t) => t.id));
 
 describe('v0.89.7 the guide in the language file', () => {
   test('every topic key is a text in lang/en.json, and every guide text belongs to a topic, a category or the GM note', () => {
-    const want = new Set<string>(['SR2E.Guide.gmOnly']);
+    const want = new Set<string>(['SR2E.Guide.gmOnly', 'SR2E.Guide.Section.gm', 'SR2E.Guide.Section.gmIntro']);
     for (const t of GUIDE_TOPICS) for (const k of guideTopicKeys(t)) want.add(k);
     for (const c of GUIDE_CATEGORIES) want.add(`SR2E.Guide.Category.${guideKeyPart(c.id)}`);
     const missing = [...want].filter((k) => typeof get(k) !== 'string' || !String(get(k)).trim());

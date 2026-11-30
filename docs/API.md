@@ -87,7 +87,7 @@ The system registers itself with Token Action HUD Core 2.x (`tokenActionHudSyste
 | `setUpTokens(actors, {placed = true, relink = false})` | Set up prototype (and placed) tokens with the saved options of the GM panel's Setup view (*Token setup*). |
 | `importCharacter(actor, text)` | Fill a character from a pasted write-up. Players: only an unfinished character, and not past the approval queue. |
 | `pasteCatalogueRows(text, defaultType)` | GM: CSV / tab-separated rows (header first) → world item templates. |
-| `openHelp(topicId)` | Open the player guide (topic ids are in `rules/guide.ts`). |
+| `openHelp(topicId)` | Open the guide (topic ids are in `rules/guide.ts`). |
 | `startTour(id)` | `character-sheet`, `add-window` or `gm-panel`. |
 | `applyLook()` | v0.67.0: re-reads this player's look settings (theme, colour preset, opacity, text size, reduced motion) and re-themes the open SR2e windows. |
 | `findPortraits()` | v0.67.0, GM: looks up a portrait by name in the world's *Portrait folder* for every actor; returns how many changed. |

@@ -1323,7 +1323,7 @@
       "modules": "Modules",
       "alsoGoodWithSr2eNotSet": "Also good with SR2e (not set up by it): PopOut!, a quest log (Forien's Quest Log or Monk's Enhanced Journal), Tokenizer or Token Variant Art. Check each says it works with Foundry v14.",
       "tourOfTheGmPanel": "Tour of the GM panel",
-      "playerGuide": "Player guide",
+      "playerGuide": "SR2e guide",
       "searchTheGuide": "Search the guide",
       "reportABug": "Report a bug",
       "postThisItemToChat": "Post this item to chat",
@@ -14754,7 +14754,7 @@
         "tabsBody": "{main} has your attributes and skills with roll buttons, and {current} is a read-only summary of everything as it stands now. {armory}, {magic}, {matrix} and {rigging} hold those parts of the game; {gear}, {upkeep}, {creation} and {bio} the rest.",
         "compactNote": "This sheet uses the Compact layout: there is no tab bar, and each tab is a folding section down the sheet. The tour opens the section it talks about.",
         "addingThings": "Adding things",
-        "addBody": "The {plus} on a list heading opens the Add window: pick from the GM's catalogue, then add free, buy with nuyen or learn with Karma. The {q} after a heading opens the player guide at that topic.",
+        "addBody": "The {plus} on a list heading opens the Add window: pick from the GM's catalogue, then add free, buy with nuyen or learn with Karma. The {q} after a heading opens the guide at that topic.",
         "addEditNote": "The tour switched this sheet to {edit} so the buttons show, and switches it back to {play} afterwards.",
         "current": "Current",
         "currentBody": "Every attribute from its base to what it is now (hover to see why), your pools, Essence, armor, Karma and what changed since creation.",
@@ -18293,6 +18293,10 @@
     },
     "Guide": {
       "gmOnly": "This part of the guide is for the GM.",
+      "Section": {
+        "gm": "For the GM",
+        "gmIntro": "Running the game and setting up the world. In Foundry, only the GM sees this part of the guide."
+      },
       "Category": {
         "start": "Start here",
         "screen": "Sheets, settings and help",
@@ -19171,7 +19175,7 @@
             "i4": "<strong>Stash</strong>: a safehouse holds items. Its sheet lists the <strong>Stash</strong>: drop items on the sheet to stash them, and drag one onto a sheet to take it back.",
             "i5": "<strong>Loot</strong>: the GM marks a token lootable with the sack icon on its token HUD (click again: <em>free for all</em>; again: off; right-click: the Loot window). Players open <strong>Loot</strong> from the SR2e tools window: it lists the lootable tokens on the scene you are viewing (a targeted one first), what each carries and its nuyen; <strong>Take</strong> puts it on the actor you pick."
           },
-          "b3": "A take waits for the GM's Apply, unless the GM made the token free for all: then it is yours at once (the GM must be logged in). Using Item Piles instead? See <a href=\"#item-piles\">Using Item Piles instead</a>."
+          "b3": "A take waits for the GM's Apply, unless the GM made the token free for all: then it is yours at once (the GM must be logged in). Using Item Piles instead? That is the GM's choice: see <em>Using Item Piles instead</em> in the guide's For the GM section."
         },
         "itemPiles": {
           "title": "Using Item Piles instead",

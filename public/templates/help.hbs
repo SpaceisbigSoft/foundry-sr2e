@@ -13,6 +13,29 @@
     </ul>
     </section>
     {{/each}}
+    {{!-- 0.99.7 (guide, L5): the GM's categories in a section of their own (the GM only; help.ts gmSection). --}}
+    {{#if gmSection}}
+    <div class="sr2e-help-gm" data-help-gm {{#if gmSection.hidden}}hidden{{/if}}>
+    <h3 class="sr2e-help-gm-title" data-help="none">{{gmSection.title}}</h3>
+    <p class="sr2e-help-gm-intro">{{gmSection.intro}}</p>
+    {{#each gmSection.groups}}
+    <section data-help-group {{#if hidden}}hidden{{/if}}>
+    <h4>{{label}}</h4>
+    <ul>
+      {{#each topics}}<li data-topic-text="{{search}}" {{#if hidden}}hidden{{/if}}><a data-action="helpTopic" data-topic="{{id}}" class="{{#if active}}active{{/if}}">{{title}}</a></li>{{/each}}
+    </ul>
+    </section>
+    {{/each}}
+    </div>
+    {{/if}}
+    {{#each afterGroups}}
+    <section data-help-group {{#if hidden}}hidden{{/if}}>
+    <h4>{{label}}</h4>
+    <ul>
+      {{#each topics}}<li data-topic-text="{{search}}" {{#if hidden}}hidden{{/if}}><a data-action="helpTopic" data-topic="{{id}}" class="{{#if active}}active{{/if}}">{{title}}</a></li>{{/each}}
+    </ul>
+    </section>
+    {{/each}}
   </nav>
   <article class="sr2e-help-body">
     <h2>{{title}}</h2>
