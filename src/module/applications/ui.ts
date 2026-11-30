@@ -156,7 +156,9 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       moraleTest: SR2GmPanel.#onMoraleTest,
       // v0.60.0
       openRegion: SR2GmPanel.#onOpenRegion,
-      exportTemplates: () => void exportTemplatesToCompendium(),
+      // v0.99.7 (audit DEAD-4): the Setup tab's "Move it into the compendium now" (shown while the catalogue is still
+      // in the old setting); it moves it, opens the compendium and redraws the panel.
+      exportTemplates: function (this: SR2GmPanel) { void exportTemplatesToCompendium().then(() => this.render()); },
       // v0.64.0
       approveRequest: SR2GmPanel.#onApproveRequest,
       // v0.91.1: the Setup tab's New entry… (the GM saves it to the catalogue).

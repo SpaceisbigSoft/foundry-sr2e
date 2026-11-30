@@ -20181,6 +20181,7 @@
       "openPack": "Open the catalogue compendium",
       "livesInPack": "Your catalogue lives in the world compendium \"SR2e catalogue\". You can drag items into it or edit them there. Players need Observer on it to buy from it.",
       "livesInSetting": "Your catalogue is still in the old world setting. It moves into the world compendium when the GM next loads the world.",
+      "moveNow": "Move it into the compendium now",
       "oldCopyHint": "The old setting still holds a copy of {n} templates.",
       "removeOld": "Remove the old copy",
       "removeTitle": "Remove the old catalogue copy",
