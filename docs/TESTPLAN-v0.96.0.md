@@ -26,7 +26,7 @@
 
 **Run order.** G1 (GM): 0, 1–3, 5, 6 (first half), 7–73 (GM parts), then **Prepare for P1**. P1 (player): 4, 74–78, the player parts of 36 and 55 (77). G2 (GM): 6 (second half: the reload), 79–84, Cleanup. A second browser, if any: the [2C] parts (55c, 61b, 81).
 
-**Sources.** `git diff 57b5d8f..v096`; `rules/config96/{health,sorcery,spirits}.ts`, `rules/{health,sorcery,spirits}96.ts`, `applications/{health,sorcery,spirits}96.ts`; `docs/VERIFY.md` "Rules completeness (v0.96.0)" on `v096`; uncommitted diffs in `/home/claude/wt-sorcery`, `/home/claude/wt-spirits`.
+**Sources.** `git diff 57b5d8f..v096`; `rules/config96/{health,sorcery,spirits}.ts`, `rules/{health,sorcery,spirits}96.ts`, `applications/{health,sorcery,spirits}96.ts`; `docs/VERIFY.md` "Rules completeness (v0.96.0)" on `v096`; the then-uncommitted diffs of the sorcery and spirits worktrees.
 
 **After every section:** `errs(true)` → `[]`, `__zzForeign` → `[]`, `read_console_messages` (`sr2e|Error|Uncaught`); a `console.warn('sr2e | …')` is a soft failure: record it.
 

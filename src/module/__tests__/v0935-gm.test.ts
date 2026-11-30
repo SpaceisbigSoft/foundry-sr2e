@@ -3,9 +3,9 @@
  * place), the party view for players (only what the user may see), progress bars on long jobs (throttled), and the
  * Spend Karma window with no Good Karma (one banner, disabled buttons with their reason).
  */
-import { test, describe, before } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   GM_PANEL_TABS, GM_PANEL_VIEWS, gmViewFor, gmFocusFor, coarseWound, partyAccess, partyRow, monitorTextOf, spendRow, progressState, progressThrottle, OWNERSHIP,
@@ -16,15 +16,8 @@ const ROOT = join(import.meta.dirname, '..', '..', '..');
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8');
 const tpl = (f: string) => read('public', 'templates', f);
 const src = (f: string) => read('src', 'module', 'applications', f);
-/** The new strings, until the lead merges them into lang/en.json (then that file has them and this adds nothing). */
-const DRAFT = '/home/claude/work/strings-C.json';
-const draft = (): Record<string, string> => (existsSync(DRAFT) ? JSON.parse(readFileSync(DRAFT, 'utf8')) : {});
 const balanced = (s: string) => (s.match(/\{\{#(if|each|unless|with)\b/g) ?? []).length === (s.match(/\{\{\/(if|each|unless|with)\}\}/g) ?? []).length;
 
-before(() => {
-  const en = (globalThis as any).__SR2E_EN__ ?? ((globalThis as any).__SR2E_EN__ = {});
-  for (const [k, v] of Object.entries(draft())) if (!(k in en)) en[k] = v;
-});
 
 describe('v0.93.5 the GM panel: six tabs, the rest in the top row', () => {
   const ui = src('ui.ts');

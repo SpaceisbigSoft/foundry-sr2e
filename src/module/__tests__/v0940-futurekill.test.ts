@@ -4,22 +4,15 @@
  * characterImportPlan, and the plan is asserted (attributes, items by type and name, contacts, edges and flaws, money,
  * Karma, warnings). Fixtures are invented (fixtures/futurekill-*.json), shaped like futurekill's data models.
  */
-import { test, describe, before } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { futurekillToWriteUp, looksLikeFuturekill, looksLikeSr2eExport, FK_MAX_ENTRIES } from '../rules/fkimport.ts';
 import { parseCharacterSheet, characterImportPlan, MAX_SHEET_CHARS, MAX_SHEET_LINE } from '../rules/charimport.ts';
 
 const FIX = join(import.meta.dirname, 'fixtures');
 const fixture = (n: string): any => JSON.parse(readFileSync(join(FIX, `futurekill-${n}.json`), 'utf8'));
-/** The new strings, until the lead merges them into lang/en.json (then that file has them and this adds nothing). */
-const DRAFT = '/home/claude/work/strings-094-B.json';
-const draft = (): Record<string, string> => (existsSync(DRAFT) ? JSON.parse(readFileSync(DRAFT, 'utf8')) : {});
-before(() => {
-  const en = (globalThis as any).__SR2E_EN__ ?? ((globalThis as any).__SR2E_EN__ = {});
-  for (const [k, v] of Object.entries(draft())) if (!(k in en)) en[k] = v;
-});
 const en = (k: string): string => (globalThis as any).__SR2E_EN__?.[k] ?? k;
 /** A warning made from a key: its text with any value in each placeholder (so no test hangs on the wording). */
 const hasWarning = (ws: string[], key: string) => {

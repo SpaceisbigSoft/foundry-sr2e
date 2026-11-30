@@ -4,7 +4,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   wizardStepMarks, STEP_NEEDS, priorityChecklist, contactsSentence, trackerPoolParts, trackerWoundChip, woundLetterOf,
@@ -22,9 +22,6 @@ const css = () => {
   const t = all.indexOf("the tracker's pool words, wound chip and 24 px buttons"), u = all.indexOf('/* v0.', t + 10);
   return all.slice(i, j) + '\n' + all.slice(t, u);
 };
-/** The new strings, before they are merged into lang/en.json (then that file has them and this adds nothing). */
-const NEW_LANG = '/home/claude/work/agent-fit-lang.json';
-const newLang = (): Record<string, string> => (existsSync(NEW_LANG) ? JSON.parse(readFileSync(NEW_LANG, 'utf8')) : {});
 const balanced = (s: string) => {
   const opens = (s.match(/\{\{#(if|each|unless)\b/g) ?? []).length;
   const closes = (s.match(/\{\{\/(if|each|unless)\}\}/g) ?? []).length;
@@ -50,17 +47,12 @@ describe('v0.93.4 the creation wizard', () => {
     assert.deepEqual(rows.map((r) => [r.key, r.label, r.letter, r.set]), [
       ['race', 'RACE', 'B', true], ['magic', 'MAGIC', '', false], ['attributes', 'ATTRIBUTES', '', false], ['skills', 'SKILLS', '', false], ['resources', 'RESOURCES', '', false],
     ]);
-    const lang = newLang();
     const en = (globalThis as any).__SR2E_EN__ as Record<string, string>;
-    const had = { ...en };
-    Object.assign(en, lang);
-    try {
-      assert.equal(contactsSentence(0, 2), 'Contacts: 0 chosen; the first 2 are free.');
-      assert.equal(contactsSentence(3, 1), 'Contacts: 3 chosen; the first one is free.');
-      assert.equal(contactsSentence(1, 0), 'Contacts: 1 chosen; each one costs nuyen.');
-      assert.equal(en['SR2E.Tables.wizardSteps.priorities.hint'], WIZARD_STEPS[0]!.hint);
-      assert.equal(WIZARD_STEPS[0]!.hint, 'Pick one letter for each row; use each letter A–E once.');
-    } finally { for (const k of Object.keys(lang)) { if (k in had) en[k] = had[k]!; else delete en[k]; } }
+    assert.equal(contactsSentence(0, 2), 'Contacts: 0 chosen; the first 2 are free.');
+    assert.equal(contactsSentence(3, 1), 'Contacts: 3 chosen; the first one is free.');
+    assert.equal(contactsSentence(1, 0), 'Contacts: 1 chosen; each one costs nuyen.');
+    assert.equal(en['SR2E.Tables.wizardSteps.priorities.hint'], WIZARD_STEPS[0]!.hint);
+    assert.equal(WIZARD_STEPS[0]!.hint, 'Pick one letter for each row; use each letter A–E once.');
   });
 
   test('the template: three step states, one priority grid with the letter in every cell, the totals checklist', () => {
@@ -82,20 +74,14 @@ describe('v0.93.4 the creation wizard', () => {
 
 describe('v0.93.4 the combat tracker', () => {
   test('the pools in short words, only those the combatant has', () => {
-    const en = (globalThis as any).__SR2E_EN__ as Record<string, string>;
-    const lang = newLang();
-    const had = { ...en };
-    Object.assign(en, lang);
-    try {
-      assert.deepEqual(trackerPoolParts({ combatPool: 7, combatPoolLeft: 7, controlPool: 7, controlPoolLeft: 0, karmaPoolLeft: 3 }, 3), ['Combat 7/7', 'Control 0/7', 'Karma 3/3']);
-      assert.deepEqual(trackerPoolParts({ hackingPool: 4, hackingPoolLeft: 4 }, 0), ['Hacking 4/4']);
-      assert.deepEqual(trackerPoolParts(null, undefined), []);
-      // The wound chip
-      assert.deepEqual(trackerWoundChip('L', 1), { level: 'L', text: 'Light +1', title: 'Light wound: +1 to every target number' });
-      assert.deepEqual(trackerWoundChip('d', 0), { level: 'D', text: 'Deadly', title: 'Deadly wound' });
-      assert.equal(trackerWoundChip('X', 1), null);
-      assert.equal(trackerWoundChip(null), null);
-    } finally { for (const k of Object.keys(lang)) { if (k in had) en[k] = had[k]!; else delete en[k]; } }
+    assert.deepEqual(trackerPoolParts({ combatPool: 7, combatPoolLeft: 7, controlPool: 7, controlPoolLeft: 0, karmaPoolLeft: 3 }, 3), ['Combat 7/7', 'Control 0/7', 'Karma 3/3']);
+    assert.deepEqual(trackerPoolParts({ hackingPool: 4, hackingPoolLeft: 4 }, 0), ['Hacking 4/4']);
+    assert.deepEqual(trackerPoolParts(null, undefined), []);
+    // The wound chip
+    assert.deepEqual(trackerWoundChip('L', 1), { level: 'L', text: 'Light +1', title: 'Light wound: +1 to every target number' });
+    assert.deepEqual(trackerWoundChip('d', 0), { level: 'D', text: 'Deadly', title: 'Deadly wound' });
+    assert.equal(trackerWoundChip('X', 1), null);
+    assert.equal(trackerWoundChip(null), null);
     assert.equal(woundLetterOf('systems/shadowrun2e_unified/icons/wound-l.svg'), 'L');
     assert.equal(woundLetterOf('/systems/x/icons/wound-S.svg?v=2'), 'S');
     assert.equal(woundLetterOf('icons/svg/skull.svg'), null);

@@ -4,7 +4,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { actionBar, enabledActions, modeChips, matrixActionState, jumpState, BAR_MAIN, BAR_REST, WHY, type ActionFacts } from '../rules/actions935.ts';
 import { effectPinKey, isEffectPin, placePin, unpin, pinKeyOfDrop, pinButtons, PIN_MAX, PIN_DRAG_TYPE } from '../rules/pins935.ts';
@@ -14,13 +14,11 @@ const ROOT = join(import.meta.dirname, '..', '..', '..');
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8');
 const tpl = (f: string) => read('public', 'templates', f);
 const balanced = (s: string) => (s.match(/\{\{#(if|each|unless)\b/g) ?? []).length === (s.match(/\{\{\/(if|each|unless)\}\}/g) ?? []).length;
-/** The new strings, before they are merged into lang/en.json. */
-const DRAFT = '/home/claude/work/strings-B.json';
 const lang = (): Record<string, string> => {
   const flat: Record<string, string> = {};
   const walk = (o: unknown, p: string) => { if (typeof o === 'string') flat[p] = o; else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) walk(v, p ? `${p}.${k}` : k); };
   walk(JSON.parse(read('public', 'lang', 'en.json')), '');
-  return { ...flat, ...(existsSync(DRAFT) ? JSON.parse(readFileSync(DRAFT, 'utf8')) : {}) };
+  return flat;
 };
 
 const base: ActionFacts = {
@@ -262,11 +260,6 @@ describe('v0.93.5 strings', () => {
     }
     for (const f of ['sheets935.ts', 'sheettools.ts']) for (const m of read('src', 'module', 'applications', f).matchAll(/tx\('(SR2E\.[\w.]+)'/g)) used.add(m[1]!);
     for (const k of used) assert.ok(l[k], k);
-    if (existsSync(DRAFT)) {
-      const draft = Object.keys(JSON.parse(readFileSync(DRAFT, 'utf8')));
-      const code = ['public/templates/sheet-summary.hbs', 'public/templates/actor-vehicle-sheet.hbs', 'public/templates/actor-character-sheet.hbs', 'src/module/rules/actions935.ts', 'src/module/applications/sheets935.ts', 'src/module/applications/sheettools.ts', 'src/module/applications/sheets.ts'].map((p) => read(p)).join('\n');
-      for (const k of draft) assert.ok(code.includes(k), `unused: ${k}`);
-    }
   });
 });
 

@@ -3,9 +3,9 @@
  * is checked through the real character import (parseCharacterSheet → characterImportPlan): attributes, items by
  * type and name, contacts, nuyen, Karma and warnings. Fixtures are invented (fixtures/nullsheen-*.json).
  */
-import { test, describe, before } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { looksLikeNullsheen, nullsheenToWriteUp, NULLSHEEN_MAX_LIST } from '../rules/nullsheen.ts';
 import { parseCharacterSheet, characterImportPlan, type CharacterImportPlan } from '../rules/charimport.ts';
@@ -14,13 +14,6 @@ import { tRaw } from '../helpers/i18n.ts';
 
 const FIX = join(import.meta.dirname, 'fixtures');
 const fixture = (f: string): Record<string, unknown> => JSON.parse(readFileSync(join(FIX, f), 'utf8'));
-/** The new strings, until the lead merges them into lang/en.json (then that file has them and this adds nothing). */
-const DRAFT = '/home/claude/work/strings-094-A.json';
-const draft = (): Record<string, string> => (existsSync(DRAFT) ? JSON.parse(readFileSync(DRAFT, 'utf8')) : {});
-before(() => {
-  const en = (globalThis as any).__SR2E_EN__ ?? ((globalThis as any).__SR2E_EN__ = {});
-  for (const [k, v] of Object.entries(draft())) if (!(k in en)) en[k] = v;
-});
 
 /** A warning by its key, whatever its English: the key itself, or its text with any values in the placeholders. */
 const hasWarning = (list: string[], key: string) => {

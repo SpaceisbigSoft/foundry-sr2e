@@ -4,7 +4,7 @@
  */
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -104,6 +104,22 @@ describe('v0.99.7 audit: the type-check scope (BLD-12)', () => {
     assert.deepEqual(browser.compilerOptions.types, []);
     assert.ok(browser.exclude.includes('src/**/__tests__/**') && browser.exclude.includes('src/art/**'));
     assert.equal(JSON.parse(read('package.json')).scripts.typecheck, 'tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.browser.json');
+  });
+});
+
+describe('v0.99.7 audit: no machine-specific paths in the tests or test plans (BLD-8)', () => {
+  test('no test file and no TESTPLAN reads or names a path in the cloud workspace', () => {
+    const home = '/home/' + 'claude';
+    const hits: string[] = [];
+    const walk = (d: string): void => {
+      for (const f of readdirSync(d, { withFileTypes: true })) {
+        const p = join(d, f.name);
+        if (f.isDirectory()) { if (f.name !== 'node_modules') walk(p); } else if (/\.test\.ts$/.test(f.name) && readFileSync(p, 'utf8').includes(home)) hits.push(p);
+      }
+    };
+    walk(join(ROOT, 'src'));
+    for (const f of readdirSync(join(ROOT, 'docs'))) if (/^TESTPLAN.*\.md$/.test(f) && read('docs', f).includes(home)) hits.push(f);
+    assert.deepEqual(hits, []);
   });
 });
 
