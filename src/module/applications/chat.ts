@@ -3000,8 +3000,12 @@ async function promptForCard(message: any): Promise<void> {
       content: `<p><strong>${escHtml(target.name)}</strong>: ${escHtml(e.what)}.</p><p>${tx('SR2E.Dialog.Chat.now', { verb })}</p>`,
       yes: { label: verb }, no: { label: tx('SR2E.Dialog.Chat.laterUseTheCard') },
       rejectClose: false,
+      // 0.99.7 (live check): tagged with its card, so deleting the card closes the question (closePromptsFor).
+      render: (_ev: unknown, dialog: any) => { try { (dialog?.element ?? dialog)?.setAttribute?.('data-sr2e-prompt-for', String(message.id)); } catch { /* no element */ } },
     });
     if (!ok) continue;
+    // A card deleted while its question was open: nothing to answer.
+    if (!(game as any).messages?.get?.(message.id)) break;
     if (e.kind === 'resist' && resistedOn(message, target).includes(e.index)) { ui.notifications?.info?.(tx('SR2E.Notify.Chat.hasAlreadyResistedThis', { targetName: escHtml(target.name) })); continue; }
     disarmQuickRoll();
     const real = document.querySelector<HTMLButtonElement>(`[data-message-id="${message.id}"] button[data-sr2e-action="${e.kind}"][data-index="${e.index}"]`)
@@ -3660,7 +3664,7 @@ export function registerChatHandlers(): void {
   };
   // Audit 0.99.7 (PRAC-14): the test index's key moves on with every create and delete.
   Hooks.on('createChatMessage', () => { chatLogVersion++; });
-  Hooks.on('deleteChatMessage', () => { chatLogVersion++; });
+  Hooks.on('deleteChatMessage', (m: any) => { chatLogVersion++; if (m?.id) closePromptsFor(m.id); });
   Hooks.on('createChatMessage', (message: any) => {
     // v0.49.0: a turret a player fired turns on the active GM's client.
     // v0.81.0 (SEC1-5): the facing as a number of degrees, from a card whose author may fire it (authorMayTurnTurret).
@@ -3918,4 +3922,17 @@ function dispatch(message: any, button: HTMLButtonElement, action: string): Prom
   else if (action === 'stray95') return onStray95(message, button);
   else if (action === 'strayList95') return onStrayList95(message, button);
   else if (action === 'suppress95') return onSuppress95(message, button);
+}
+
+
+/** 0.99.7 (live check): a deleted card's open "Defend now?" / "Resist now?" questions close with it. */
+export function closePromptsFor(messageId: string): number {
+  let n = 0;
+  const apps: any = (foundry as any).applications?.instances;
+  for (const app of apps?.values?.() ?? []) {
+    try {
+      if (app?.element?.getAttribute?.('data-sr2e-prompt-for') === String(messageId)) { void app.close(); n++; }
+    } catch { /* closed already */ }
+  }
+  return n;
 }
