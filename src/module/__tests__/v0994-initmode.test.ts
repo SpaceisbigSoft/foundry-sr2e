@@ -515,7 +515,7 @@ describe('v0.99.4 review fixes', () => {
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(asked, 'nextTurn');
     assert.equal(c.turn, 0);
-    await socket.handleSocket({ type: 'reply', id: 'r1', to: 'p1', ok: true } as any);
+    await socket.handleSocket({ type: 'reply', id: 'r1', to: 'p1', ok: true } as any, 'gm1');
     await p;
     void orig;
     g.game.users = Object.assign([{ id: 'gm1', isGM: true }], { activeGM: { id: 'gm1', isSelf: true } });

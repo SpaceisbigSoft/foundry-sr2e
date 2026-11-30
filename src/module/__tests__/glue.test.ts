@@ -370,7 +370,7 @@ describe("initiative and passes", () => {
     assert.equal(sent[0].op, "nextTurn");
     assert.deepEqual(sent[0].data, { combatId: "c1", state: { round: 2, turn: 0, pass: 0 } });
     assert.equal(combat.combatants[0].initiative, 6); // nothing changed on the player's side
-    await socketMod.handleSocket({ type: "reply", id: "req1", to: "p1", ok: true });
+    await socketMod.handleSocket({ type: "reply", id: "req1", to: "p1", ok: true }, "gm1");
     await p;
     // Pure checks the GM's side makes.
     assert.ok(socketMod.sameCombatState({ round: 2, turn: 0, pass: 1 }, { round: 2, turn: 0, pass: 1 }));

@@ -25,7 +25,8 @@ export type RelayOp = 'nextTurn' | 'roundTicks' | 'drawArea' | 'spendSpellDefens
 export interface RelayRequest { type: 'request'; id: string; op: RelayOp; userId: string; data: Record<string, any> }
 export interface RelayReply { type: 'reply'; id: string; to: string; ok: boolean; note?: string }
 
-const waiting = new Map<string, (r: RelayReply) => void>();
+// v0.99.7 (audit SEC-A-7): each waiting request remembers the GM it was sent to; only that GM (or the active GM) may answer.
+const waiting = new Map<string, { to: string; done: (r: RelayReply) => void }>();
 const handlers = new Map<RelayOp, (data: Record<string, any>, user: any) => Promise<{ ok: boolean; note?: string }>>();
 
 /** The active GM, or null when no GM is logged in. */
@@ -111,11 +112,20 @@ function requestOtherWindow(op: RelayOp, data: Record<string, any>, timeoutMs: n
   const me: any = (game as any).user;
   const id = foundry.utils.randomID();
   const req: RelayRequest = { type: 'request', id, op, userId: me?.id ?? '', data };
+  const to = String(activeGm()?.id ?? '');
   return new Promise((resolve) => {
     const timer = setTimeout(() => { waiting.delete(id); resolve({ ok: false, note: tx('SR2E.App.Socket.theGmsClientDidNotAnswer'), timedOut: true }); }, timeoutMs);
-    waiting.set(id, (r) => { clearTimeout(timer); waiting.delete(id); resolve({ ok: r.ok, ...(r.note ? { note: r.note } : {}) }); });
+    waiting.set(id, { to, done: (r) => { clearTimeout(timer); waiting.delete(id); resolve({ ok: r.ok, ...(r.note ? { note: r.note } : {}) }); } });
     (game as any).socket?.emit?.(SOCKET, req);
   });
+}
+
+/** Pure-ish: whether a reply's sender may answer a request that was sent to the GM `sentTo` (audit SEC-A-7). */
+export function replyFromGm(senderId: unknown, sentTo: string): boolean {
+  if (typeof senderId !== 'string' || !senderId) return false;
+  const gm = activeGm();
+  if (gm && senderId === gm.id) return true;
+  return Boolean(sentTo) && senderId === sentTo;
 }
 
 /**
@@ -127,10 +137,12 @@ export async function handleSocket(msg: RelayRequest | RelayReply | PeerMessage,
   if (msg.type === 'peer') { handlePeer(msg, senderId); return; }
   if (msg.type === 'reply') {
     if (msg.to !== (game as any).user?.id) return;
-    // Only an answer from the active GM's client.
-    const gm = activeGm();
-    if (senderId !== undefined && gm && senderId !== gm.id) return;
-    waiting.get(msg.id)?.(msg);
+    // Only an answer from the active GM's client, or from the GM the request was sent to (v0.99.7, audit SEC-A-7 /
+    // BLD-6: request ids are broadcast to every client, so a reply without a sender, or from anyone else, is refused,
+    // also while no GM is active).
+    const w = waiting.get(String(msg.id ?? ''));
+    if (!w || !replyFromGm(senderId, w.to)) return;
+    w.done(msg);
     return;
   }
   if (msg.type !== 'request' || !isRelayGm()) return;

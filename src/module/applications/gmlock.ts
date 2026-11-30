@@ -29,6 +29,24 @@ export function gmLockBusy(): boolean { return held > 0 || queued > 0; }
 /** How long a task may wait for the lock before the GM is told (a stuck task, or a task that waits for itself). */
 export const GM_LOCK_WARN_MS = 15_000;
 
+/**
+ * v0.99.7 (audit SEC-A-6): how long one locked task may hold the lock. A task still running after this is logged and
+ * the queue moves on to later tasks (the late task keeps running and its caller still gets its result), so one task
+ * that never settles (an unanswered dialog, a lookup that never returns) can't stop all GM authority for the session.
+ */
+export const GM_LOCK_TASK_MS = 60_000;
+
+let warnMs = GM_LOCK_WARN_MS;
+let taskMs = GM_LOCK_TASK_MS;
+/** Tests only: shorten the warning and task limits (no argument restores the defaults). */
+export function setGmLockTimesForTests(t: { warnMs?: number; taskMs?: number } = {}): void {
+  warnMs = t.warnMs ?? GM_LOCK_WARN_MS;
+  taskMs = t.taskMs ?? GM_LOCK_TASK_MS;
+}
+
+/** Clear the stuck warning once nothing is running or waiting, so a later stall is reported again (audit PRAC-12). */
+function drained(): void { if (held <= 0 && queued <= 0) warned = false; }
+
 /** Run `fn` after every locked task queued before it has finished; its result or error is passed back. */
 export function withGmLock<T>(fn: () => Promise<T> | T): Promise<T> {
   queued++;
@@ -37,15 +55,25 @@ export function withGmLock<T>(fn: () => Promise<T> | T): Promise<T> {
     warned = true;
     console.warn('sr2e | a GM action has waited over 15 s for an earlier one to finish');
     (globalThis as any).ui?.notifications?.warn?.(tx('SR2E.Notify.Gmlock.sr2eAGmActionIsWaiting'));
-  }, GM_LOCK_WARN_MS);
+  }, warnMs);
   (timer as any)?.unref?.();
+  let release: () => void = () => undefined;
+  const turn = new Promise<void>((res) => { release = res; });
   const run = async (): Promise<T> => {
     clearTimeout(timer);
     queued--;
     held++;
-    try { return await fn(); } finally { held--; }
+    let released = false;
+    const free = (): void => { if (released) return; released = true; held--; release(); drained(); };
+    const limit = setTimeout(() => {
+      if (released) return;
+      console.warn(`sr2e | a GM action has held the lock over ${Math.round(taskMs / 1000)} s; later GM actions go ahead`, fn);
+      free();
+    }, taskMs);
+    (limit as any)?.unref?.();
+    try { return await fn(); } finally { clearTimeout(limit); free(); }
   };
   const next = tail.then(run, run);
-  tail = next.catch(() => undefined);
+  tail = turn;
   return next;
 }
