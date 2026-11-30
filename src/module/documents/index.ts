@@ -212,6 +212,7 @@ import type { Veh80Hit } from '../rules/urr80-vehicles.ts';
 import { METAMAGIC } from '../rules/arcana.ts';
 import { isLeadGm, madeHere } from '../applications/leader.ts';
 import { moneyWrite, lostWrite, reapplyUpdate, type MoneyWrite } from '../rules/ledger.ts';
+import { sealTrueName, isTrueName } from '../rules/truename.ts';
 import { t as tx, tCount, tKey, tNoun, tList, type CountNoun } from '../helpers/i18n.ts';
 // v0.93.5: the attack card's waiting banner (rules/cards935.ts).
 import { attackWaitKey } from '../rules/cards935.ts';
@@ -7912,6 +7913,24 @@ export class SR2Actor extends Actor {
   }
 
   /** v0.61.0: what this actor hears with: working cyberears plus an adept's improved hearing. */
+  /**
+   * Audit 0.99.7 (SEC-A-5): the true names still kept as text on spirits (worlds from before 0.99.7), world actors
+   * and unlinked tokens alike, replaced by their fingerprints. The lead GM's client, once per load.
+   */
+  static async sealTrueNames(): Promise<number> {
+    if (!(game as any).user?.isGM) return 0;
+    const spirits: any[] = [...((game as any).actors ?? [])].filter((a: any) => a?.type === 'spirit');
+    for (const sc of [...((game as any).scenes ?? [])]) for (const t of [...(sc.tokens ?? [])]) if (!t.actorLink && t.actor?.type === 'spirit') spirits.push(t.actor);
+    let n = 0;
+    for (const a of spirits) {
+      const sealed = await sealTrueName(a.system?.trueName);
+      if (!sealed) continue;
+      try { await a.update({ 'system.trueName': '', 'system.trueNameHash': sealed.trueNameHash, 'system.trueNameSalt': sealed.trueNameSalt }); n++; } catch (err) { notSaved(a, 'trueName', err); }
+    }
+    if (n) console.info(`sr2e | ${n} spirit true name(s) kept as fingerprints only`);
+    return n;
+  }
+
   /** Audit 0.99.7 (DEAD-3): whether these ears hear a sound of this range ('normal', or above or below human range). */
   static hearsRange(ears: ReturnType<typeof earsDerived> | null, range: unknown): boolean {
     return canHear({ ears, range: range === 'high' || range === 'low' ? range : 'normal' });
@@ -12166,12 +12185,26 @@ export class SR2Actor extends Actor {
     // left at the model's default kind (nature) is filed as an elemental.
     if (String(data?.type ?? this.type) === 'spirit') {
       const sys: any = data?.system ?? {};
+      // Audit 0.99.7 (SEC-A-5): a true name given at creation (an import, a copy) is kept as a fingerprint only.
+      const sealed = await sealTrueName(sys.trueName);
+      if (sealed) (this as any).updateSource({ 'system.trueName': '', 'system.trueNameHash': sealed.trueNameHash, 'system.trueNameSalt': sealed.trueNameSalt });
       if ((!sys.spiritKind || sys.spiritKind === 'nature') && guessSpiritKind(`${data?.name ?? ''} ${sys.spiritType ?? ''}`, String(sys.element ?? ''))) (this as any).updateSource({ 'system.spiritKind': 'elemental' });
     }
     return (super._preCreate as any)?.(data, options, user);
   }
 
   async _preUpdate(changed: any, options: any, user: any): Promise<any> {
+    // Audit 0.99.7 (SEC-A-5): a spirit's true name typed on its sheet leaves this client as a fingerprint only (the
+    // plain name never reaches the server, so no other client can read it).
+    if (this.type === 'spirit') {
+      const flat = changed?.['system.trueName'] !== undefined;
+      const typed = flat ? changed['system.trueName'] : changed?.system?.trueName;
+      const sealed = typeof typed === 'string' ? await sealTrueName(typed) : null;
+      if (sealed) {
+        const patch = { 'system.trueName': '', 'system.trueNameHash': sealed.trueNameHash, 'system.trueNameSalt': sealed.trueNameSalt };
+        for (const [k, v] of Object.entries(patch)) { if (flat) changed[k] = v; else foundry.utils.setProperty(changed, k, v); }
+      }
+    }
     // Audit 0.99.7 (PRAC-4): a write that adds ledger lines is remembered by its client once it is made (_onUpdate).
     const ledgerNext = changed?.['system.ledger'] ?? changed?.system?.ledger;
     if (Array.isArray(ledgerNext)) {
@@ -13263,8 +13296,8 @@ export class SR2Actor extends Actor {
    */
   async bindByTrueName(spirit: any, name: string, opts: { poolDice?: number; drainPoolDice?: number } = {}): Promise<SuccessTestResult | null> {
     if (!spirit || spirit.type !== 'spirit') return null;
-    const truth = String(spirit.system.trueName ?? '').trim().toLowerCase();
-    if (!truth || truth !== String(name ?? '').trim().toLowerCase()) {
+    // Audit 0.99.7 (SEC-A-5): checked against the spirit's fingerprint of its true name (the name isn't on the spirit).
+    if (!(await isTrueName(spirit.system, name))) {
       ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatIsNotSTrueName', { spiritName: escHtml(spirit.name) }));
       return null;
     }

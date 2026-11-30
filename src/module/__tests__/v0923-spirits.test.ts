@@ -3,6 +3,7 @@
  * (documents/index.ts, models/index.ts). The stubs are a copy of v080-magic.test.ts's. Each change is checked at the
  * book default and with its switch back at the v0.92.2 way. The pure functions are in rules/__tests__/v0923-spirits.test.ts.
  */
+import { sealTrueName } from '../rules/truename.ts';
 import { test, describe, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { RULES } from '../rules/index.ts';
@@ -450,7 +451,7 @@ describe('v0.92.3 initiation, allies, wards, geasa, dispelling (Grimoire; initia
   });
   test('book: a free spirit bound by its true name: Force + Spirit Energy, no Karma, not opposed', async () => {
     const m = conjurer();
-    const s = spirit({ system: { force: 4, spiritKind: 'free', spiritEnergy: 2, trueName: 'Ashkaran' } });
+    const s = spirit({ system: { force: 4, spiritKind: 'free', spiritEnergy: 2, ...(await sealTrueName('Ashkaran')) } }); // Audit 0.99.7 (SEC-A-5): a spirit keeps its true name as a fingerprint only.
     faces.push(6, 1, 1, 1, 1, 1);                     // Conjuring 5 vs 6: 1 success (the 6 rolls again)
     faces.push(...Array(4).fill(1));                  // conjuring drain
     await m.bindByTrueName(s, 'Ashkaran');

@@ -3610,6 +3610,8 @@ export function registerChatHandlers(): void {
       if (r && typeof r.catch === 'function') r.catch((err: unknown) => console.warn(`sr2e | ${what}`, err));
     } catch (err) { console.warn(`sr2e | ${what}`, err); }
   };
+  // Audit 0.99.7 (SEC-A-5): true names left as text on spirits (older worlds) become fingerprints, once per load.
+  Hooks.once('ready', () => { if (isLeadGm()) void SR2Actor.sealTrueNames().catch((err: unknown) => console.warn('sr2e | true names', err)); });
   // Audit 0.99.7 (PRAC-14): the test index's key moves on with every create and delete.
   Hooks.on('createChatMessage', () => { chatLogVersion++; });
   Hooks.on('deleteChatMessage', () => { chatLogVersion++; });
