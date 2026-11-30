@@ -440,6 +440,9 @@ export function dateAsFraction(v: string): string | null {
   const t = v.trim();
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(t);
   if (m) return `${Number(m[1])}/${Number(m[2])}`;
+  // Google Sheets' web page shows the date it made as "4/8/2025".
+  const us = /^(\d{1,2})\/(\d{1,2})\/\d{4}$/.exec(t);
+  if (us && Number(us[1]) <= 12 && Number(us[2]) <= 31) return `${Number(us[1])}/${Number(us[2])}`;
   // v0.99.7 (the corpus): Excel's CSV export writes the date it made as text, "8-Apr" (or "Apr-8", "08-Apr-26").
   const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   const dm = /^(\d{1,2})[-\s/.]([a-z]{3})[a-z]*\.?(?:[-\s/.]\d{2,4})?$/i.exec(t);
@@ -466,8 +469,15 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     if (normHeader(key) === normHeader(KIND_KEY) || NAME_WORDS.has(normHeader(key))) return null;
     // A "Type" that isn't the kind column is the kind's own type field (a spell's M/P), as the table reader reads it.
     if (normHeader(key) === 'type') return { fallback: true } as const;
+    // v0.99.7 (a master workbook): "Reach/Ammo", two fields in one column, read as the one each row means.
+    if (c.choice === AUTO && /\//.test(h)) {
+      const parts = h.split('/').map((x) => x.trim()).filter(Boolean);
+      if (parts.length === 2) return { split: [parts[0]!, parts[1]!] as [string, string], header: h } as const;
+    }
     return key;
   });
+  // The other Type-like columns (a Category beside the kind column), whose words can set a field ("MELEE WEAPONS").
+  const typeCols = t.headers.map((_h, i) => i).filter((i) => i !== p.kindColumn && i !== p.nameColumn && (TYPE_WORDS.has(normHeader(t.headers[i] ?? '')) || TYPE_WORDS.has(bare(t.headers[i] ?? ''))));
   for (const r of t.rows) {
     const path = `${rowLabel(t, r.row)}.md`;
     // A name with a line break in its cell (Alt+Enter) is one line.
@@ -484,7 +494,12 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     // An item row keeps its own words (Bioware, Melee weapon…), which set a field; anything else is the kind itself.
     // (Only words the notes reader knows itself: "Waffe" is passed on as "weapon". A row with no kind cell takes the
     // table's own word: a "Drones" tab makes drones.)
-    const kindWord = cell ? (kindOfCell(cell) === kind && noteKindOf(cell) ? cell : kind) : (p.defaultWord && kindOfCell(p.defaultWord) === kind ? p.defaultWord : kind);
+    let kindWord = cell ? (kindOfCell(cell) === kind ? knownWord(cell) ?? kind : kind) : (p.defaultWord && kindOfCell(p.defaultWord) === kind ? p.defaultWord : kind);
+    // A Category word of the same kind that says more ("MELEE WEAPONS" for a weapon) sets its field too.
+    if (!(noteKindOf(kindWord) as any)?.preset) {
+      for (const i of typeCols) { const w = knownWord(r.cells[i] ?? ''); if (w && kindOfCell(w) === kind && noteKindOf(w)?.kind === 'item' && (noteKindOf(w) as any).preset) { kindWord = w; break; } }
+    }
+    const melee = (noteKindOf(kindWord) as any)?.preset?.melee === true || r.cells.some((v) => /\(\s*STR\b/i.test(v ?? ''));
     const lines = ['---', `${KIND_KEY}: ${yamlString(kindWord)}`, `name: ${yamlString(name)}`];
     const used = new Set<string>([normHeader(KIND_KEY), 'name']);
     // A kind cell that isn't a kind (a spell's "M", a gun's "Heavy Pistol") on a row of the default kind is that kind's
@@ -495,7 +510,19 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     if (kind === 'weapon' && cell && !noteKindOf(cell) && isWeaponClass(cell)) { lines.push(`weapon_class: ${yamlString(cell)}`); used.add('weaponclass'); }
     keys.forEach((k0, i) => {
       if (!k0) return;
-      const k = typeof k0 === 'string' ? k0 : ((TYPE_COLUMN_FALLBACK as Record<string, string>)[kind as string] ?? '');
+      let k: string;
+      if (typeof k0 === 'string') k = k0;
+      else if ('split' in k0 && k0.split) {
+        const v0 = (r.cells[i] ?? '').trim();
+        const [a, b] = k0.split;
+        // A header the kind knows whole ("B/I" for armor) is read whole.
+        if (headerTarget(kind, k0.header)) k = k0.header; else {
+        const pick = (part: string) => !!headerTarget(kind, part);
+        const reachAmmo = [a, b].map((x) => normHeader(x));
+        if (reachAmmo.includes('reach') && reachAmmo.includes('ammo')) k = /\(/.test(v0) || !melee ? (reachAmmo[0] === 'ammo' ? a : b) : (reachAmmo[0] === 'reach' ? a : b);
+        else k = pick(a) ? a : pick(b) ? b : '';
+        }
+      } else k = (TYPE_COLUMN_FALLBACK as Record<string, string>)[kind as string] ?? '';
       if (!k) return;
       const v = r.cells[i] ?? '';
       if (!v) return;
@@ -504,7 +531,7 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
       used.add(n);
       // A date in any field but the description is a spreadsheet's doing (Handling 4/8, Concealability 2/9 typed into
       // Excel): read back as month/day. Only a whole-date cell ("2025-02-09", or Excel's "9-Feb" in a CSV).
-      const fixed = n !== 'description' && n !== 'desc' && (/^\d{4}-\d{2}-\d{2}$/.test(v.trim()) || (kind === 'vehicle' && headerTarget('vehicle', k)?.startsWith('handling'))) ? dateAsFraction(v) : null;
+      const fixed = n !== 'description' && n !== 'desc' && (/^\d{4}-\d{2}-\d{2}$|^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v.trim()) || (kind === 'vehicle' && headerTarget('vehicle', k)?.startsWith('handling'))) ? dateAsFraction(v) : null;
       if (fixed) out.restored.push(`${rowLabel(t, r.row)}: ${k}: the date ${v} read back as ${fixed}.`);
       // A tick written as the header's initial or word ("D" or "Drone" under "Drone?") in a yes/no column is a yes.
       const mark = !fixed && isYesNoColumn(kind, k) && markFor(k, v) ? 'yes' : null;
@@ -517,6 +544,14 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     out.notes.push({ path, text: lines.join('\n') });
   }
   return out;
+}
+
+/** The form of a word the notes reader knows itself ("MELEE WEAPONS" → "MELEE WEAPON"), or null. */
+function knownWord(w: string): string | null {
+  const t = String(w ?? '').trim();
+  if (!t) return null;
+  for (const v of [t, t.replace(/s$/i, ''), t.replace(/es$/i, '')]) if (noteKindOf(v)) return v;
+  return null;
 }
 
 /** Does this header fill a yes/no field for the kind? */

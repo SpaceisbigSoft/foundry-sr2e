@@ -9,7 +9,7 @@ const groups = corpusGroups();
 
 describe('v0.99.7 Import a file: the corpus', () => {
   test('both groups are there, every file is listed', () => {
-    assert.deepEqual(groups.map((g) => g.group), ['docs', 'sheets']);
+    assert.deepEqual(groups.map((g) => g.group), ['docs', 'realish', 'sheets']);
     for (const g of groups) assert.deepEqual(g.unlisted, [], g.group);
   });
   for (const g of groups) {
