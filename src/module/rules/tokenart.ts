@@ -34,6 +34,10 @@ const GENERATED: Record<string, ArtArchetype> = {
   ganger: 'ganger', thug: 'ganger', guard: 'security', cop: 'security', elite: 'merc', merc: 'merc', decker: 'decker',
   rigger: 'rigger', mage: 'mage', shaman: 'shaman', adept: 'adept', face: 'face', suit: 'suit', tech: 'tech', doc: 'medic',
   fixer: 'fixer', smuggler: 'fixer', bartender: 'fixer', talismonger: 'talisman',
+  // v0.99.7: the generator's newer roles.
+  streetSam: 'samurai', mobSoldier: 'ganger', mobBoss: 'suit', gangBoss: 'ganger', tacticalCop: 'security', secMage: 'mage',
+  combatMage: 'mage', secDecker: 'decker', bountyHunter: 'samurai', assassin: 'samurai', paramedic: 'medic', mechanic: 'tech',
+  wageSlave: 'suit', reporter: 'face',
 };
 
 export const ART_CRITTERS = ['dog', 'wolf', 'cat', 'bear', 'awakenedWolf'] as const;

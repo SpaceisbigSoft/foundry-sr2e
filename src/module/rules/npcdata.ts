@@ -88,6 +88,38 @@ export const STREET_NAMES: readonly string[] = [
   'Hatchet', 'Mister Fix', 'Pinball', 'Shrapnel', 'Tuesday',
 ];
 
+/**
+ * v0.99.7: word parts for built street names (a first part and a second: "Lucky" + "Wire"). Generic words, no setting
+ * names; with the fixed list above they give thousands of street names.
+ */
+export const STREET_PREFIXES: readonly string[] = [
+  'Lucky', 'Mad', 'Old', 'Big', 'Little', 'Slick', 'Iron', 'Quick', 'Silent', 'Black',
+  'Red', 'Blue', 'Grey', 'White', 'Cold', 'Hot', 'Dead', 'Wild', 'Lazy', 'Sharp',
+  'Rusty', 'Chrome', 'Neon', 'Dusty', 'Crooked', 'Smiling', 'Sleepy', 'Broken', 'Sweet', 'Sour',
+  'Dirty', 'Lady', 'Uncle', 'Auntie', 'Doc', 'Sister', 'Brother', 'Mister', 'Captain', 'Professor',
+  'Saint', 'Baby', 'Rocket', 'Ghost', 'Velvet', 'Razor', 'Static', 'Copper', 'Glass', 'Paper',
+  'Midnight', 'Lonely', 'Happy', 'Nervous', 'Dizzy', 'Lucky Seven', 'Two-Gun', 'One-Eye', 'Fast', 'Steady',
+];
+
+export const STREET_CORES: readonly string[] = [
+  'Jack', 'Wire', 'Hammer', 'Nails', 'Fox', 'Crow', 'Rat', 'Dog', 'Cat', 'Moth',
+  'Spider', 'Snake', 'Wolf', 'Bear', 'Hawk', 'Shark', 'Mantis', 'Lizard', 'Weasel', 'Badger',
+  'Spark', 'Fuse', 'Volt', 'Circuit', 'Socket', 'Bolt', 'Gear', 'Piston', 'Rivet', 'Spanner',
+  'Blade', 'Knife', 'Trigger', 'Barrel', 'Shell', 'Slug', 'Bullet', 'Hatchet', 'Pick', 'Shiv',
+  'Smoke', 'Ash', 'Frost', 'Rain', 'Storm', 'Thunder', 'Fog', 'Dust', 'Ember', 'Flare',
+  'Penny', 'Nickel', 'Dime', 'Buck', 'Chip', 'Ace', 'Joker', 'Queen', 'King', 'Deuce',
+  'Mike', 'Sal', 'Lou', 'Mo', 'Jo', 'Eddie', 'Frankie', 'Benny', 'Rosie', 'Dot',
+  'Echo', 'Ghost', 'Shadow', 'Signal', 'Static', 'Glitch', 'Pixel', 'Byte', 'Cipher', 'Zero',
+];
+
+/** v0.99.7: a street name built from the two word parts ("Two-Gun Jack"); never the same word twice. */
+export function buildStreetName(rnd: () => number): string {
+  const a = pick(STREET_PREFIXES, rnd);
+  let b = pick(STREET_CORES, rnd);
+  if (b === a) b = STREET_CORES[(STREET_CORES.indexOf(b) + 1) % STREET_CORES.length]!;
+  return `${a} ${b}`;
+}
+
 export const GANG_ADJECTIVES: readonly string[] = [
   'Rust', 'Neon', 'Hollow', 'Iron', 'Black', 'Crimson', 'Broken', 'Silent', 'Burning', 'Chrome',
   'Feral', 'Grim', 'Howling', 'Lucky', 'Midnight', 'Rotten', 'Sacred', 'Smoking', 'Sunken', 'Toxic',
@@ -511,7 +543,7 @@ export function pick<T>(list: readonly T[], rnd: () => number): T {
 
 /** Names of all exported string tables (for tests and tooling). */
 export const TABLE_NAMES: readonly string[] = [
-  'FIRST_NAMES', 'SURNAMES', 'STREET_NAMES',
+  'FIRST_NAMES', 'SURNAMES', 'STREET_NAMES', 'STREET_PREFIXES', 'STREET_CORES',
   'GANG_ADJECTIVES', 'GANG_NOUNS', 'GANG_THEMES', 'GANG_COLOURS',
   'APPEARANCE', 'CLOTHING', 'DISTINCTIVE', 'MANNERISM', 'MOTIVATION', 'SECRET',
   'CORP_PREFIXES', 'CORP_SUFFIXES', 'INDUSTRIES', 'ORG_KINDS', 'ORG_QUIRKS', 'ORG_GOALS', 'ORG_HQS',

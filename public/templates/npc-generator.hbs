@@ -10,12 +10,14 @@
       <label>{{sr2eT "SR2E.UI.role"}} <select data-gen="archetype">{{#each archetypes}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
       <label>{{sr2eT "SR2E.UI.metatype"}} <select data-gen="metatype">{{#each metatypes}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
       <label>{{sr2eT "SR2E.UI.magic2"}} <select data-gen="magic">{{#each magics}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label title="{{sr2eT "SR2E.App.Npcgen.prHint"}}">{{sr2eT "SR2E.UI.professionalRating"}} <select data-gen="pr">{{#each prs}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
     </div>
     {{/if}}
     {{#if is.group}}
     <div class="sr2e-row">
       <label>{{sr2eT "SR2E.UI.group2"}} <select data-gen="groupKind">{{#each groupKinds}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
       <label>{{sr2eT "SR2E.UI.metatype"}} <select data-gen="metatype">{{#each metatypes}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label title="{{sr2eT "SR2E.App.Npcgen.prHint"}}">{{sr2eT "SR2E.UI.professionalRating"}} <select data-gen="pr">{{#each prs}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
       <label class="sr2e-check" title="{{sr2eT "SR2E.UI.theRankAndFileShareOne"}}"><input type="checkbox" data-gen="oneSheet" {{#if s.oneSheet}}checked{{/if}}> {{sr2eT "SR2E.UI.rankAndFileOnOneSheet"}}</label>
     </div>
     {{/if}}

@@ -6,7 +6,7 @@
 import { SYSTEM } from '../config/system.ts';
 import {
   RULES, makeRng, generateNpc, generateGroup, generateOrg, generateContact, generateSpirit, generateCritter, generateJob, generateNames,
-  npcActorData, spiritActorData, critterActorData, hostActorData, planHtml, ARCHETYPES, GROUP_KINDS,
+  npcActorData, spiritActorData, critterActorData, hostActorData, planHtml, ARCHETYPES, GROUP_KINDS, prChoice,
   type NpcPlan, type GroupPlan, type OrgPlan, type ContactPlan, type SpiritPlan, type JobPlan, type GroupKind,
   vehicleActorData,
 } from '../rules/index.ts';
@@ -35,12 +35,14 @@ export interface GenState {
   contactRole: string; contactFor: string; makeContactActor: boolean;
   spiritKind: 'random' | 'nature' | 'elemental'; critter: string; critterCount: number; names: number;
   tokens: boolean; hidden: boolean; moraleGroup: boolean; makePeople: boolean; makeHost: boolean;
+  /** v0.99.7: a chosen Professional Rating, '' = by Threat Level. */
+  pr: string;
 }
 
 export const DEFAULT_STATE: GenState = {
   kind: 'npc', threat: 2, seed: 1, archetype: '', metatype: 'random', magic: 'auto', groupKind: 'gang', oneSheet: true, corporation: 'random',
   contactRole: '', contactFor: '', makeContactActor: true, spiritKind: 'random', critter: '', critterCount: 1, names: 10,
-  tokens: true, hidden: true, moraleGroup: true, makePeople: false, makeHost: false,
+  tokens: true, hidden: true, moraleGroup: true, makePeople: false, makeHost: false, pr: '',
 };
 
 /** Roll the plan for the current choices (the same seed rolls the same result). */
@@ -48,8 +50,8 @@ export function planFor(s: GenState): Plan {
   const r = makeRng(s.seed);
   const t = s.threat;
   switch (s.kind) {
-    case 'npc': return generateNpc({ threat: t, ...(s.archetype ? { archetype: s.archetype } : {}), metatype: s.metatype, magic: s.magic }, r);
-    case 'group': return generateGroup({ threat: t, groupKind: s.groupKind, oneSheet: s.oneSheet, metatype: s.metatype }, r);
+    case 'npc': return generateNpc({ threat: t, ...(s.archetype ? { archetype: s.archetype } : {}), metatype: s.metatype, magic: s.magic, ...(prChoice(s.pr) ? { professionalRating: prChoice(s.pr) } : {}) }, r);
+    case 'group': return generateGroup({ threat: t, groupKind: s.groupKind, oneSheet: s.oneSheet, metatype: s.metatype, ...(prChoice(s.pr) ? { professionalRating: prChoice(s.pr) } : {}) }, r);
     case 'org': return generateOrg({ threat: t, ...(s.corporation === 'random' ? {} : { corporation: s.corporation === 'corp' }) }, r);
     case 'contact': return generateContact({ threat: t, ...(s.contactRole ? { roleId: s.contactRole } : {}) }, r);
     case 'spirit': return generateSpirit({ threat: t, ...(s.spiritKind === 'random' ? {} : { spiritKind: s.spiritKind }) }, r);
@@ -147,6 +149,7 @@ export class SR2NpcGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
       metatypes: sel([{ id: 'random', label: tx('SR2E.App.Npcgen.random') }, ...Object.entries(RULES.METATYPES.types).map(([id, m]) => ({ id, label: m.label }))], s.metatype),
       magics: sel([{ id: 'auto', label: tx('SR2E.App.Npcgen.byRoleAndChance') }, { id: 'none', label: tx('SR2E.App.Npcgen.never') }, { id: 'yes', label: tx('SR2E.App.Npcgen.alwaysIfTheRoleAllows') }], s.magic),
       groupKinds: sel(GROUP_KINDS.map((g) => ({ id: g.id, label: g.label })), s.groupKind),
+      prs: sel([{ id: '', label: tx('SR2E.App.Npcgen.byThreatLevel') }, ...[1, 2, 3, 4].map((n) => ({ id: String(n), label: String(n) }))], s.pr ?? ''),
       corps: sel([{ id: 'random', label: tx('SR2E.App.Npcgen.random') }, { id: 'corp', label: tx('SR2E.App.Npcgen.aCorporation') }, { id: 'other', label: tx('SR2E.App.Npcgen.anotherKindOfOrganisation') }], s.corporation),
       roles: sel([{ id: '', label: tx('SR2E.App.Npcgen.random') }, ...CONTACT_ROLES.map((c) => ({ id: c.id, label: c.label }))], s.contactRole),
       pcs: sel([{ id: '', label: tx('SR2E.App.Npcgen.nobodyJustTheNpc') }, ...pcs], s.contactFor),

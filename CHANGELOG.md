@@ -2,8 +2,12 @@
 
 This is the history of the unofficial Shadowrun 2nd Edition system for Foundry VTT (system id `shadowrun2e_unified`; `sr2e` until v0.93.0), newest version first. Every rules change since v0.70.0 has a house-rule switch that puts the old behaviour back. The system was built with AI (Anthropic's Claude) under human direction, and it has not yet been play-tested at a real table.
 
-## v0.99.7 — The Cast dialog's target number (29 Nov 2026)
+## v0.99.7 — The Cast dialog's target number, a bigger NPC generator (29 Nov 2026)
 - **Fixed:** the Cast dialog's target-number preview now shows the same rows the cast rolls with: casting without a Sorcery skill (defaulting to another magical skill or Willpower, +8 at Willpower) and stacking spells. Before, a caster with no Sorcery saw TN 4 in the dialog and rolled against 12 on the card. These two rows are the rules, not situations, so they are listed without a tick box and can't be switched off.
+- **NPC generator:** 14 more roles (33 in all): street samurai, mob soldier, syndicate lieutenant, gang boss, tactical police officer, corporate security mage, combat mage, security decker, bounty hunter, assassin, paramedic, mechanic, office worker and reporter. Their skills and gear follow the pattern of published SR2 opposition.
+- **NPC generator:** a group's leader has a role of their own (a gang boss, a security chief from Threat Level 3, a tactical sergeant, a syndicate lieutenant). Two new group kinds: a syndicate crew and a corporate strike team (with a combat mage, a decker and a rigger).
+- **NPC generator:** a chosen **Professional Rating** (1–4) for a person or a group instead of the Threat Level's; a group's leader gets one more.
+- **NPC generator:** thousands more street names (built from word parts), and nobody in one group, organisation or name list shares one.
 - API changes: none.
 
 ## v0.99.6 — Area colours, finished (29 Nov 2026)

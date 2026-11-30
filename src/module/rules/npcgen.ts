@@ -193,7 +193,93 @@ export const ARCHETYPES: Archetype[] = [
     knowledge: [['Magical Theory', 'intelligence', 1], ['Talismans', 'intelligence', 1]],
     weapons: [[], ['knife'], ['knife'], ['knife', 'lightPistol'], ['knife', 'lightPistol'], ['knife', 'heavyPistol']],
     armor: [[], [], ['armorClothing'], ['armorClothing'], ['armorClothing'], ['armorVest']], cyber: [[], [], [], [], []] },
+  // v0.99.7: fourteen more roles. Their skill sets and gear follow the patterns of published SR2 opposition (which skills
+  // a kind of character has and how often, their cyberware share); every entry is generic, none copies a printed one.
+  { id: 'streetSam', label: 'Street samurai', street: true, magic: 'none', attrs: { body: 1, quickness: 1, strength: 1, willpower: 0, charisma: -1 },
+    skills: [['Firearms', 'quickness', 1, 'Pistols'], ['Edged Weapons', 'strength', 0, 'Swords'], ['Unarmed Combat', 'strength', 0], ['Stealth', 'quickness', -1], ['Bike', 'reaction' as any, -1], ['Etiquette', 'charisma', -1, 'Street']],
+    knowledge: [['Shadow Jobs', 'intelligence', -1]],
+    weapons: [['knife', 'lightPistol'], ['knife', 'heavyPistol'], ['sword', 'heavyPistol'], ['sword', 'heavyPistol', 'smg'], ['sword', 'heavyPistol', 'assaultRifle'], ['sword', 'heavyPistol', 'assaultRifle', 'offensiveGrenade']],
+    armor: [['armorClothing'], ['armorVest'], ['armorJacket'], ['armorJacket'], ['formFitting', 'armorJacket'], ['formFitting', 'armorJacket', 'helmet']],
+    cyber: [['Smartlink'], ['Smartlink', 'Cybereyes (low-light)'], ['Wired Reflexes 1', 'Smartlink', 'Cybereyes (low-light)'], ['Wired Reflexes 1', 'Smartlink', 'Dermal Plating 1', 'Cybereyes (low-light)'], ['Wired Reflexes 2', 'Smartlink', 'Dermal Plating 1', 'Cybereyes (low-light, thermographic)']] },
+  { id: 'mobSoldier', label: 'Mob soldier', street: true, magic: 'chance', attrs: { body: 1, strength: 1, charisma: 0, intelligence: -1 },
+    skills: [['Firearms', 'quickness', 0, 'Pistols'], ['Unarmed Combat', 'strength', 0], ['Clubs', 'strength', -1], ['Stealth', 'quickness', -1], ['Car', 'reaction' as any, -1], ['Etiquette', 'charisma', 0, 'Street']],
+    knowledge: [['Syndicate Business', 'intelligence', 0]],
+    weapons: [['club'], ['club', 'lightPistol'], ['heavyPistol', 'knife'], ['heavyPistol', 'smg'], ['heavyPistol', 'smg', 'shotgun'], ['heavyPistol', 'assaultRifle', 'offensiveGrenade']],
+    armor: [['armorClothing'], ['armorClothing'], ['armorVest'], ['armorJacket'], ['armorJacket'], ['formFitting', 'armorJacket']],
+    cyber: [[], ['Smartlink'], ['Smartlink', 'Dermal Plating 1'], ['Smartlink', 'Dermal Plating 1', 'Cybereyes (low-light)'], ['Wired Reflexes 1', 'Smartlink', 'Dermal Plating 1']] },
+  { id: 'mobBoss', label: 'Syndicate lieutenant', street: false, magic: 'chance', attrs: { charisma: 2, intelligence: 1, willpower: 1, body: 0 },
+    skills: [['Negotiation', 'charisma', 1], ['Etiquette', 'charisma', 1, 'Street'], ['Leadership', 'charisma', 1], ['Firearms', 'quickness', -1, 'Pistols'], ['Interrogation', 'charisma', 0]],
+    knowledge: [['Syndicate Business', 'intelligence', 1], ['Local Politics', 'intelligence', 0]],
+    weapons: [[], ['holdout'], ['lightPistol'], ['heavyPistol'], ['heavyPistol'], ['heavyPistol']],
+    armor: [['armorClothing'], ['armorClothing'], ['armorClothing'], ['armorVest'], ['armorVest'], ['armorJacket']],
+    cyber: [[], ['Datajack'], ['Datajack', 'Cybereyes (low-light)'], ['Datajack', 'Tailored Pheromones 1'], ['Datajack', 'Tailored Pheromones 2', 'Smartlink']] },
+  { id: 'gangBoss', label: 'Gang boss', street: true, magic: 'chance', attrs: { body: 1, quickness: 1, strength: 1, charisma: 1, willpower: 0 },
+    skills: [['Firearms', 'quickness', 1, 'Pistols'], ['Edged Weapons', 'strength', 0], ['Unarmed Combat', 'strength', 0], ['Leadership', 'charisma', 0], ['Bike', 'reaction' as any, 0], ['Etiquette', 'charisma', 0, 'Street']],
+    knowledge: [['Gang Turf', 'intelligence', 1]],
+    weapons: [['knife', 'club'], ['knife', 'heavyPistol'], ['sword', 'heavyPistol'], ['sword', 'heavyPistol', 'smg'], ['sword', 'heavyPistol', 'offensiveGrenade'], ['sword', 'assaultRifle', 'heavyPistol']],
+    armor: [['armorClothing'], ['armorClothing'], ['armorVest'], ['armorJacket'], ['armorJacket'], ['armorJacket', 'helmet']],
+    cyber: [['Retractable spurs'], ['Smartlink', 'Retractable spurs'], ['Smartlink', 'Cybereyes (low-light)', 'Retractable spurs'], ['Wired Reflexes 1', 'Smartlink', 'Retractable spurs'], ['Wired Reflexes 1', 'Smartlink', 'Dermal Plating 1', 'Retractable spurs']] },
+  { id: 'tacticalCop', label: 'Tactical police officer', street: false, magic: 'chance', attrs: { body: 1, quickness: 1, willpower: 1 },
+    skills: [['Firearms', 'quickness', 1, 'SMGs'], ['Unarmed Combat', 'strength', 0], ['Throwing Weapons', 'quickness', -1], ['Stealth', 'quickness', -1], ['Athletics', 'body' as any, -1], ['Etiquette', 'charisma', -2, 'Street']],
+    knowledge: [['Small Unit Tactics', 'intelligence', 0], ['Law Enforcement', 'intelligence', -1]],
+    weapons: [['heavyPistol', 'stunBaton'], ['smg', 'heavyPistol'], ['smg', 'heavyPistol', 'flashGrenade'], ['assaultRifle', 'heavyPistol', 'flashGrenade'], ['assaultRifle', 'heavyPistol', 'flashGrenade'], ['assaultRifle', 'sniperRifle', 'heavyPistol', 'flashGrenade']],
+    armor: [['armorVest', 'helmet'], ['armorJacket', 'helmet'], ['armorJacket', 'helmet'], ['formFitting', 'armorJacket', 'helmet'], ['formFitting', 'armorJacket', 'helmet'], ['formFitting', 'armorJacket', 'helmet']],
+    cyber: [['Smartlink'], ['Smartlink'], ['Smartlink', 'Cybereyes (low-light)'], ['Wired Reflexes 1', 'Smartlink'], ['Wired Reflexes 1', 'Smartlink', 'Cybereyes (low-light, thermographic)']] },
+  { id: 'secMage', label: 'Corporate security mage', street: false, magic: 'hermetic', spellThemes: ['detection', 'combat', 'defense', 'detection', 'manipulation'], attrs: { intelligence: 1, willpower: 2, charisma: 0, strength: -1 },
+    skills: [['Sorcery', 'willpower', 1], ['Conjuring', 'willpower', 0], ['Firearms', 'quickness', -2, 'Pistols'], ['Etiquette', 'charisma', -1, 'Corporate']],
+    knowledge: [['Magical Theory', 'intelligence', 1], ['Security Procedures', 'intelligence', 0]],
+    weapons: [[], ['holdout'], ['lightPistol'], ['lightPistol'], ['heavyPistol'], ['heavyPistol']],
+    armor: [['armorClothing'], ['armorClothing'], ['armorVest'], ['armorVest'], ['armorJacket'], ['armorJacket']], cyber: [[], [], [], [], []] },
+  { id: 'combatMage', label: 'Combat mage', street: true, magic: 'hermetic', spellThemes: ['combat', 'combat', 'defense', 'combat', 'detection'], attrs: { quickness: 1, willpower: 2, intelligence: 0, charisma: -1 },
+    skills: [['Sorcery', 'willpower', 1, 'Combat spells'], ['Conjuring', 'willpower', -1], ['Firearms', 'quickness', -1, 'Pistols'], ['Unarmed Combat', 'strength', -1], ['Stealth', 'quickness', -1]],
+    knowledge: [['Magical Theory', 'intelligence', 0], ['Small Unit Tactics', 'intelligence', -1]],
+    weapons: [['lightPistol'], ['lightPistol'], ['heavyPistol'], ['heavyPistol'], ['heavyPistol', 'smg'], ['heavyPistol', 'smg']],
+    armor: [['armorClothing'], ['armorVest'], ['armorVest'], ['armorJacket'], ['armorJacket'], ['armorJacket', 'helmet']], cyber: [[], [], [], [], []] },
+  { id: 'secDecker', label: 'Security decker', street: false, magic: 'none', decker: true, attrs: { intelligence: 2, willpower: 1, quickness: 0, strength: -1 },
+    skills: [['Computer', 'intelligence', 1, 'Decking'], ['Electronics', 'intelligence', 0], ['Firearms', 'quickness', -2, 'Pistols'], ['Etiquette', 'charisma', -1, 'Corporate']],
+    knowledge: [['Matrix Systems', 'intelligence', 1], ['Security Procedures', 'intelligence', 0]],
+    weapons: [[], [], ['lightPistol'], ['lightPistol'], ['heavyPistol'], ['heavyPistol']],
+    armor: [['armorClothing'], ['armorClothing'], ['armorClothing'], ['armorVest'], ['armorVest'], ['armorJacket']],
+    cyber: [['Datajack'], ['Datajack', 'Headware Memory 50'], ['Datajack', 'Encephalon 1'], ['Datajack', 'Encephalon 1', 'Headware Memory 50'], ['Datajack', 'Encephalon 1', 'Boosted Reflexes 1']] },
+  { id: 'bountyHunter', label: 'Bounty hunter', street: true, magic: 'chance', attrs: { body: 1, quickness: 1, intelligence: 1, charisma: -1 },
+    skills: [['Firearms', 'quickness', 1, 'Shotguns'], ['Unarmed Combat', 'strength', 0], ['Stealth', 'quickness', 0], ['Car', 'reaction' as any, -1], ['Interrogation', 'charisma', -1], ['Etiquette', 'charisma', -1, 'Street']],
+    knowledge: [['Tracking Fugitives', 'intelligence', 1]],
+    weapons: [['taser'], ['taser', 'heavyPistol'], ['shotgun', 'heavyPistol', 'taser'], ['shotgun', 'heavyPistol', 'taser'], ['assaultRifle', 'heavyPistol', 'taser'], ['sniperRifle', 'heavyPistol', 'taser', 'flashGrenade']],
+    armor: [['armorClothing'], ['armorVest'], ['armorJacket'], ['armorJacket'], ['armorJacket', 'helmet'], ['formFitting', 'armorJacket']],
+    cyber: [[], ['Cybereyes (low-light)'], ['Smartlink', 'Cybereyes (low-light, thermographic)'], ['Smartlink', 'Cybereyes (low-light, thermographic)', 'Dermal Plating 1'], ['Wired Reflexes 1', 'Smartlink', 'Cybereyes (low-light, thermographic)']] },
+  { id: 'assassin', label: 'Assassin', street: true, magic: 'chance', attrs: { quickness: 2, intelligence: 1, willpower: 1, body: -1, charisma: -1 },
+    skills: [['Firearms', 'quickness', 1, 'Sniper rifles'], ['Edged Weapons', 'strength', 0, 'Knives'], ['Stealth', 'quickness', 1], ['Unarmed Combat', 'strength', -1], ['Athletics', 'body' as any, -1], ['Etiquette', 'charisma', -1, 'Street']],
+    knowledge: [['Security Systems', 'intelligence', 0]],
+    weapons: [['knife'], ['knife', 'holdout'], ['knife', 'lightPistol'], ['knife', 'heavyPistol', 'sniperRifle'], ['knife', 'heavyPistol', 'sniperRifle'], ['sword', 'heavyPistol', 'sniperRifle']],
+    armor: [['armorClothing'], ['armorClothing'], ['armorClothing'], ['formFitting'], ['formFitting'], ['formFitting', 'armorVest']],
+    cyber: [[], ['Smartlink'], ['Smartlink', 'Cybereyes (low-light)'], ['Wired Reflexes 1', 'Smartlink', 'Cybereyes (low-light, thermographic)'], ['Wired Reflexes 2', 'Smartlink', 'Cybereyes (low-light, thermographic)']] },
+  { id: 'paramedic', label: 'Paramedic', street: false, magic: 'chance', attrs: { intelligence: 1, willpower: 1, quickness: 0 },
+    skills: [['Biotech', 'intelligence', 1, 'First aid'], ['Car', 'reaction' as any, 0], ['Firearms', 'quickness', -1, 'Pistols'], ['Unarmed Combat', 'strength', -1], ['Etiquette', 'charisma', -1, 'Street']],
+    knowledge: [['Medicine', 'intelligence', 0]], gear: ['medkit'],
+    weapons: [[], [], ['lightPistol'], ['heavyPistol'], ['smg', 'heavyPistol'], ['smg', 'heavyPistol']],
+    armor: [['armorClothing'], ['armorVest'], ['armorVest'], ['armorJacket'], ['armorJacket', 'helmet'], ['armorJacket', 'helmet']],
+    cyber: [[], [], ['Cybereyes (low-light)'], ['Datajack', 'Cybereyes (low-light)'], ['Datajack', 'Smartlink', 'Cybereyes (low-light)']] },
+  { id: 'mechanic', label: 'Mechanic', street: true, magic: 'none', attrs: { intelligence: 1, strength: 1, charisma: -1 },
+    skills: [['Car B/R', 'intelligence', 1], ['Electronics', 'intelligence', 0], ['Car', 'reaction' as any, 0], ['Clubs', 'strength', -1], ['Firearms', 'quickness', -2, 'Shotguns']],
+    knowledge: [['Vehicle Tuning', 'intelligence', 1]],
+    weapons: [['club'], ['club'], ['club', 'shotgun'], ['club', 'shotgun'], ['club', 'shotgun'], ['club', 'heavyPistol', 'shotgun']],
+    armor: [[], [], ['armorClothing'], ['armorClothing'], ['armorVest'], ['armorVest']],
+    cyber: [[], ['Datajack'], ['Datajack', 'Cybereyes (low-light)'], ['Datajack', 'Control Rig 1'], ['Datajack', 'Control Rig 1', 'Cybereyes (low-light, flare compensation)']] },
+  { id: 'wageSlave', label: 'Office worker', street: false, magic: 'none', attrs: { intelligence: 0, charisma: 0, body: -1, quickness: -1, strength: -1 },
+    skills: [['Computer', 'intelligence', 0], ['Etiquette', 'charisma', 0, 'Corporate'], ['Negotiation', 'charisma', -1], ['Car', 'reaction' as any, -2]],
+    knowledge: [['Office Procedures', 'intelligence', 1], ['Corporate Gossip', 'intelligence', 0]],
+    weapons: [[], [], [], [], ['holdout'], ['holdout']],
+    armor: [[], [], [], ['armorClothing'], ['armorClothing'], ['armorClothing']],
+    cyber: [[], [], ['Datajack'], ['Datajack'], ['Datajack', 'Headware Memory 50']] },
+  { id: 'reporter', label: 'Reporter', street: true, magic: 'chance', attrs: { charisma: 1, intelligence: 1, body: -1, strength: -1 },
+    skills: [['Negotiation', 'charisma', 0], ['Etiquette', 'charisma', 1, 'Media'], ['Stealth', 'quickness', -1], ['Computer', 'intelligence', 0], ['Car', 'reaction' as any, -2]],
+    knowledge: [['Current Events', 'intelligence', 1], ['Local Politics', 'intelligence', 0]],
+    weapons: [[], [], [], ['holdout'], ['lightPistol'], ['lightPistol']],
+    armor: [[], ['armorClothing'], ['armorClothing'], ['armorClothing'], ['armorVest'], ['armorVest']],
+    cyber: [[], ['Datajack'], ['Datajack', 'Headware Memory 50'], ['Datajack', 'Cybereyes (low-light)', 'Headware Memory 50'], ['Datajack', 'Encephalon 1', 'Cybereyes (low-light)']] },
 ];
+/** v0.99.7: roles a random pick skips (people who are rarely a scene's opposition by chance). */
+const NOT_RANDOM = ['bartender', 'talismonger', 'wageSlave', 'reporter'];
 export const archetype = (id: string): Archetype => ARCHETYPES.find((a) => a.id === id) ?? ARCHETYPES[0]!;
 
 // v0.58.0: vehicle skills link to Reaction (the sheet takes it now); anything else unknown falls to Body.
@@ -283,15 +369,37 @@ export interface NpcOptions {
   /** Name as a role ("Security guard") rather than a person. */
   role?: string;
   grunts?: number;
+  /** v0.99.7: a chosen Professional Rating (1–4) instead of the Threat Level's. */
+  professionalRating?: number;
+  /** v0.99.7: street names already given out in this batch (a group, an organisation, a name list): none twice. */
+  usedNames?: Set<string>;
 }
 
+/** v0.99.7: a chosen Professional Rating, 1–4, or 0 for "by Threat Level". */
+export const prChoice = (v: unknown): number => { const n = Math.floor(Number(v)); return n >= 1 && n <= 4 ? n : 0; };
+
 /** A person's name: first, street name, surname (one of them may be left out by the archetype). */
-export function rollName(r: Rng, street: boolean): { name: string; streetName: string; realName: string } {
+export function rollName(r: Rng, street: boolean, used?: Set<string>): { name: string; streetName: string; realName: string } {
   const realName = `${pick(D.FIRST_NAMES, r)} ${pick(D.SURNAMES, r)}`;
-  const streetName = street ? pick(D.STREET_NAMES, r) : '';
+  const streetName = street ? rollStreetName(r, used) : '';
   if (!streetName) return { name: realName, streetName: '', realName };
   const [first, ...rest] = realName.split(' ');
   return { name: `${first} “${streetName}” ${rest.join(' ')}`, streetName, realName };
+}
+
+/**
+ * v0.99.7: a street name: one of the list's, or built from two word parts ("Lucky" + "Wire" → "Lucky Wire"), half the
+ * time each; never one already in `used` (it is added there). After 30 tries a taken name gets a number.
+ */
+export function rollStreetName(r: Rng, used?: Set<string>): string {
+  let name = '';
+  for (let i = 0; i < 30; i++) {
+    name = chance(r, 0.5) ? pick(D.STREET_NAMES, r) : D.buildStreetName(r);
+    if (!used?.has(name)) break;
+  }
+  if (used?.has(name)) { let k = 2; while (used.has(`${name} ${k}`)) k++; name = `${name} ${k}`; }
+  used?.add(name);
+  return name;
 }
 
 /**
@@ -316,7 +424,7 @@ export function generateNpc(opts: NpcOptions, r: Rng): NpcPlan {
   const looks = makeRng(Math.floor(r() * 4294967296));
   const t = clampThreat(opts.threat);
   const row = threatRow(t);
-  const arch = archetype(opts.archetype ?? pick(ARCHETYPES.filter((a) => !['bartender', 'talismonger'].includes(a.id)), r).id);
+  const arch = archetype(opts.archetype ?? pick(ARCHETYPES.filter((a) => !NOT_RANDOM.includes(a.id)), r).id);
   const metatype = opts.metatype && opts.metatype !== 'random' && RULES.METATYPES.types[opts.metatype] ? opts.metatype : weighted(RULES.NPCGEN.metatypes, r);
   // House rules can be any number: the generator works in whole points.
   const spread = Math.max(0, Math.floor(Number(RULES.NPCGEN.spread) || 0));
@@ -401,7 +509,7 @@ export function generateNpc(opts: NpcOptions, r: Rng): NpcPlan {
     }
   }
 
-  const { name, streetName, realName } = rollName(looks, arch.street);
+  const { name, streetName, realName } = rollName(looks, arch.street, opts.usedNames);
   const mt = RULES.METATYPES.types[metatype]?.label ?? tx('SR2E.Text.Npcgen.human');
   const roleLabel = opts.role || (tradition !== 'none' && arch.magic === 'chance' ? (tradition === 'adept' ? tx('SR2E.Text.Npcgen.roleAdept', { label: arch.label }) : tx('SR2E.Text.Npcgen.roleMagician', { label: arch.label })) : arch.label);
   const desc = rollDescription(looks, mt, roleLabel, metatype);
@@ -415,6 +523,9 @@ export function generateNpc(opts: NpcOptions, r: Rng): NpcPlan {
     ...npcRatings({ threat: t, grunts: opts.grunts, tablePr: row.professionalRating, tableKarmaPool: row.karmaPool }), nuyen: Math.round(row.nuyen * (0.5 + r())),
     grunts: Math.max(1, Math.floor(opts.grunts ?? 1)), description: desc.description, notes: desc.notes,
   };
+  // v0.99.7: a chosen Professional Rating stands for the Threat Level's (where the rules give NPCs one).
+  const prPick = prChoice(opts.professionalRating);
+  if (prPick && plan.professionalRating > 0) plan.professionalRating = prPick;
   if (arch.decker) plan.deck = { mpcp: clamp(3 + t, 3, 8), programs: clamp(2 + t, 2, 8) };
   if (arch.rigger || cyber.some((c) => /control rig/i.test(c))) plan.controlRig = Number(/control rig (\d)/i.exec(cyber.join(' '))?.[1] ?? 0);
   if (tradition === 'shamanic') { const totem = rollTotem(kit); if (totem) plan.totem = totem; }
@@ -590,14 +701,23 @@ export function npcActorData(p: NpcPlan): { actor: { name: string; type: string;
 
 // ---------------------------------------------------------------- Groups
 
-export type GroupKind = 'gang' | 'security' | 'squad' | 'police' | 'bodyguards';
-export const GROUP_KINDS: Array<{ id: GroupKind; label: string; grunt: string; leader: string }> = [
-  { id: 'gang', label: 'Gang', grunt: 'ganger', leader: 'ganger' },
-  { id: 'security', label: 'Security team', grunt: 'guard', leader: 'guard' },
+export type GroupKind = 'gang' | 'security' | 'squad' | 'police' | 'bodyguards' | 'mob' | 'strike';
+/**
+ * v0.99.7: `leader` is the leader's role below Threat Level 3, `seniorLeader` from 3 up (a security team's chief is an
+ * elite operative; a patrol's sergeant from a tactical unit). Published SR2 opposition mostly mixes roles, and its
+ * leader usually has the higher Professional Rating.
+ */
+export const GROUP_KINDS: Array<{ id: GroupKind; label: string; grunt: string; leader: string; seniorLeader?: string }> = [
+  { id: 'gang', label: 'Gang', grunt: 'ganger', leader: 'gangBoss' },
+  { id: 'security', label: 'Security team', grunt: 'guard', leader: 'guard', seniorLeader: 'elite' },
   { id: 'squad', label: 'Mercenary squad', grunt: 'merc', leader: 'merc' },
-  { id: 'police', label: 'Police patrol', grunt: 'cop', leader: 'cop' },
+  { id: 'police', label: 'Police patrol', grunt: 'cop', leader: 'cop', seniorLeader: 'tacticalCop' },
   { id: 'bodyguards', label: 'Bodyguard detail', grunt: 'elite', leader: 'elite' },
+  { id: 'mob', label: 'Syndicate crew', grunt: 'mobSoldier', leader: 'mobBoss' },
+  { id: 'strike', label: 'Corporate strike team', grunt: 'elite', leader: 'elite' },
 ];
+/** v0.99.7: the leader's role for a group kind at this Threat Level. */
+export const leaderRole = (g: { leader: string; seniorLeader?: string }, t: number): string => (t >= 3 && g.seniorLeader ? g.seniorLeader : g.leader);
 
 export interface GroupPlan {
   kind: 'group';
@@ -616,7 +736,7 @@ export interface GroupPlan {
 }
 
 /** Roll a group: a leader a step tougher, the rank and file, and specialists by Threat Level. */
-export function generateGroup(opts: { threat: number; groupKind: GroupKind; oneSheet?: boolean; metatype?: string }, r: Rng): GroupPlan {
+export function generateGroup(opts: { threat: number; groupKind: GroupKind; oneSheet?: boolean; metatype?: string; professionalRating?: number }, r: Rng): GroupPlan {
   const t = clampThreat(opts.threat);
   const gk = GROUP_KINDS.find((g) => g.id === opts.groupKind) ?? GROUP_KINDS[0]!;
   const extraMax = own(RULES.NPCGEN.groupExtra, gk.id) ?? 2;
@@ -628,20 +748,27 @@ export function generateGroup(opts: { threat: number; groupKind: GroupKind; oneS
     description = tx('SR2E.Text.Npcgen.gangDescription', { theme: pick(D.GANG_THEMES, r), colours: pick(D.GANG_COLOURS, r) });
   } else description = tx('SR2E.Text.Npcgen.groupDescription', { label: gk.label, threat: t, level: threatRow(t).label.toLowerCase() });
   const meta = opts.metatype ?? 'random';
-  const leader = generateNpc({ threat: Math.min(5, t + 1), archetype: gk.leader, metatype: meta, magic: 'auto', role: tx('SR2E.Text.Npcgen.groupLeader', { label: gk.label }) }, r);
+  // v0.99.7: one street name each in the group; a chosen Professional Rating for the ranks, one more for the leader.
+  const usedNames = new Set<string>();
+  const pr = prChoice(opts.professionalRating);
+  const prOf = (lead: boolean) => (pr ? { professionalRating: Math.min(4, pr + (lead ? 1 : 0)) } : {});
+  const leader = generateNpc({ threat: Math.min(5, t + 1), archetype: leaderRole(gk, t), metatype: meta, magic: 'auto', role: tx('SR2E.Text.Npcgen.groupLeader', { label: gk.label }), usedNames, ...prOf(true) }, r);
   const extras: NpcPlan[] = [];
-  const extra = (archetypeId: string, role: string, threat = t) => extras.push(generateNpc({ threat, archetype: archetypeId, metatype: meta, magic: archetypeId === 'mage' || archetypeId === 'shaman' || archetypeId === 'adept' ? 'auto' : 'none', role }, r));
+  const extra = (archetypeId: string, role: string, threat = t) => extras.push(generateNpc({ threat, archetype: archetypeId, metatype: meta, magic: ['mage', 'shaman', 'adept', 'secMage', 'combatMage'].includes(archetypeId) ? 'auto' : 'none', role, usedNames, ...prOf(false) }, r));
   if (gk.id === 'gang') { if (t >= 2 && chance(r, 0.5)) extra('shaman', tx('SR2E.Text.Npcgen.gangShaman')); if (t >= 3 && chance(r, 0.5)) extra('adept', tx('SR2E.Text.Npcgen.gangEnforcer')); if (t >= 4) extra('decker', tx('SR2E.Text.Npcgen.gangDecker')); }
-  if (gk.id === 'security') { if (t >= 2 && chance(r, 0.4 + 0.1 * t)) extra('mage', tx('SR2E.Text.Npcgen.securityMage')); if (t >= 3) extra('decker', tx('SR2E.Text.Npcgen.securityDecker')); if (t >= 4) extra('elite', tx('SR2E.Text.Npcgen.responseTeamSpecialist')); }
-  if (gk.id === 'squad') { if (t >= 2 && chance(r, 0.5)) extra('mage', tx('SR2E.Text.Npcgen.combatMage')); if (t >= 3) extras.push({ ...generateNpc({ threat: t, archetype: 'merc', metatype: meta, magic: 'none', role: tx('SR2E.Text.Npcgen.heavyGunner') }, r), weapons: ['lmg', 'heavyPistol'] }); if (t >= 4) extra('rigger', tx('SR2E.Text.Npcgen.droneRigger')); }
+  if (gk.id === 'security') { if (t >= 2 && chance(r, 0.4 + 0.1 * t)) extra('secMage', tx('SR2E.Text.Npcgen.securityMage')); if (t >= 3) extra('secDecker', tx('SR2E.Text.Npcgen.securityDecker')); if (t >= 4) extra('elite', tx('SR2E.Text.Npcgen.responseTeamSpecialist')); }
+  if (gk.id === 'squad') { if (t >= 2 && chance(r, 0.5)) extra('combatMage', tx('SR2E.Text.Npcgen.combatMage')); if (t >= 3) extras.push({ ...generateNpc({ threat: t, archetype: 'merc', metatype: meta, magic: 'none', role: tx('SR2E.Text.Npcgen.heavyGunner'), usedNames, ...prOf(false) }, r), weapons: ['lmg', 'heavyPistol'] }); if (t >= 4) extra('rigger', tx('SR2E.Text.Npcgen.droneRigger')); }
   if (gk.id === 'police') { if (t >= 3 && chance(r, 0.5)) extra('mage', tx('SR2E.Text.Npcgen.policeMage')); }
   if (gk.id === 'bodyguards') extra('suit', 'The principal (protected)', Math.max(0, t - 2));
+  // v0.99.7: a syndicate crew's muscle and magic; a strike team's mage, decker and rigger.
+  if (gk.id === 'mob') { if (t >= 2 && chance(r, 0.5)) extra('streetSam', tx('SR2E.Text.Npcgen.mobEnforcer')); if (t >= 3 && chance(r, 0.4)) extra(chance(r, 0.5) ? 'shaman' : 'mage', tx('SR2E.Text.Npcgen.mobMagician')); }
+  if (gk.id === 'strike') { extra('combatMage', tx('SR2E.Text.Npcgen.combatMage')); if (t >= 2) extra('secDecker', tx('SR2E.Text.Npcgen.securityDecker')); if (t >= 3) extra('rigger', tx('SR2E.Text.Npcgen.droneRigger')); }
   // The leader and the rank and file make the group's size (at least two in the ranks); specialists come on top.
   const ranks = Math.max(2, size - 1);
   const oneSheet = opts.oneSheet !== false;
   const grunts = oneSheet
-    ? [{ ...generateNpc({ threat: t, archetype: gk.grunt, metatype: meta, magic: 'none', role: tx('SR2E.Text.Npcgen.groupMember', { label: gk.label }) }, r), grunts: ranks }]
-    : Array.from({ length: ranks }, () => generateNpc({ threat: t, archetype: gk.grunt, metatype: meta, magic: 'none', role: tx('SR2E.Text.Npcgen.groupMember', { label: gk.label }) }, r));
+    ? [{ ...generateNpc({ threat: t, archetype: gk.grunt, metatype: meta, magic: 'none', role: tx('SR2E.Text.Npcgen.groupMember', { label: gk.label }), usedNames, ...prOf(false) }, r), grunts: ranks }]
+    : Array.from({ length: ranks }, () => generateNpc({ threat: t, archetype: gk.grunt, metatype: meta, magic: 'none', role: tx('SR2E.Text.Npcgen.groupMember', { label: gk.label }), usedNames, ...prOf(false) }, r));
   if (oneSheet) grunts[0]!.name = `${name}: ${gk.id === 'gang' ? 'gangers' : 'members'}`;
   return { kind: 'group', groupKind: gk.id, name, threat: t, size: ranks + 1 + extras.filter((e) => !/principal/i.test(e.role)).length, description, leader, grunts, extras, oneSheet };
 }
@@ -675,9 +802,10 @@ export function generateOrg(opts: { threat: number; corporation?: boolean }, r: 
   const corporation = opts.corporation ?? chance(r, 0.6);
   const industry = pick(D.INDUSTRIES, r);
   const name = corporation ? `${pick(D.CORP_PREFIXES, r)} ${pick(D.CORP_SUFFIXES, r)}` : `${pick(D.GANG_ADJECTIVES, r)} ${pick(D.GANG_NOUNS, r).replace(/s$/, '')} ${pick(['Network', 'Circle', 'Collective', 'Syndicate', 'Society', 'Union', 'Club'], r)}`;
-  const leader = generateNpc({ threat: t, archetype: corporation ? 'suit' : pick(['fixer', 'face', 'smuggler'], r), magic: 'auto', role: corporation ? tx('SR2E.Text.Npcgen.executiveInCharge') : tx('SR2E.Text.Npcgen.leader') }, r);
-  const face = generateNpc({ threat: Math.max(0, t - 1), archetype: corporation ? 'face' : 'fixer', magic: 'auto', role: corporation ? tx('SR2E.Text.Npcgen.fixerTheCompanyUses') : tx('SR2E.Text.Npcgen.goBetween') }, r);
-  const head = generateNpc({ threat: Math.min(5, t + 1), archetype: t >= 3 ? 'elite' : 'guard', magic: 'auto', role: tx('SR2E.Text.Npcgen.headOfSecurity') }, r);
+  const usedNames = new Set<string>();
+  const leader = generateNpc({ threat: t, usedNames, archetype: corporation ? 'suit' : pick(['fixer', 'face', 'smuggler', 'mobBoss'], r), magic: 'auto', role: corporation ? tx('SR2E.Text.Npcgen.executiveInCharge') : tx('SR2E.Text.Npcgen.leader') }, r);
+  const face = generateNpc({ threat: Math.max(0, t - 1), usedNames, archetype: corporation ? 'face' : 'fixer', magic: 'auto', role: corporation ? tx('SR2E.Text.Npcgen.fixerTheCompanyUses') : tx('SR2E.Text.Npcgen.goBetween') }, r);
+  const head = generateNpc({ threat: Math.min(5, t + 1), usedNames, archetype: t >= 3 ? 'elite' : 'guard', magic: 'auto', role: tx('SR2E.Text.Npcgen.headOfSecurity') }, r);
   return {
     kind: 'org', name, orgKind: corporation ? tx('SR2E.Text.Npcgen.corporationIndustry', { industry }) : pick(D.ORG_KINDS, r), corporation, industry, threat: t,
     scale: (corporation ? CORP_SCALE : ORG_SCALE)[t]!, quirk: pick(D.ORG_QUIRKS, r), goal: pick(D.ORG_GOALS, r), hq: pick(D.ORG_HQS, r),
@@ -853,8 +981,9 @@ export function generateJob(opts: { threat: number }, r: Rng): JobPlan {
 // ---------------------------------------------------------------- Names
 
 export function generateNames(n: number, r: Rng): Array<{ name: string; streetName: string; look: string }> {
+  const used = new Set<string>();
   return Array.from({ length: clamp(Math.floor(n), 1, 50) }, () => {
-    const nm = rollName(r, true);
+    const nm = rollName(r, true, used);
     return { name: nm.realName, streetName: nm.streetName, look: `${pick(D.APPEARANCE, r)}; ${pick(D.DISTINCTIVE, r)}` };
   });
 }

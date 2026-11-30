@@ -131,7 +131,7 @@ describe('v0.52.0 NPC generator: groups, organisations, contacts, spirits, jobs,
     }
     const each = generateGroup({ threat: 3, groupKind: 'security', oneSheet: false }, makeRng(4));
     assert.ok(each.grunts.length >= 1 && each.grunts.every((p) => p.grunts === 1));
-    assert.ok(generateGroup({ threat: 4, groupKind: 'security' }, makeRng(4)).extras.some((e) => e.archetype === 'decker'));
+    assert.ok(generateGroup({ threat: 4, groupKind: 'security' }, makeRng(4)).extras.some((e) => e.archetype === 'secDecker'));
     // Specialists come on top: the rank and file keeps at least two, even at Threat 5 with three specialists.
     for (let i = 0; i < 20; i++) { const g = generateGroup({ threat: 5, groupKind: 'security' }, makeRng(i)); assert.ok(g.grunts[0]!.grunts >= 2); assert.equal(g.size, g.grunts[0]!.grunts + 1 + g.extras.length); }
     assert.equal(npcActorData(generateGroup({ threat: 2, groupKind: 'gang' }, makeRng(1)).grunts[0]!).actor.prototypeToken['name'], generateGroup({ threat: 2, groupKind: 'gang' }, makeRng(1)).grunts[0]!.name);

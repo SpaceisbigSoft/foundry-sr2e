@@ -14112,6 +14112,48 @@
           },
           "talismonger": {
             "label": "Talismonger"
+          },
+          "streetSam": {
+            "label": "Street samurai"
+          },
+          "mobSoldier": {
+            "label": "Mob soldier"
+          },
+          "mobBoss": {
+            "label": "Syndicate lieutenant"
+          },
+          "gangBoss": {
+            "label": "Gang boss"
+          },
+          "tacticalCop": {
+            "label": "Tactical police officer"
+          },
+          "secMage": {
+            "label": "Corporate security mage"
+          },
+          "combatMage": {
+            "label": "Combat mage"
+          },
+          "secDecker": {
+            "label": "Security decker"
+          },
+          "bountyHunter": {
+            "label": "Bounty hunter"
+          },
+          "assassin": {
+            "label": "Assassin"
+          },
+          "paramedic": {
+            "label": "Paramedic"
+          },
+          "mechanic": {
+            "label": "Mechanic"
+          },
+          "wageSlave": {
+            "label": "Office worker"
+          },
+          "reporter": {
+            "label": "Reporter"
           }
         },
         "groupKinds": {
@@ -14129,6 +14171,12 @@
           },
           "bodyguards": {
             "label": "Bodyguard detail"
+          },
+          "mob": {
+            "label": "Syndicate crew"
+          },
+          "strike": {
+            "label": "Corporate strike team"
           }
         },
         "critters": {
@@ -15091,7 +15139,8 @@
         "wolf": "Wolf",
         "bigCat": "Big cat",
         "bear": "Bear",
-        "awakenedWolf": "Awakened wolf"
+        "awakenedWolf": "Awakened wolf",
+        "prHint": "By Threat Level, or a chosen Professional Rating (how trained and determined they are: when they break or run). A group's leader gets one more, at most 4."
       },
       "Effects": {
         "s": "{s} s",
@@ -16838,7 +16887,9 @@
         "complications": "Complications: {list}",
         "twistGm": "Twist (GM): {twist}",
         "theJohnson": "The Johnson",
-        "opposition": "Opposition: {name}"
+        "opposition": "Opposition: {name}",
+        "mobEnforcer": "Syndicate enforcer",
+        "mobMagician": "Syndicate magician"
       },
       "Trust": {
         "none": "none",
@@ -18866,7 +18917,7 @@
         "gmTools": {
           "title": "NPCs tab: NPC generator and calculator",
           "b1": {
-            "i1": "<strong>Open the NPC generator</strong> (also a button in the Actors sidebar): choose what to generate (a person, a group, an organisation, a contact, a spirit, a critter, a fixer's job, street names), a Threat Level from 0 to 5 and the options for that kind. People can arrive as tokens on the viewed scene, hidden from the players, and a group can be grouped for morale.",
+            "i1": "<strong>Open the NPC generator</strong> (also a button in the Actors sidebar): choose what to generate (a person, a group, an organisation, a contact, a spirit, a critter, a fixer's job, street names), a Threat Level from 0 to 5 and the options for that kind. A person or a group can also have a chosen <strong>Professional Rating</strong> (1–4) instead of the Threat Level's; a group's leader gets one more. Groups have a leader in a role of its own (a gang boss, a security chief, a syndicate lieutenant) and specialists by Threat Level, and nobody in one group, organisation or name list shares a street name. People can arrive as tokens on the viewed scene, hidden from the players, and a group can be grouped for morale.",
             "i2": "The <strong>Preview</strong> shows the result first; the line beside the buttons says what <strong>Create</strong> will do. <strong>Re-roll</strong> rolls again, and <strong>Post to GM</strong> whispers the preview. <strong>Create</strong> makes the actors in a <em>Generated (SR2e)</em> folder; an organisation or a job becomes a GM journal entry (plus its people if ticked), street names are posted to the GMs, and a contact can go straight onto a character's Contacts.",
             "i3": "<strong>Dice and TN calculator</strong>: dice, base TN and modifiers (one per line, like <code>Smoke +4</code>) give the TN, each die's chance, the successes to expect, the chance of a disaster and of at least 1, 2, 3… successes. <strong>Roll it</strong> posts a card with your label, to the players too if you tick that."
           }

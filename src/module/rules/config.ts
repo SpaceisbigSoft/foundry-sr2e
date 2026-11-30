@@ -2653,7 +2653,7 @@ export const RULES = {
     /** How often each metatype is rolled (weights). */
     metatypes: { human: 60, elf: 12, dwarf: 10, ork: 12, troll: 6 } as Record<string, number>,
     /** Group sizes: Threat Level's `group` + this much extra at most (rolled), by kind. */
-    groupExtra: { gang: 4, security: 2, squad: 2, police: 1, bodyguards: 1 } as Record<string, number>,
+    groupExtra: { gang: 4, security: 2, squad: 2, police: 1, bodyguards: 1, mob: 3, strike: 1 } as Record<string, number>,
     /** Pay per runner for a job, low to high, by Threat Level (nuyen). */
     jobPay: [[300, 1000], [1000, 3000], [3000, 8000], [8000, 15000], [15000, 30000], [30000, 75000]] as ReadonlyArray<readonly [number, number]>,
     /** Spirit Force by Threat Level. */
