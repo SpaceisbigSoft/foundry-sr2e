@@ -3,6 +3,9 @@
   "version": "0.99.7",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "build": "vite build --outDir public --emptyOutDir false && node scripts/minify.mjs",
     "dev": "vite build --outDir public --emptyOutDir false --watch",
@@ -15,9 +18,9 @@
   },
   "devDependencies": {
     "@foundryvtt/foundryvtt-cli": "^3.0.5",
-    "@types/node": "^24.10.0",
+    "@types/node": "^22.20.7",
     "esbuild": "~0.28.2",
-    "handlebars": "^4.7.8",
+    "handlebars": "^4.7.10",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "vite": "^7.1.4"
