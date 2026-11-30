@@ -20,12 +20,12 @@ import { KIT_STATE_FIELDS } from './setup.ts';
 
 // ---------------------------------------------------------------- Delimited text
 
-type Delimiter = ',' | '\t' | ';';
+export type Delimiter = ',' | '\t' | ';';
 
-interface DelimitedRecord { cells: string[]; row: number }
+export interface DelimitedRecord { cells: string[]; row: number }
 
 /** Count the delimiter candidates on the first line (outside quotes) and pick one: tab first, then comma or semicolon. */
-function detectDelimiter(text: string): Delimiter {
+export function detectDelimiter(text: string): Delimiter {
   let inQuote = false;
   const count = { ',': 0, '\t': 0, ';': 0 };
   for (let i = 0; i < text.length; i++) {
@@ -45,7 +45,7 @@ function detectDelimiter(text: string): Delimiter {
  * rows with nothing in them are dropped. v0.81.1 (RC2-9): a cell `templatesToCsv` guarded against formulas
  * ('=…, '+…, '-…, '@…) loses that one leading quote.
  */
-function parseRecords(input: string, delimiter: Delimiter, onUnclosed?: (row: number) => void): DelimitedRecord[] {
+export function parseRecords(input: string, delimiter: Delimiter, onUnclosed?: (row: number) => void): DelimitedRecord[] {
   const text = input.replace(/^﻿/, '');
   const out: DelimitedRecord[] = [];
   let row: string[] = [];
