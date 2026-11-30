@@ -68,6 +68,39 @@ export function cashSyncerHere(actor: any): boolean {
   return Boolean(me.isGM) && isLeadGm();
 }
 
+const cashSyncing = new Set<string>();
+
+/**
+ * v0.99.7 (audit PRAC-13; review 2 L4: with or without the wizard open): bring a character in creation's cash in line
+ * with its build (nuyen = the Resources allowance less gear, lifestyle, contacts and extra spells). Owners only; a
+ * no-op when it already matches. Returns whether it wrote.
+ */
+export async function syncCashFor(a: any): Promise<boolean> {
+  if (!a?.isOwner || creationRecordOf(a) || !inCreation(a)) return false;
+  const key = String(a.uuid ?? '');
+  if (cashSyncing.has(key)) return false;
+  const cash = wizardChecks(a).cash;
+  if (cash === null || cash === Number(a.system?.nuyen ?? 0)) return false;
+  cashSyncing.add(key);
+  try { await a.update({ 'system.nuyen': cash }); } finally { cashSyncing.delete(key); }
+  return true;
+}
+
+/**
+ * Review 2 L4: a change to a character (or its items) seen on this client: the changer's client syncs the cash at once,
+ * the designated follower (`cashSyncerHere`) a moment later, each from the actor's data, wizard open or not; an open
+ * wizard re-renders.
+ */
+export function followCash(a: any, options: any, userId: unknown, w: { syncCash(): Promise<boolean>; soon(): void; finishing?: boolean } | null): void {
+  if (!a || a.type !== 'character' || creationRecordOf(a) || !inCreation(a)) return;
+  const sync = () => (w ? w.syncCash() : syncCashFor(a));
+  if (!w?.finishing) {
+    if (madeHere(options, String(userId ?? ''))) void sync();
+    else if (cashSyncerHere(a)) setTimeout(() => { void sync(); }, CASH_FOLLOW_MS);
+  }
+  w?.soon();
+}
+
 /**
  * The build check as the wizard sees it (its lifestyle months), plus the spell points row. v0.92.3 review fix: against
  * the priority table the draft was started with.
@@ -139,6 +172,24 @@ export class SR2CreationWizard extends HandlebarsApplicationMixin(ApplicationV2)
   static #open = new Map<string, SR2CreationWizard>();
   static #hooked = false;
 
+  /**
+   * v0.99.7 (audit PRAC-13): the cash follows the build on the client that made the change (not in render, and not on
+   * every client with the wizard open). Review L2: a change from another client is followed by one client too: the
+   * actor's active owning player, else the lead GM, a moment later (so the changer's own sync lands first and this one
+   * finds nothing to do). Review 2 L4: neither needs the wizard open: the cash is worked out from the actor's data
+   * (`syncCashFor`), so a GM dropping gear while the player has only the sheet open is still followed. Registered on
+   * every client at start (sr2e-system.ts) and again (a no-op) by open().
+   */
+  static registerCashFollow(): void {
+    if (SR2CreationWizard.#hooked) return;
+    SR2CreationWizard.#hooked = true;
+    const again = (a: any, options?: any, userId?: string) => followCash(a, options, userId, SR2CreationWizard.#open.get(a?.uuid) ?? null);
+    Hooks.on('updateActor', (a: any, _c: any, o: any, userId: string) => again(a, o, userId));
+    Hooks.on('createItem', (i: any, o: any, userId: string) => again(i?.parent, o, userId));
+    Hooks.on('updateItem', (i: any, _c: any, o: any, userId: string) => again(i?.parent, o, userId));
+    Hooks.on('deleteItem', (i: any, o: any, userId: string) => again(i?.parent, o, userId));
+  }
+
   /** Open the wizard (starting a draft) for a character with no creation record. */
   static async open(actor: any): Promise<SR2CreationWizard | null> {
     if (actor?.type !== 'character') { ui.notifications?.warn?.(tx('SR2E.Notify.Creation.theCreationWizardIsForCharacters')); return null; }
@@ -153,25 +204,7 @@ export class SR2CreationWizard extends HandlebarsApplicationMixin(ApplicationV2)
       const draft: Draft = { step: 'priorities', startedAt: new Date().toISOString(), by: String(game.user?.name ?? ''), months: RULES.STREET.builder.lifestyleMonths || 1, outright: false, table: RULES.CORE_V923.priorities === 'old' ? 'old' : 'book' };
       await actor.setFlag(SYSTEM.id, DRAFT_FLAG, draft);
     }
-    if (!SR2CreationWizard.#hooked) {
-      SR2CreationWizard.#hooked = true;
-      // v0.99.7 (audit PRAC-13): the cash follows the build on the client that made the change (not in render, and not
-      // on every client with the wizard open).
-      const again = (a: any, options?: any, userId?: string) => {
-        const w = a ? SR2CreationWizard.#open.get(a.uuid) : null;
-        if (!w) return;
-        if (madeHere(options, String(userId ?? ''))) void w.syncCash();
-        // Review L2: a change from another client (a GM dropping gear while only the player has the wizard open) is
-        // followed by one client: the actor's active owning player, else the lead GM. A moment later, so the changer's
-        // own sync (when its wizard is open) lands first and this one finds nothing to do.
-        else if (cashSyncerHere(a)) setTimeout(() => { void w.syncCash(); }, CASH_FOLLOW_MS);
-        w.soon();
-      };
-      Hooks.on('updateActor', (a: any, _c: any, o: any, userId: string) => again(a, o, userId));
-      Hooks.on('createItem', (i: any, o: any, userId: string) => again(i?.parent, o, userId));
-      Hooks.on('updateItem', (i: any, _c: any, o: any, userId: string) => again(i?.parent, o, userId));
-      Hooks.on('deleteItem', (i: any, o: any, userId: string) => again(i?.parent, o, userId));
-    }
+    SR2CreationWizard.registerCashFollow();
     let w = SR2CreationWizard.#open.get(actor.uuid);
     if (!w) { w = new SR2CreationWizard({ actorUuid: actor.uuid } as any); SR2CreationWizard.#open.set(actor.uuid, w); }
     // The first open brings the cash in line with the build (then each change does).
@@ -183,7 +216,6 @@ export class SR2CreationWizard extends HandlebarsApplicationMixin(ApplicationV2)
   actorUuid: string;
   #timer: ReturnType<typeof setTimeout> | null = null;
   #busy = false;
-  #syncing = false;
   #finishing = false;
   constructor(options: any = {}) { super(options); this.actorUuid = String(options.actorUuid ?? ''); }
   get actor(): any { return fromUuidSync(this.actorUuid); }
@@ -195,14 +227,12 @@ export class SR2CreationWizard extends HandlebarsApplicationMixin(ApplicationV2)
    * shows it. Returns whether it wrote.
    */
   async syncCash(): Promise<boolean> {
-    const a = this.actor;
-    if (!a?.isOwner || this.#syncing || this.#finishing || creationRecordOf(a) || !inCreation(a)) return false;
-    const cash = wizardChecks(a).cash;
-    if (cash === null || cash === Number(a.system?.nuyen ?? 0)) return false;
-    this.#syncing = true;
-    try { await a.update({ 'system.nuyen': cash }); } finally { this.#syncing = false; }
-    return true;
+    if (this.#finishing) return false;
+    return syncCashFor(this.actor);
   }
+
+  /** Review 2 L4: whether the wizard is finishing (its own write of the cash is then the last word). */
+  get finishing(): boolean { return this.#finishing; }
 
   soon(): void {
     if (!(this as any).rendered) return;

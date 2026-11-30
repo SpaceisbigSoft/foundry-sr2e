@@ -68,3 +68,50 @@ describe('v0.99.7 audit PRAC-13: the wizard\'s cash', () => {
     } finally { g.game.user = was.user; g.game.users = was.users; }
   });
 });
+
+describe('v0.99.7 review 2 L4: the cash is followed without the wizard open', () => {
+  test('the changer\'s client and the designated follower sync from the actor\'s data; others do nothing', async () => {
+    const C = await import('../applications/creation.ts');
+    const was = { user: g.game.user, users: g.game.users };
+    const a = actor();
+    a.testUserPermission = (u: any) => u.id === 'p1';
+    const cash = C.wizardChecks(a).cash;
+    try {
+      g.game.users = Object.assign([{ id: 'gm', isGM: true, active: true }, { id: 'p1', active: true }], { activeGM: { id: 'gm', isSelf: false } });
+      // The player (owner, the follower) with only the sheet open; the GM dropped gear (userId 'gm').
+      g.game.user = { id: 'p1', isGM: false };
+      C.followCash(a, {}, 'gm', null);
+      assert.deepEqual(a.updates, [], 'a moment later, not at once');
+      await new Promise((r) => setTimeout(r, C.CASH_FOLLOW_MS + 50));
+      assert.deepEqual(a.updates, [{ 'system.nuyen': cash }]);
+      // The changer's own client, no wizard: at once.
+      a.system.nuyen = 5; a.updates.length = 0;
+      g.game.user = { id: 'gm', isGM: true };
+      C.followCash(a, {}, 'gm', null);
+      await new Promise((r) => setTimeout(r, 5));
+      assert.deepEqual(a.updates, [{ 'system.nuyen': cash }]);
+      // Another client that is neither: nothing.
+      a.system.nuyen = 5; a.updates.length = 0;
+      g.game.user = { id: 'p3', isGM: false };
+      C.followCash(a, {}, 'gm', null);
+      await new Promise((r) => setTimeout(r, C.CASH_FOLLOW_MS + 50));
+      assert.deepEqual(a.updates, []);
+      // Not in creation: nothing.
+      delete a.flags[SYS].creationDraft;
+      g.game.user = { id: 'gm', isGM: true };
+      C.followCash(a, {}, 'gm', null);
+      await new Promise((r) => setTimeout(r, 5));
+      assert.deepEqual(a.updates, []);
+      // An open wizard re-renders and syncs through itself.
+      a.flags[SYS].creationDraft = { step: 'priorities', months: 1 };
+      let soon = 0, synced = 0;
+      C.followCash(a, {}, 'gm', { syncCash: async () => { synced++; return true; }, soon: () => { soon++; } });
+      assert.deepEqual([synced, soon], [1, 1]);
+    } finally { g.game.user = was.user; g.game.users = was.users; }
+  });
+
+  test('the follow hooks are registered at start on every client (sr2e-system.ts), not only when a wizard opens', async () => {
+    const { readFileSync } = await import('node:fs');
+    assert.match(readFileSync('src/module/sr2e-system.ts', 'utf8'), /SR2CreationWizard\.registerCashFollow\(\);/);
+  });
+});

@@ -162,6 +162,8 @@ export class SR2System {
     registerSocket();
     registerItemTypeGuard();
     registerAreaHooks();
+    // v0.99.7 (review 2 L4): a character in creation's cash follows the build on every client, wizard open or not.
+    SR2CreationWizard.registerCashFollow();
     // v0.94.2 (item 29): Add to combat without tokens; clear my targets at the end of my turn.
     registerFixes942();
     // v0.95.0: melee, actions and pools (the wall status, interception, subduing).
