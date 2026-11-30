@@ -141,7 +141,7 @@ describe('v0.93.3 coloured pool and Karma dice (report item 38)', () => {
     const src = read('src', 'module', 'documents', 'index.ts');
     assert.ok(src.includes('roll: foundryRoller(rolls, dsnFirstWave(groups)),'));
     assert.ok(src.includes('tagDice(result.dice, groups);'));
-    assert.ok(src.includes('title="${escText(src.title)}"'));
+    assert.ok(src.includes('title="${escAttr(src.title)}"')); // audit 0.99.7 (SEC-B-3): escHtml in attributes
     for (const k of ['Combat', 'Spell', 'Hacking', 'Control', 'Task', 'Threat']) assert.ok(key(`SR2E.Card.Actor.poolDie${k}`), k);
     assert.ok(key('SR2E.Card.Actor.karmaDie'));
     const css = read('public', 'style', 'sr2e.css');

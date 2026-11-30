@@ -28,7 +28,7 @@ import { onCard as onCardVr98 } from './vrig98.ts';
 import * as MX97 from '../rules/mxic97.ts';
 import { blastThroughWalls, crossingFraction, indirectScatterDice, indirectScatterMetres, barrierSpellRadius } from '../rules/index.ts';
 import { tokensNear, scatterPoint, blastBlocked, wallDistances, wallsBetweenPoints, sightBlockedBetweenPoints, wallsNear, scatterStop, tokenOf, drawArea, placeWardRegion } from './canvas.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { foldDiceOn } from './fixes942.ts';
 import { safeAutoApply, gmApplyShapeOk, describeGmChange, cardTargetUuid, cardSourceUuids, safeInt, safePath, boundPower, boundLevel, safeStr, deepSafeKeys, trustedSource, GM_APPLY_SPECS, mx97OwnerOk, type CardTrust } from '../rules/trust.ts';
 import { onIntercept95, onRelease95, subdueOptionAttr, bindSubdueBox } from './melee95.ts';
@@ -469,7 +469,7 @@ async function onBlastScatter(message: any, button: HTMLButtonElement): Promise<
     const rows = near.map((c, i) => `<button type="button" data-sr2e-action="throwBack" data-index="${i}">${tx('SR2E.Card.Chat.throwsItBack', { tokenName: escHtml(c.token.name) })}</button>`).join(' ');
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
-      content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Chat.lands', { weaponName: escHtml(ctx.weaponName) })}</h3><p>${escHtml(note)}</p></div><p>${tx('SR2E.Card.Chat.withinM', { tbMetres: tb.metres, near: near.map((c) => escHtml(c.token.name)).join(', ') })}</p><p>${rows} <button type="button" data-sr2e-action="letItBlow">${tx('SR2E.Card.Chat.itGoesOff')}</button></p>`,
+      content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Chat.lands', { weaponName: escName(ctx.weaponName) })}</h3><p>${escName(note)}</p></div><p>${tx('SR2E.Card.Chat.withinM', { tbMetres: tb.metres, near: near.map((c) => escName(c.token.name)).join(', ') })}</p><p>${rows} <button type="button" data-sr2e-action="letItBlow">${tx('SR2E.Card.Chat.itGoesOff')}</button></p>`,
       flags: { [SYSTEM_ID]: { pendingBlast: { ctx, point, note, near: near.map((c) => c.token.actor.uuid) } } },
       // v0.81.1 (SEC1-5): a GM scattering a player's grenade posts this card as that player (it stays theirs).
       ...sameAuthorAs(message),
@@ -493,7 +493,7 @@ function sameAuthorAs(message: any): { author?: string } {
 export async function detonateAt(actor: any, ctx: BlastContext, point: { x: number; y: number; elevation?: number }, note: string): Promise<void> {
   // v0.61.0: fired too close to arm: it lands without going off.
   if (ctx.dud) {
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Chat.noBlast', { weaponName: escHtml(ctx.weaponName ?? tx('SR2E.Card.Chat.grenade')) })}</h3><p>${note}</p></div><p>${tx('SR2E.Card.Chat.firedInsideItsMinimumArmingRange')}</p>` });
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Chat.noBlast', { weaponName: escName(ctx.weaponName ?? tx('SR2E.Card.Chat.grenade')) })}</h3><p>${note}</p></div><p>${tx('SR2E.Card.Chat.firedInsideItsMinimumArmingRange')}</p>` });
     return;
   }
   // v0.78.0 (RULES.BOOK_V78.flash 'book'): a flash reaches everyone with a clear line to it out to `maxMetres`.
@@ -913,7 +913,7 @@ async function onCatchFire(message: any, button: HTMLButtonElement): Promise<voi
   // v0.55.0: they keep burning each Combat Turn until the flames are put out.
   if (RULES.COMBAT.burning.enabled) {
     await t.setOnFire?.(true);
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: t }), content: `<p><strong>${escHtml(t.name)}</strong> ${tx('SR2E.Card.Chat.isOnFireItBurnsAgain')} <button type="button" data-sr2e-action="putOutFire">${tx('SR2E.Card.Chat.putOutTheFlames')}</button></p>`, flags: { [SYSTEM_ID]: { putOutFire: { actorUuid: t.uuid } } } });
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: t }), content: `<p><strong>${escName(t.name)}</strong> ${tx('SR2E.Card.Chat.isOnFireItBurnsAgain')} <button type="button" data-sr2e-action="putOutFire">${tx('SR2E.Card.Chat.putOutTheFlames')}</button></p>`, flags: { [SYSTEM_ID]: { putOutFire: { actorUuid: t.uuid } } } });
   }
   // v0.45.0: the flames spread to the scene around them.
   await t.spreadFireFromMe?.(`${t.name} set alight`);
@@ -1545,7 +1545,7 @@ async function onCreateSpirit(message: any, button: HTMLButtonElement): Promise<
     if (!spirit) { button.disabled = false; return; }
     await message.setFlag(SYSTEM_ID, 'spiritCreated', spirit?.uuid ?? true);
     if (bs && spirit) {
-      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: caster }), content: `<p>${tx('SR2E.Card.Chat.standsItFallsWhenTheSpell', { spiritName: escHtml(spirit.name) })} <button type="button" data-sr2e-action="placeWard">${tx('SR2E.Card.Chat.drawItOnTheMap')}</button></p>`,
+      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: caster }), content: `<p>${tx('SR2E.Card.Chat.standsItFallsWhenTheSpell', { spiritName: escName(spirit.name) })} <button type="button" data-sr2e-action="placeWard">${tx('SR2E.Card.Chat.drawItOnTheMap')}</button></p>`,
         flags: { [SYSTEM_ID]: { wardPlace: { barrierUuid: spirit.uuid, name: spirit.name, radius: barrierSpellRadius({ force: Number(spirit.system?.rating ?? 1), magic: Number(caster?.system?.derived?.magic ?? 0) }) } } } });
     }
     // v0.48.0: an ally from a ritual counts for its creator's familiar ordeal.
@@ -1986,7 +1986,7 @@ async function runAutoApply(message: any, todo: string[]): Promise<void> {
   }
   // The GM sees what went through by itself, and from whom.
   await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Chat.sr2e') }, whisper: gmIds(),
-    content: `<p class="hint"><em>${tx('SR2E.Card.Chat.gmOnly')}</em> ${tx('SR2E.Card.Chat.appliedByItselfFromSCard', { by: escHtml(by), todo: escHtml(todo.map((a) => a.replace(/^apply/, '')).join(', ')) })}</p>` });
+    content: `<p class="hint"><em>${tx('SR2E.Card.Chat.gmOnly')}</em> ${tx('SR2E.Card.Chat.appliedByItselfFromSCard', { by: escName(by), todo: escName(todo.map((a) => a.replace(/^apply/, '')).join(', ')) })}</p>` });
 }
 
 /**
@@ -2439,7 +2439,7 @@ async function onTakeCover(message: any, button: HTMLButtonElement): Promise<voi
   if (!(await playerMay(message, a, origin(message), tx('SR2E.Card.Chat.divesForCoverGoesProne', { name: a.name }), { routine: realSources(message, message.getFlag(SYSTEM_ID, 'takeCoverFrom')) }))) return;
   button.disabled = true;
   try { await a.toggleStatusEffect?.('prone', { active: true }); } catch { /* no token */ }
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p><strong>${escHtml(a.name)}</strong> ${tx('SR2E.Card.Chat.divesForCover')}</p>` });
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p><strong>${escName(a.name)}</strong> ${tx('SR2E.Card.Chat.divesForCover')}</p>` });
 }
 
 /** v0.55.0: a weapon's toxin on a hit (a dart, capsule round or poisoned blade): the target resists it once. */
@@ -2580,10 +2580,11 @@ async function onApplyHost(message: any, button: HTMLButtonElement): Promise<voi
 
 /** v0.97.1 (C): whether a host change's note (documents/index.ts applyHostChange) says only "no change". */
 function hostNoteEmpty(note: string, hostUuid: string): boolean {
-  const none = `: ${escHtml(tx('SR2E.Card.Actor.noChange'))}.</p>`;
+  // Audit 0.99.7 (SEC-B-3): the note is built with escName (documents/index.ts escText).
+  const none = `: ${escName(tx('SR2E.Card.Actor.noChange'))}.</p>`;
   let host: any = null;
   try { host = fromUuidSync(hostUuid); } catch { host = null; }
-  return host?.name !== undefined ? note === `<p>${escHtml(String(host.name))}${none}` : note.startsWith('<p>') && note.endsWith(none) && !note.slice(3, -none.length).includes(';');
+  return host?.name !== undefined ? note === `<p>${escName(String(host.name))}${none}` : note.startsWith('<p>') && note.endsWith(none) && !note.slice(3, -none.length).includes(';');
 }
 
 /** v0.97.1 (C): the host note of a Matrix request applied by itself, kept for runAutoApply's one line (by stand-in button). */
@@ -3081,7 +3082,7 @@ async function onApplyPatch(message: any, button: HTMLButtonElement): Promise<vo
       text = await (SR2Actor as any).patchEffect(target, { ...v, rating: safeInt(v.rating, 0, 20, 0), name: String(v.name ?? 'Patch').slice(0, 120), kind: String(v.kind ?? '') }, typeof (v as any).sourceUuid === 'string' ? String((v as any).sourceUuid).slice(0, 400) : '');
       await message.setFlag(SYSTEM_ID, 'patchApplied', true);
     } finally { patching.delete(message.id); }
-    await ChatMessage.create({ speaker: message.speaker, content: `<p><strong>${escHtml(v.name)}</strong> ${tx('SR2E.Card.Chat.on', { kind: escHtml(v.kind), rating: safeInt(v.rating, 0, 20, 0), targetName: escHtml(target.name), text })}</p>` });
+    await ChatMessage.create({ speaker: message.speaker, content: `<p><strong>${escName(v.name)}</strong> ${tx('SR2E.Card.Chat.on', { kind: escName(v.kind), rating: safeInt(v.rating, 0, 20, 0), targetName: escName(target.name), text })}</p>` });
   });
 }
 

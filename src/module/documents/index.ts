@@ -206,7 +206,7 @@ import {
 } from '../rules/index.ts';
 import { socialOneSided, socialInfluenceOutcome, socialInfluenceLine } from '../rules/index.ts';
 import { modifierIs, modKey, modIn } from '../rules/dice.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { safeInt, safeKey, deepSafeKeys, powerEffectShapeOk, userOwns as trustUserOwns } from '../rules/trust.ts';
 import type { Veh80Hit } from '../rules/urr80-vehicles.ts';
 import { METAMAGIC } from '../rules/arcana.ts';
@@ -255,8 +255,13 @@ function foundryRoller(sink: any[], firstWave?: Array<{ n: number; colorset: str
   };
 }
 
-/** v0.50.0: text for chat HTML (labels carry item and actor names). v0.81.0: the shared `escHtml` (rules/html.ts). */
-const escText = escHtml;
+/**
+ * v0.50.0: text for chat HTML (labels carry item and actor names). v0.81.0: the shared `escHtml` (rules/html.ts).
+ * Audit 0.99.7 (SEC-B-3): `escName`, so a name in a card can't carry enricher syntax (`[[…]]`, `@UUID[…]`); an
+ * attribute value takes `escAttr` (the HTML scanner reports `escText` in an attribute).
+ */
+const escText = escName;
+const escAttr = escHtml;
 
 /**
  * Audit 0.99.7 (PRAC-10): a game-state write that failed (a flag the rules rely on: a focus's lost Magic, an
@@ -455,10 +460,10 @@ function describeResult(label: string, r: SuccessTestResult, replacedIn: unknown
   const mods = escText(r.modifiers.map((m) => `${m.label} ${m.value >= 0 ? '+' : ''}${m.value}`).join(', '));
   // v0.94.1 (report item 24): the dice a Karma re-roll replaced on this card, greyed and struck, before the dice now.
   const replaced = D941.cleanDice(replacedIn)
-    .map((d) => { const src = dieSource(d); return `<span class="sr2e-die sr2e-die-replaced${escText(src.cls)}" title="${escText(tx('SR2E.Card.Dice941.replacedDie'))}">${escText(d.faces.join('+'))}${d.faces.length > 1 ? `=${escText(d.total)}` : ''}<span class="sr2e-sr-only"> ${escText(tx('SR2E.Card.Dice941.replaced'))}</span></span>`; })
+    .map((d) => { const src = dieSource(d); return `<span class="sr2e-die sr2e-die-replaced${escAttr(src.cls)}" title="${escAttr(tx('SR2E.Card.Dice941.replacedDie'))}">${escText(d.faces.join('+'))}${d.faces.length > 1 ? `=${escText(d.total)}` : ''}<span class="sr2e-sr-only"> ${escText(tx('SR2E.Card.Dice941.replaced'))}</span></span>`; })
     .join(' ');
   const dice = (replaced ? `${replaced} <span class="sr2e-dice-then" aria-hidden="true">→</span> ` : '') + r.dice
-    .map((d) => { const src = dieSource(d); return `<span class="sr2e-die ${d.success ? 'hit' : 'miss'}${escText(src.cls)}" title="${escText(src.title)}">${escText(d.faces.join('+'))}${d.faces.length > 1 ? `=${d.total}` : ''}</span>`; })
+    .map((d) => { const src = dieSource(d); return `<span class="sr2e-die ${d.success ? 'hit' : 'miss'}${escAttr(src.cls)}" title="${escAttr(src.title)}">${escText(d.faces.join('+'))}${d.faces.length > 1 ? `=${d.total}` : ''}</span>`; })
     .join(' ');
   const outcome = r.botch
     ? `<strong class="sr2e-botch">${tx('SR2E.Card.Actor.disasterEveryDieIsA1')}</strong>`
@@ -1666,7 +1671,7 @@ const outcomeWord = (id: OutcomeId, strong = true): string => {
 /** v0.89.5: the track a "Takes X …" line is on, for the banner (`data-sr2e-track`). */
 type TakenTrack = 'physical' | 'stun' | 'matrix' | 'vehicle';
 const takenMark = (level: string, track: TakenTrack, inner: string): string =>
-  `<span data-sr2e-taken="${escText(level)}" data-sr2e-track="${track}">${inner}</span>`;
+  `<span data-sr2e-taken="${escAttr(level)}" data-sr2e-track="${track}">${inner}</span>`;
 const TAKEN_BANNER: Record<TakenTrack, string> = {
   physical: 'SR2E.Card.Outcome.takenPhysical', stun: 'SR2E.Card.Outcome.takenStun',
   matrix: 'SR2E.Card.Outcome.takenMatrix', vehicle: 'SR2E.Card.Outcome.takenVehicle',
@@ -3838,10 +3843,10 @@ export class SR2Actor extends Actor {
     }
     // v0.48.0: a bite that broke the skin can pass its disease on (living targets only).
     const inf = ctx.infection && ['character', 'npc'].includes(this.type) && infects(result.boxes, ctx.type)
-      ? `<p><button type="button" data-sr2e-action="infection" title="${escText(ctx.infection.name)}: ${Number(ctx.infection.power) || 0}${escText(ctx.infection.level)} ${escText(ctx.infection.damageType)}">${tx('SR2E.Card.Actor.resistInfection', { infectionName: escText(ctx.infection.name) })}</button></p>` : '';
+      ? `<p><button type="button" data-sr2e-action="infection" title="${escAttr(ctx.infection.name)}: ${Number(ctx.infection.power) || 0}${escAttr(ctx.infection.level)} ${escAttr(ctx.infection.damageType)}">${tx('SR2E.Card.Actor.resistInfection', { infectionName: escText(ctx.infection.name) })}</button></p>` : '';
     // v0.55.0: a weapon's toxin (a dart or a poisoned blade): on any hit, or only when it wounds.
     const tox = ctx.toxinHit && ['character', 'npc', 'spirit'].includes(this.type) && (!ctx.toxinHit.needsWound || result.boxes > 0)
-      ? `<p><button type="button" data-sr2e-action="toxinHit" title="${escText(ctx.toxinHit.name)}: ${Number(ctx.toxinHit.power) || 0}${escText(ctx.toxinHit.level)} ${escText(ctx.toxinHit.damageType)}">${tx('SR2E.Card.Actor.resist5', { toxinHitName: escText(ctx.toxinHit.name) })}</button></p>` : '';
+      ? `<p><button type="button" data-sr2e-action="toxinHit" title="${escAttr(ctx.toxinHit.name)}: ${Number(ctx.toxinHit.power) || 0}${escAttr(ctx.toxinHit.level)} ${escAttr(ctx.toxinHit.damageType)}">${tx('SR2E.Card.Actor.resist5', { toxinHitName: escText(ctx.toxinHit.name) })}</button></p>` : '';
     // v0.92.3 (RULES.HEALTH_V923.permanentDamage 'test', Core p. 114): reaching a Deadly wound may harm an organ, limb or
     // system for good: the Body (4) test, to roll now or once a trauma patch is on (+2).
     const perm = !['spirit', 'vehicle', 'ic'].includes(String(this.type)) && Boolean(this.sys.attributes?.body) && H923.permanentDamageTn(false) !== null && !reachedDeadly(Number(ctx.before?.physical ?? 0)) && reachedDeadly(result.monitor.physical)
@@ -4209,7 +4214,7 @@ export class SR2Actor extends Actor {
       const actor: any = await fromUuid(snap.actorUuid);
       if (!actor || !isActorDoc(actor)) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.theActorWhoRolledThisNo')); return null; }
       if (!realGm(author) && !userOwns(author, actor)) {
-        ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatCardNamesAsTheRoller', { actorName: escText(actor.name) }));
+        ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatCardNamesAsTheRoller', { actorName: escHtml(actor.name) }));
         return null;
       }
       const clean: TestSnapshot = { ...snap, rerolls: safeInt(snap.rerolls, 0, 1000, 0), bought: safeInt(snap.bought, 0, MAX_TEST_DICE, 0), retargets: safeInt(snap.retargets, 0, 1000, 0) };
@@ -4866,7 +4871,7 @@ export class SR2Actor extends Actor {
   async perceive(targetUuid: string, opts: { modifiers?: TargetNumberModifier[]; whisper?: boolean; exclude?: string[]; excludeTheirs?: string[] } = {}): Promise<{ noticed: boolean; net: number } | null> {
     if (this.#exclusiveBlocks()) return null;
     // v0.81.1 (D1-4): an observer who can't perceive at all (unconscious, dying, held) doesn't roll.
-    if (this.#cannotPerceive()) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.noPerceptionTest', { name: escText(this.name), cannotPerceive: escText(this.#cannotPerceive()) })); return null; }
+    if (this.#cannotPerceive()) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.noPerceptionTest', { name: escHtml(this.name), cannotPerceive: escHtml(this.#cannotPerceive()) })); return null; }
     const target: any = await fromUuid(targetUuid);
     if (!target) return null;
     const p = RULES.PERCEPTION;
@@ -5293,7 +5298,7 @@ export class SR2Actor extends Actor {
   async notice(o: { obviousness?: string | string[]; sense?: 'sight' | 'hearing'; what?: string; targetUuid?: string | null; modifiers?: TargetNumberModifier[]; exclude?: string[]; whisper?: boolean; baseTime?: { value: number; unit: string } | null } = {}): Promise<SuccessTestResult | null> {
     if (this.#exclusiveBlocks()) return null;
     // v0.81.1 (D1-4): as perceive.
-    if (this.#cannotPerceive()) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.noPerceptionTest', { name: escText(this.name), cannotPerceive: escText(this.#cannotPerceive()) })); return null; }
+    if (this.#cannotPerceive()) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.noPerceptionTest', { name: escHtml(this.name), cannotPerceive: escHtml(this.#cannotPerceive()) })); return null; }
     const p = RULES.PERCEPTION;
     const int = Number(this.sys.attributes?.[p.attribute]?.total ?? 0);
     const enh = this.adeptSpecial('enhancedPerception') * RULES.ADEPT.enhancedPerception.dicePerLevel;
@@ -6124,7 +6129,7 @@ export class SR2Actor extends Actor {
       const s = bugSweep({ scannerRating: rating, bugRating: Number(b.system.surveillance.rating ?? 0) });
       const r = await successTest({ dice: s.dice, targetNumber: s.tn, roll: foundryRoller(rolls) });
       const ok = r.successes > 0;
-      if (ok) { found.push(b.name); buttons.push(`<button type="button" data-sr2e-action="removeBug" data-bug-uuid="${escText(b.uuid)}">${tx('SR2E.Card.Actor.takeOff', { name: escText(b.name) })}</button>`); }
+      if (ok) { found.push(b.name); buttons.push(`<button type="button" data-sr2e-action="removeBug" data-bug-uuid="${escAttr(b.uuid)}">${tx('SR2E.Card.Actor.takeOff', { name: escText(b.name) })}</button>`); }
       rows.push(`<li>${tx('SR2E.Card.Actor.ratingTn', { name: escText(b.name), surveillanceRating: escText(b.system.surveillance.rating), tn: s.tn, plural: escText(plural(r.successes, 'success')), part: ok ? ` — <strong>${tx('SR2E.Card.Actor.found3')}</strong>` : tx('SR2E.Card.Actor.missed') })}</li>`);
     }
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
@@ -8697,7 +8702,7 @@ export class SR2Actor extends Actor {
       if (d.pending || time < d.nextAt) continue;
       d.pending = true; changed = true;
       // v0.48.0: a contagious carrier can pass it on from the same card.
-      const spread = !contagionProblem(d, time) ? ` <button type="button" data-sr2e-action="spreadDisease" title="${tx('SR2E.Card.Actor.passItOn', { contagious: escText(d.contagious), part: contagionReach(d.contagious) === 'nearby' ? tx('SR2E.Card.Actor.everyoneWithinM', { contagionRadiusMetres: RULES.HEALTH.contagion.radiusMetres }) : tx('SR2E.Card.Actor.thePeopleTargeted') })}">${tx('SR2E.Card.Actor.spread')}</button>` : '';
+      const spread = !contagionProblem(d, time) ? ` <button type="button" data-sr2e-action="spreadDisease" title="${tx('SR2E.Card.Actor.passItOn', { contagious: escAttr(d.contagious), part: contagionReach(d.contagious) === 'nearby' ? tx('SR2E.Card.Actor.everyoneWithinM', { contagionRadiusMetres: RULES.HEALTH.contagion.radiusMetres }) : tx('SR2E.Card.Actor.thePeopleTargeted') })}">${tx('SR2E.Card.Actor.spread')}</button>` : '';
       await ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: a }),
         content: `<p><strong>${escText(d.name)}</strong> ${tx('SR2E.Card.Actor.worksOnOfTowardRecovery', { name: escText(a.name), power: escText(d.power), level: escText(d.level), damageType: escText(d.damageType), recovered: escText(d.recovered), needed: escText(d.needed) })}</p><p><button type="button" data-sr2e-action="diseaseTick">${tx('SR2E.Card.Actor.resist6', { name: escText(d.name) })}</button>${spread}</p>`,
@@ -10324,7 +10329,7 @@ export class SR2Actor extends Actor {
    */
   async holdTarget(targetUuid: string): Promise<'held' | 'free' | null> {
     // v0.96.5: only the holder's owner (or the GM) tries it, as the Let go button already asks.
-    if (!this.isOwner) { ui.notifications?.warn?.(tx('SR2E.Melee95.onlyHolder', { name: escText(this.name) })); return null; }
+    if (!this.isOwner) { ui.notifications?.warn?.(tx('SR2E.Melee95.onlyHolder', { name: escHtml(this.name) })); return null; }
     const t: any = targetUuid ? fromUuidSync(targetUuid) : null;
     if (!t?.system?.attributes) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.targetSomeoneToHold')); return null; }
     // v0.95.0 (MELEE_V95.subdueControl 'book', Core p. 103): control of a subdued opponent, and the maintenance test.
@@ -12218,7 +12223,7 @@ export class SR2Actor extends Actor {
       const key = String((this as any).uuid ?? '');
       if (SR2Actor.#moneyWrites.has(key)) after('money writes', this.#mendMoneyWrites());
       const w = options?.sr2eMoneyWrite as MoneyWrite | undefined;
-      if (w && userId && userId === (game as any).user?.id && Array.isArray(w.entries)) SR2Actor.#moneyWrites.set(key, [...(SR2Actor.#moneyWrites.get(key) ?? []), w]);
+      if (w && madeHere(options, userId) && Array.isArray(w.entries)) SR2Actor.#moneyWrites.set(key, [...(SR2Actor.#moneyWrites.get(key) ?? []), w]);
     }
     // v0.71.0 (R18): a vehicle destroyed some other way than a resisted hit (its sheet's boxes, a botched mod):
     // the dead marker, and a jumped-in rigger is dumped as a hit would dump them.
@@ -14210,7 +14215,7 @@ export class SR2Actor extends Actor {
     // character (flag spellDefenseCovers), or one on the same side here (a token on the same scene, same disposition).
     if (protector) {
       const why = SR2Actor.spellDefenseCoverProblem(protector, this, actingAuthor ?? (game as any).user);
-      if (why) { ui.notifications?.warn?.(escText(why)); protector = null; }
+      if (why) { ui.notifications?.warn?.(escHtml(why)); protector = null; }
     }
     const defender: any = protector ?? this;
     // v0.81.1 (D2-1): spent first, then rolled: only the dice actually spent count (a refused or doubled spend adds none).
@@ -14218,7 +14223,7 @@ export class SR2Actor extends Actor {
     const held = isSpell ? Math.max(0, Number(defender.system?.spellDefense ?? 0) || 0) : 0;
     if (held > 0 && RULES.MAGIC.spellDefenseSpentOnUse) {
       const key = String(defender.uuid ?? '');
-      if (SR2Actor.#spellDefenseBusy.has(key)) ui.notifications?.warn?.(tx('SR2E.Notify.Actor.sSpellDefenseIsBeingSpent', { defenderName: escText(defender.name) }));
+      if (SR2Actor.#spellDefenseBusy.has(key)) ui.notifications?.warn?.(tx('SR2E.Notify.Actor.sSpellDefenseIsBeingSpent', { defenderName: escHtml(defender.name) }));
       else {
         SR2Actor.#spellDefenseBusy.add(key);
         try {
@@ -14226,7 +14231,7 @@ export class SR2Actor extends Actor {
           else {
             const r = await requestGm('spendSpellDefense', { protectorUuid: defender.uuid, targetUuid: this.uuid, amount: held });
             if (r.ok) defense = held;
-            else ui.notifications?.warn?.(tx('SR2E.Notify.Actor.sSpellDefenseWasnTSpent', { defenderName: escText(defender.name), note: escText(r.note ?? tx('SR2E.Notify.Actor.noGmAnswered')) }));
+            else ui.notifications?.warn?.(tx('SR2E.Notify.Actor.sSpellDefenseWasnTSpent', { defenderName: escHtml(defender.name), note: escHtml(r.note ?? tx('SR2E.Notify.Actor.noGmAnswered')) }));
           }
         } catch (e) {
           console.warn('SR2e | spending spell defense failed', e);
@@ -15802,7 +15807,7 @@ export class SR2Actor extends Actor {
         // Round 2 (V-DOC 11): IC's probe and scout cards name the decker they engage; IC is no player's (the GM runs it).
         // Round 3 (V2 #15): IC only (any GM NPC was let through before).
         const ic = src && src.type === 'ic';
-        if (!ic && !keys.has(String(who.key))) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatCardPutsSuccessesOnS', { name: escText(k.name) })); return null; }
+        if (!ic && !keys.has(String(who.key))) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatCardPutsSuccessesOnS', { name: escHtml(k.name) })); return null; }
       }
       w = { key: String(who.key), name: String(k.name ?? '') };
     }
@@ -20570,7 +20575,7 @@ export class SR2Actor extends Actor {
     if (byIn) {
       const who: any = await fromUuid(String(byIn.uuid ?? ''));
       const mine = who?.getFlag?.(SYSTEM_ID, 'possessing') as { uuid?: string } | undefined;
-      if (!(who instanceof SR2Actor) || mine?.uuid !== t.uuid) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatPossessorIsnTPossessingThem', { tName: escText(t.name) })); return false; }
+      if (!(who instanceof SR2Actor) || mine?.uuid !== t.uuid) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatPossessorIsnTPossessingThem', { tName: escHtml(t.name) })); return false; }
       by = who.#possessionBy();
     }
     if (!canWriteNow(t)) {
@@ -20953,7 +20958,7 @@ export class SR2Actor extends Actor {
   #designCard(d: { name: string; system: Record<string, unknown>; notes: string[] }, days: number, snap: TestSnapshot | null): Resolved {
     const force = Number(d.system['learnedForce'] ?? 1);
     const groups = this.myGroups().filter((g) => !inBreach(g, this.selfUuids()));
-    const grim = RULES.OCCULT.groups.grimoire ? groups.map((g) => `<button type="button" data-sr2e-action="formulaGrimoire" data-group="${escText(g.id)}">${tx('SR2E.Card.Actor.addToSGrimoire', { name: escText(g.name) })}</button>`).join(' ') : '';
+    const grim = RULES.OCCULT.groups.grimoire ? groups.map((g) => `<button type="button" data-sr2e-action="formulaGrimoire" data-group="${escAttr(g.id)}">${tx('SR2E.Card.Actor.addToSGrimoire', { name: escText(g.name) })}</button>`).join(' ') : '';
     const dm = Number(d.system['drainModifier']) || 0;
     return {
       html: `<p><strong>${tx('SR2E.Card.Actor.isDesigned', { name: escText(d.name) })}</strong>${(days ? tCount(days, 'SR2E.Card.Actor.drainF2WithInDays', { part2: dm ? `${dm > 0 ? '+' : ''}${dm}` : '', system: escText(d.system['drainLevel']), part3: d.notes.length ? ` (${escText(d.notes.join(', '))})` : '' }) : tx('SR2E.Card.Actor.drainF2Plain', { part2: dm ? `${dm > 0 ? '+' : ''}${dm}` : '', system: escText(d.system['drainLevel']), part3: d.notes.length ? ` (${escText(d.notes.join(', '))})` : '' }))}</p>

@@ -3,7 +3,7 @@
  * Foundry's ProseMirror editor and shown enriched (@UUID links, inline rolls, secrets for owners).
  */
 import { SYSTEM_ID } from "../config/system.ts";
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 
 /** The HTML fields a sheet may show, by their key under `system`. */
 export const RICH_FIELDS = ['biography', 'notes', 'powers', 'weaknesses', 'description'] as const;
@@ -133,6 +133,16 @@ export function safeImgSrc(v: unknown): string {
   return ok ? img : 'icons/svg/item-bag.svg';
 }
 
+/**
+ * Audit 0.99.7 (SEC-B-3): the item's content link, written as Foundry's enricher writes one (`a.content-link` with the
+ * uuid; Foundry's own click and drag handlers find it), not as `@UUID[…]{name}`: a name with `}` broke out of the
+ * label and could start an inline roll (`Knife} [[1d1+49]] {`). The name is `escName` text.
+ */
+export function itemLink(item: any): string {
+  const uuid = escHtml(String(item?.uuid ?? ''));
+  return `<a class="content-link" draggable="true" data-link="" data-uuid="${uuid}" data-id="${escHtml(String(item?.id ?? ''))}" data-type="Item"><i class="fa-solid fa-suitcase" inert=""></i>${escName(String(item?.name ?? ''))}</a>`;
+}
+
 /** v0.59.0: post an item to chat: its name, picture, type and enriched description. */
 export async function postItemToChat(item: any): Promise<void> {
   if (!item) return;
@@ -146,6 +156,6 @@ export async function postItemToChat(item: any): Promise<void> {
   const label = String((globalThis as any).game?.i18n?.localize?.(`TYPES.Item.${item.type}`) ?? item.type);
   await (globalThis as any).ChatMessage.create({
     speaker: item.parent ? (globalThis as any).ChatMessage.getSpeaker({ actor: item.parent }) : {},
-    content: `<div class="sr2e-item-card"><header><img src="${esc(imgSrc)}" width="36" height="36" alt=""> <h3>@UUID[${esc(item.uuid)}]{${esc(item.name)}}</h3></header><p class="hint">${esc(label)}</p>${body ? `<div class="sr2e-item-desc">${body}</div>` : ''}</div>`,
+    content: `<div class="sr2e-item-card"><header><img src="${esc(imgSrc)}" width="36" height="36" alt=""> <h3>${itemLink(item)}</h3></header><p class="hint">${esc(label)}</p>${body ? `<div class="sr2e-item-desc">${body}</div>` : ''}</div>`,
   });
 }

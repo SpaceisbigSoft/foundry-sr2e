@@ -79,7 +79,7 @@ const HTML_TS = '/src/module/rules/html.ts';
 const I18N_TS = '/src/module/helpers/i18n.ts';
 
 /** `tHtml` (v0.89.1) is only resolved to `full` at a call with a literal key (escKind). */
-type EscKind = 'full' | 'content' | 'tHtml' | null;
+type EscKind = 'full' | 'content' | 'name' | 'tHtml' | null;
 
 function strip(e: ts.Expression): ts.Expression {
   while (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isNonNullExpression(e) || ts.isSatisfiesExpression(e) || ts.isTypeAssertionExpression(e)) e = e.expression;
@@ -199,6 +199,9 @@ export function scanHtml(root: string, opts: HtmlScanOptions = {}): HtmlScanRow[
     if (d) {
       const file = path.resolve(d.getSourceFile().fileName).split(path.sep).join('/');
       if (ts.isFunctionDeclaration(d) && d.name?.text === 'escHtml' && file.endsWith(HTML_TS)) k = 'full';
+      // Audit 0.99.7 (SEC-B-3): `escName` escapes fully but puts spans in its result: element content only (written
+      // straight into an attribute it is a fix; as a fragment of element HTML it counts as escaped).
+      else if (ts.isFunctionDeclaration(d) && d.name?.text === 'escName' && file.endsWith(HTML_TS)) k = 'name';
       else if (ts.isFunctionDeclaration(d) && d.name?.text === 'tHtml' && file.endsWith(I18N_TS)) k = 'tHtml'; // v0.89.1: escapes its values; the key must be a literal (see escKind)
       else if (inSrc(d) && ts.isVariableDeclaration(d) && d.initializer && isConstDecl(d) && (ts.isIdentifier(strip(d.initializer)) || ts.isPropertyAccessExpression(strip(d.initializer)))) {
         k = escKindOfSymbol(symbolOf(strip(d.initializer)), depth + 1); // const esc = escHtml
@@ -233,7 +236,7 @@ export function scanHtml(root: string, opts: HtmlScanOptions = {}): HtmlScanRow[
     let a = strip(r.arguments[0]);
     if (ts.isBinaryExpression(a) && (a.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken || a.operatorToken.kind === ts.SyntaxKind.BarBarToken) && isStr(strip(a.right))) a = strip(a.left);
     if (!ts.isIdentifier(a) || symbolOf(a) !== psym) return null;
-    return content || k === 'content' ? 'content' : 'full';
+    return content || k === 'content' ? 'content' : k === 'name' ? 'name' : 'full';
   }
   /**
    * v0.89.1: a call of `t` (plain translation) or `tCount` (a counted noun) from helpers/i18n.ts: its text is the system's own (lang/en.json),
@@ -464,7 +467,8 @@ export function scanHtml(root: string, opts: HtmlScanOptions = {}): HtmlScanRow[
   function safeLeaf(e: ts.Expression): boolean {
     e = strip(e);
     if (isStr(e) || ts.isNumericLiteral(e)) return true;
-    if (escKind(e) === 'full') return true;
+    const ek = escKind(e);
+    if (ek === 'full' || ek === 'name') return true;
     const k = typeKind(e);
     return k === 'number' || k === 'literal' || isConst(e);
   }
@@ -545,7 +549,7 @@ export function scanHtml(root: string, opts: HtmlScanOptions = {}): HtmlScanRow[
           const cb = e.arguments[0] && strip(e.arguments[0]);
           if (!cb) return false;
           if (ts.isArrowFunction(cb) || ts.isFunctionExpression(cb)) { const rs = returnsOf(cb); return !!rs && rs.length > 0 && rs.every((x) => safeFragment(x, d)); }
-          if (escKindOfSymbol(symbolOf(cb), 0) === 'full') return true; // .map(esc)
+          if (escKindOfSymbol(symbolOf(cb), 0) === 'full' || escKindOfSymbol(symbolOf(cb), 0) === 'name') return true; // .map(esc)
           const fd = functionDecl(symbolOf(cb));
           if (fd) { const rs = returnsOf(fd); return !!rs && rs.length > 0 && rs.every((x) => safeFragment(x, d)); }
           return false;
@@ -708,7 +712,8 @@ export function scanHtml(root: string, opts: HtmlScanOptions = {}): HtmlScanRow[
     const inAttr = !!attr;
     const ek = escKind(expr);
     if (ek) {
-      if (!attr) return { verdict: ek === 'full' ? 'escaped' : 'escaped (content)', flag: false };
+      if (!attr) return { verdict: ek === 'full' || ek === 'name' ? 'escaped' : 'escaped (content)', flag: false };
+      if (ek === 'name') return { verdict: 'fix (escName inside an attribute: use escHtml)', flag: false };
       if (ek === 'content') return { verdict: 'fix (quote-keeping escape inside an attribute)', flag: false };
       if (attr.name === '(in-tag)') return { verdict: 'fix (escaped value inside a tag, outside any attribute)', flag: false };
       if (!attr.quote) return { verdict: 'fix (escaped value in an unquoted attribute)', flag: false };
