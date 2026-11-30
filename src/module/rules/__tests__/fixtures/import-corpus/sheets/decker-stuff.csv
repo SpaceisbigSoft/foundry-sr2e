@@ -1,0 +1,6 @@
+Name,Type,Persona,MPCP,Hardening,Active Memory,Storage Memory,Program Type,Rating,Size (Mp),Cost,Availability
+Moth Deck,Deck,3/3/3/3,4,1,100,500,,,,18000,4/7 days
+Kingfisher Deck,Cyberdeck,6/5/5/4,7,3,300,1000,,,,95000,12/30 days
+Needle,Utility,,,,,,attack,4,64,6400,4/7 days
+Hushword,Utility,,,,,,deception,3,18,1800,3/7 days
+Lantern Sweep,Program,,,,,,browse,2,4,400,2/48 hrs

@@ -1,0 +1,6 @@
+Spell	Type	Category	Duration	TN	Damage	Drain	Notes
+Glass Eye	M	detection	S	4		[(F/2)]L	see through walls
+Thorn Volley	P	combat	I		S	[(F/2)+2]D	
+Stillwater	M	health	P			[(F/2)-2]L	calms bleeding
+Murmur Mask	P	illusion	S	4		[(F/2)+1]M	
+Shoulder Heave	P	manipulation	S	6		[(F/2)+1]S	telekinetic shove

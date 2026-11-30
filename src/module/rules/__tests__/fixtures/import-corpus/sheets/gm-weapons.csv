@@ -1,0 +1,7 @@
+Name,Damage,Ammo,Range,modes,recoilComp,concealability,weight,cost,availability,streetIndex,skill,melee,reach,description
+Kestrel Sidearm,9M,12 (c),5/20/40/60,SA,0,5,1,550,3/48 hrs,1,Pistols,,,A compact sidearm with a polymer frame.
+Harrow & Vale Longarm,8S,20 (c),50/150/350/550,SA/BF,1,2,4.5,1800,6/72 hrs,1.5,Rifles,,,"Hunting rifle, bolt rail for a scope."
+Quillback Shotgun,10S,8 (m),10/20/50/100,SA,0,3,3.5,700,4/48 hrs,1,Shotguns,,,
+Gnatling Carbine,6M,32 (c),10/40/80/150,SA/BF/FA,1,4,3,900,5/48 hrs,1.25,Submachine Guns,,,Folding stock.
+Tidewater Cutlass,(STR+2)M,,,,,4,1.5,250,3/24 hrs,0.75,Edged Weapons,yes,1,Basket-hilted blade.
+Ridgeline Stun Prod,7S Stun,,,,,5,1,600,4/24 hrs,1,Clubs,yes,1,

@@ -1,0 +1,1335 @@
+{
+  "group": "sheets",
+  "about": "Spreadsheet files (.csv, .tsv, .txt, .xlsx, .ods, a fake .xls) written in different people's styles. Every name and value is invented. Binary files come from make.py.",
+  "files": [
+    {
+      "file": "gm-weapons.csv",
+      "about": "A tidy GM who uses the system's own column names (Damage, Ammo, Range shorthands, modes, recoilComp...); the kind comes from the file name.",
+      "tables": {},
+      "expect": {
+        "counts": {
+          "weapon": 6
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Kestrel Sidearm",
+            "fields": {
+              "damagePower": 9,
+              "damageLevel": "M",
+              "damageType": "physical",
+              "ammoMax": 12,
+              "feed": "clip",
+              "range.short": 5,
+              "range.medium": 20,
+              "range.long": 40,
+              "range.extreme": 60,
+              "modes": "SA",
+              "concealability": 5,
+              "weight": 1,
+              "cost": 550,
+              "availability": "3/48 hrs",
+              "streetIndex": 1,
+              "skill": "Pistols"
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Harrow & Vale Longarm",
+            "fields": {
+              "damagePower": 8,
+              "damageLevel": "S",
+              "ammoMax": 20,
+              "recoilComp": 1,
+              "weight": 4.5,
+              "cost": 1800,
+              "streetIndex": 1.5,
+              "range.extreme": 550
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Quillback Shotgun",
+            "fields": {
+              "damagePower": 10,
+              "damageLevel": "S",
+              "ammoMax": 8,
+              "feed": "internal"
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Tidewater Cutlass",
+            "fields": {
+              "melee": true,
+              "strengthPower": true,
+              "damagePower": 2,
+              "damageLevel": "M",
+              "reach": 1,
+              "cost": 250,
+              "streetIndex": 0.75
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Ridgeline Stun Prod",
+            "fields": {
+              "melee": true,
+              "damagePower": 7,
+              "damageLevel": "S",
+              "damageType": "stun",
+              "reach": 1
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Nothing should need mapping: every header is a system column or shorthand, and 'gm-weapons' ends in a kind word. The description column should land in description."
+      }
+    },
+    {
+      "file": "gm-mixed.tsv",
+      "about": "The same tidy GM keeping every kind in one tab-separated table with a Type column (weapon, armor, cyberware, bioware, spell, focus, gear, adept power, knowledge skill, drone, vehicle). The Armor, category and rating columns mean different things per kind.",
+      "tables": {},
+      "expect": {
+        "counts": {
+          "weapon": 1,
+          "armor": 2,
+          "cyberware": 2,
+          "spell": 2,
+          "focus": 1,
+          "gear": 1,
+          "adeptpower": 1,
+          "skill": 1,
+          "vehicle": 2
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Brindle Holdout",
+            "fields": {
+              "damagePower": 4,
+              "damageLevel": "L",
+              "ammoMax": 6,
+              "concealability": 8,
+              "cost": 200
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Ashfall Jacket",
+            "fields": {
+              "ballistic": 5,
+              "impact": 3,
+              "concealability": 6,
+              "cost": 900,
+              "streetIndex": 0.8,
+              "weight": 2
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Copperline Headjack",
+            "fields": {
+              "essenceCost": 0.2,
+              "cost": 1000,
+              "availability": "4/72 hrs"
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Marrow Weave",
+            "fields": {
+              "bioware": true,
+              "bodyIndex": 0.6,
+              "cost": 30000,
+              "streetIndex": 1.5
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Spark Lash",
+            "fields": {
+              "category": "combat",
+              "damageLevel": "M",
+              "drainModifier": 1,
+              "drainLevel": "S"
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Quiet Mind",
+            "fields": {
+              "category": "detection",
+              "drainModifier": 0,
+              "drainLevel": "L"
+            }
+          },
+          {
+            "kind": "focus",
+            "name": "Ember Ward Focus",
+            "fields": {
+              "focusType": "spell",
+              "rating": 2,
+              "cost": 90000
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Patchkit Medkit",
+            "fields": {
+              "medkitRating": 4,
+              "cost": 400
+            }
+          },
+          {
+            "kind": "adeptpower",
+            "name": "Flicker Step",
+            "fields": {
+              "cost": 0.5,
+              "level": 1
+            }
+          },
+          {
+            "kind": "skill",
+            "name": "Salvage Appraisal",
+            "fields": {
+              "kind": "knowledge",
+              "rating": 2
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Gnat Drone",
+            "fields": {
+              "drone": true,
+              "handling": 4,
+              "speed": 60,
+              "body": 1,
+              "armor": 0,
+              "pilot": 2,
+              "cost": 4500
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Mule Hauler",
+            "fields": {
+              "category": "truck",
+              "handling": 4,
+              "handlingOffroad": 8,
+              "speed": 90,
+              "body": 4,
+              "armor": 2,
+              "cost": 32000
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "No mapping needed. A vehicle's Armor '2' is the vehicle's armor; an armor's '5/3' is Ballistic/Impact. Gnat Drone's Armor is 0 (a real zero, not empty). The adept power's cost column is its power-point cost (0.5)."
+      }
+    },
+    {
+      "file": "player-messy.csv",
+      "about": "A player's messy list: a title row and a blank row above the header, abbreviations (Dmg, B/I, Conc., Avail, SI, $, Wt (kg)), units in cells (550¥, '1,200 nuyen', '2.5 kg', '~900'), notes in cells, blank separator rows, mixed case and trailing spaces in Type, '-', 'n/a', '—', the same weapon twice, a TOTAL row and a footnote row.",
+      "tables": {
+        "player-messy.csv|": {
+          "columns": {
+            "$": "cost"
+          },
+          "roles": {
+            "name": "Item",
+            "kind": "Type"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 3,
+          "armor": 2,
+          "gear": 3
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Kestrel Sidearm",
+            "fields": {
+              "damagePower": 9,
+              "damageLevel": "M",
+              "concealability": 5,
+              "ammoMax": 12,
+              "cost": 600,
+              "weight": 1
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Pocket Rattler",
+            "fields": {
+              "damagePower": 4,
+              "damageLevel": "L",
+              "concealability": 8,
+              "ammoMax": 6,
+              "feed": "clip",
+              "cost": 1200,
+              "availability": "2/24 hrs",
+              "weight": 0.5
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Brisk Carbine",
+            "fields": {
+              "damagePower": 6,
+              "damageLevel": "M",
+              "cost": 900,
+              "streetIndex": 1.25,
+              "weight": 3
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Thornweave Coat",
+            "fields": {
+              "ballistic": 5,
+              "impact": 3,
+              "concealability": 6,
+              "cost": 1500,
+              "streetIndex": 0.75,
+              "weight": 2.5
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Scrap Vest",
+            "fields": {
+              "ballistic": 2,
+              "impact": 1,
+              "cost": 150
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Glowstick pack",
+            "fields": {
+              "cost": 25,
+              "weight": 0.2
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Medkit (rating 3)",
+            "fields": {
+              "cost": 300,
+              "concealability": 6
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "The real header is row 3 (row 1 is a title, row 2 blank); a human expects the importer to find it, or at least to be able to point at it. Kestrel Sidearm appears twice: one item, and the later row (cost 600) wins. 'TOTAL' and '* prices before haggling' are not items (no Type). Kestrel's first Ammo cell '12(c) clip' should still read as 12, clip. '~900' should read as 900 (perhaps with a note). '—', 'n/a' and '-' are empty, so Trauma patch has no cost and Scrap Vest no Availability or Street Index. 'Notes' should become the description. '$' normalises to an empty header, so it needs the mapping to cost; a human might expect '$' to mean cost by itself."
+      }
+    },
+    {
+      "file": "euro-semicolon.csv",
+      "about": "A European spreadsheet saved as CSV: semicolons, CRLF, decimal commas (0,2), thousands dots (1.500, 55.000), Windows-1252/Latin-1 bytes for é, ü and ¥.",
+      "tables": {},
+      "expect": {
+        "counts": {
+          "cyberware": 4,
+          "weapon": 1
+        },
+        "items": [
+          {
+            "kind": "cyberware",
+            "name": "Ombré Optics",
+            "fields": {
+              "essenceCost": 0.2,
+              "cost": 1500,
+              "streetIndex": 1.5,
+              "availability": "4/48 hrs"
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Quickwire Spine",
+            "fields": {
+              "essenceCost": 2,
+              "cost": 55000,
+              "streetIndex": 2
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Glacé Dermal Sheath",
+            "fields": {
+              "essenceCost": 0.75,
+              "cost": 12500
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Densité Bones",
+            "fields": {
+              "bioware": true,
+              "bodyIndex": 0.8,
+              "cost": 18000,
+              "streetIndex": 1.25
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Fléchette Pistol",
+            "fields": {
+              "damagePower": 5,
+              "damageLevel": "L",
+              "concealability": 6,
+              "cost": 480,
+              "weight": 1.25
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "The file is cp1252, not UTF-8: a human expects 'Ombré', 'Fléchette' and the '¥' in the 'Cost (¥)' header to come through intact (no replacement characters). If the ¥ is mangled, 'Cost (¥)' still reads as cost by stripping the brackets."
+      }
+    },
+    {
+      "file": "one-big-sheet.xlsx",
+      "about": "Everything in one sheet with a Category column whose values are mostly not kinds (Hold-out, SMG, Heavy Pistol, Medkit, Misc) plus some that are (Drone, Vehicle, Armor, Spell).",
+      "tables": {
+        "one-big-sheet.xlsx|Everything": {
+          "roles": {
+            "kind": "Category"
+          },
+          "kinds": {
+            "Hold-out": "weapon",
+            "SMG": "weapon",
+            "Heavy Pistol": "weapon",
+            "Medkit": "gear",
+            "Misc": "gear"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 4,
+          "gear": 2,
+          "armor": 1,
+          "spell": 1,
+          "vehicle": 2
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Brindle Holdout",
+            "fields": {
+              "damagePower": 4,
+              "damageLevel": "L",
+              "concealability": 8,
+              "cost": 200
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Bulwark Heavy Pistol",
+            "fields": {
+              "damagePower": 10,
+              "damageLevel": "M",
+              "cost": 750
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Field Medkit",
+            "fields": {
+              "cost": 400,
+              "concealability": 4
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Lattice Vest",
+            "fields": {
+              "ballistic": 4,
+              "impact": 2,
+              "concealability": 7,
+              "cost": 650
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Hornet Drone",
+            "fields": {
+              "drone": true,
+              "armor": 0,
+              "cost": 3500
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Pelican Van",
+            "fields": {
+              "armor": 3,
+              "cost": 28000
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Nightfall Bolt",
+            "fields": {
+              "damageLevel": "S"
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "'Item Name' is the name column by itself. The importer may not take 'Category' as the kind column on its own (most values aren't kinds), hence the role. 'Price' is cost; 'Notes' the description. 'Rating' (the medkit's 4) is left unmapped: a human might map it to medkitRating, but it is not checked. Unsure: whether the Category word ('Heavy Pistol', 'SMG') should be kept somewhere (a skill guess, a note)."
+      }
+    },
+    {
+      "file": "german-headers.ods",
+      "about": "A German LibreOffice sheet: every header in German (Bezeichnung, Art, Schaden, Schutz, Tarnung, Munition, Reichweite, Verfügbarkeit, Straßenindex, Preis, Gewicht (kg), Beschreibung) and German kind words (Waffe, Panzerung, Ausrüstung).",
+      "tables": {
+        "german-headers.ods|Ausrüstung": {
+          "roles": {
+            "name": "Bezeichnung",
+            "kind": "Art"
+          },
+          "kinds": {
+            "Waffe": "weapon",
+            "Panzerung": "armor",
+            "Ausrüstung": "gear"
+          },
+          "columns": {
+            "Schaden": "damage",
+            "Schutz": "armor",
+            "Tarnung": "concealability",
+            "Munition": "ammo",
+            "Reichweite": "range",
+            "Verfügbarkeit": "availability",
+            "Straßenindex": "streetIndex",
+            "Preis": "cost",
+            "Gewicht (kg)": "weight",
+            "Beschreibung": "description"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 3,
+          "armor": 1,
+          "gear": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Falkenauge Pistole",
+            "fields": {
+              "damagePower": 8,
+              "damageLevel": "M",
+              "concealability": 5,
+              "ammoMax": 10,
+              "feed": "clip",
+              "range.short": 5,
+              "range.extreme": 50,
+              "availability": "4/48 Std.",
+              "streetIndex": 1,
+              "cost": 480,
+              "weight": 1
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Sturmbock Flinte",
+            "fields": {
+              "damagePower": 10,
+              "damageLevel": "S",
+              "ammoMax": 6,
+              "feed": "internal",
+              "streetIndex": 1.25,
+              "cost": 1200,
+              "weight": 4
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Knochenbrecher Schlagstock",
+            "fields": {
+              "strengthPower": true,
+              "damagePower": 1,
+              "damageLevel": "M",
+              "cost": 90
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Grauwolf Mantel",
+            "fields": {
+              "ballistic": 4,
+              "impact": 2,
+              "concealability": 7,
+              "streetIndex": 0.8,
+              "cost": 850,
+              "weight": 2
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Brummer Funkgerät",
+            "fields": {
+              "cost": 300,
+              "weight": 0.5
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "The numbers are real numbers in the sheet (formatted with a yen currency format), so no decimal-comma parsing is needed. 'Schutz' is mapped to the armor shorthand for the whole table; it only has a value on the armor row. The 'Art' column is not taken as the kind column by itself (no German kind words), hence the roles. The sheet tab 'Ausrüstung' isn't a kind name either. Unsure: whether the shorthand mapping value is 'damage'/'ammo'/'range'/'armor' (the first alias, as fieldChoices offers them)."
+      }
+    },
+    {
+      "file": "vehiculos.xlsx",
+      "about": "A Spanish vehicle sheet: Spanish headers (Nombre, Clase, Manejo, Velocidad, Aceleración, Cuerpo, Blindaje, Firma, Piloto, Precio (¥), Disponibilidad); one Handling typed as text '4/8', two that Excel turned into dates (6 Mar, 10 May), one plain 4.",
+      "tables": {
+        "vehiculos.xlsx|Vehículos": {
+          "defaultKind": "vehicle",
+          "roles": {
+            "name": "Nombre"
+          },
+          "columns": {
+            "Manejo": "handling",
+            "Velocidad": "speed",
+            "Aceleración": "accel",
+            "Cuerpo": "body",
+            "Blindaje": "armor",
+            "Firma": "signature",
+            "Piloto": "pilot",
+            "Precio (¥)": "cost",
+            "Disponibilidad": "availability"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "vehicle": 4
+        },
+        "items": [
+          {
+            "kind": "vehicle",
+            "name": "Mulita Furgón",
+            "fields": {
+              "handling": 4,
+              "handlingOffroad": 8,
+              "speed": 90,
+              "accel": 6,
+              "body": 4,
+              "armor": 2,
+              "signature": 2,
+              "cost": 32000
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Zorro Moto",
+            "fields": {
+              "handling": 3,
+              "handlingOffroad": 6,
+              "speed": 160,
+              "cost": 9500
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Gaviota Dron",
+            "fields": {
+              "handling": 4,
+              "speed": 60,
+              "pilot": 3,
+              "signature": 6,
+              "cost": 4200
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Tortuga Sedán",
+            "fields": {
+              "handling": 5,
+              "handlingOffroad": 10,
+              "speed": 120,
+              "cost": 21000
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "The Handling dates are written month/day as an American Excel would (3/6 became 6 March). A Spanish Excel would read 3/6 as 3 June (day/month); a human reading this sheet expects 3/6 either way, so a date should be read back by how it is formatted or with a warning. 'Clase' (Camión, Moto, Dron, Coche) is left unmapped: a human might map it to category, but Spanish class words aren't checked. Unsure: whether 'Dron' in Clase should make it a drone."
+      }
+    },
+    {
+      "file": "campaign-book.xlsx",
+      "about": "A GM's multi-tab workbook: a cover tab with no table ('Read Me'), 'Guns' with a merged title row and the header on row 3, booleans (Smartgun TRUE/FALSE), percentage-formatted Street Index and a Cost formula (=Base Cost x Street Index) with cached values; 'Armour'; 'Cyber' with a merged note row above the header; 'Spells' with a Type column of M/P; 'Rides' with a merged title, Handling turned into dates, a merged 'rigger-only below' row in the middle; and a hidden 'GM Only' tab.",
+      "tables": {
+        "campaign-book.xlsx|Guns": {
+          "columns": {
+            "Base Cost": "@skip"
+          }
+        },
+        "campaign-book.xlsx|Cyber": {},
+        "campaign-book.xlsx|Rides": {
+          "defaultKind": "vehicle"
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 4,
+          "armor": 3,
+          "cyberware": 3,
+          "spell": 4,
+          "vehicle": 5
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Kestrel Sidearm",
+            "fields": {
+              "damagePower": 9,
+              "damageLevel": "M",
+              "ammoMax": 12,
+              "concealability": 5,
+              "smartgun": false,
+              "streetIndex": 1,
+              "cost": 550
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Copperjaw Heavy Pistol",
+            "fields": {
+              "damagePower": 10,
+              "damageLevel": "M",
+              "smartgun": true,
+              "streetIndex": 1.25,
+              "cost": 1000,
+              "modes": "SA"
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Vantor Assault Rifle",
+            "fields": {
+              "modes": "SA/BF/FA",
+              "streetIndex": 1.5,
+              "cost": 2250
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Linnet Holdout",
+            "fields": {
+              "streetIndex": 0.75,
+              "cost": 120
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Ironbark Plate",
+            "fields": {
+              "ballistic": 6,
+              "impact": 4,
+              "concealability": 2,
+              "cost": 2400,
+              "availability": "6/72 hrs"
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Hush Ears",
+            "fields": {
+              "essenceCost": 0.3,
+              "rating": 2,
+              "cost": 3500
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Lattice Reflex Wiring",
+            "fields": {
+              "essenceCost": 2,
+              "rating": 1,
+              "cost": 55000
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Spark Lash",
+            "fields": {
+              "spellType": "physical",
+              "category": "combat",
+              "damageLevel": "M",
+              "drainModifier": 1,
+              "drainLevel": "S",
+              "duration": "instant"
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Mend Flesh",
+            "fields": {
+              "spellType": "mana",
+              "category": "health",
+              "drainModifier": -1,
+              "drainLevel": "L",
+              "duration": "permanent"
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Mule Hauler",
+            "fields": {
+              "category": "truck",
+              "handling": 4,
+              "handlingOffroad": 8,
+              "speed": 90,
+              "body": 4,
+              "armor": 2,
+              "signature": 2,
+              "cost": 32000
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Skitter Bike",
+            "fields": {
+              "category": "bike",
+              "handling": 3,
+              "handlingOffroad": 6,
+              "speed": 150
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Pelican Van",
+            "fields": {
+              "category": "car",
+              "handling": 4,
+              "handlingOffroad": 10
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Gnat Drone",
+            "fields": {
+              "drone": true,
+              "handling": 4,
+              "pilot": 2
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Hornet Drone",
+            "fields": {
+              "drone": true,
+              "handling": 5,
+              "speed": 80,
+              "pilot": 3,
+              "cost": 3500
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Each tab's kind comes from its name (Guns, Armour, Cyber, Spells); 'Rides' may not be a kind word, so the human picks vehicle for it. A human expects the header row to be found under the merged title rows ('FIREARMS', the Cyber note, 'RIDES & DRONES'); if the importer takes the title as the header, Guns, Cyber and Rides give nothing until the user can say where the header is. 'Read Me' has no table and should give nothing and no error. 'rigger-only below' (a merged row holding only text) is not a vehicle. Cost is the formula's cached value (Copperjaw 800 x 125% = 1000). Street Index is stored as 1.25 and only shown as 125%: a human expects 1.25. 'Base Cost' is left unused (the human skips it so the formula column is the cost). The hidden 'GM Only' tab (Prototype Railgun, and an old 'Kestrel Sidearm' at cost 1) is a GM's scratch tab: a human expects it left out, or at least shown unticked, so Kestrel Sidearm keeps cost 550 and no Prototype Railgun appears. Unsure what the system should do with hidden tabs; the counts above leave it out."
+      }
+    },
+    {
+      "file": "excel-export-vehicles.csv",
+      "about": "A vehicle sheet saved from Excel as CSV after Excel had already turned the Handling '4/8' into '8-Apr' (and 3/6 into '6-Mar', 4/10 into '10-Apr'); a quoted '36,000' cost; CRLF line ends.",
+      "tables": {},
+      "expect": {
+        "counts": {
+          "vehicle": 4
+        },
+        "items": [
+          {
+            "kind": "vehicle",
+            "name": "Dray Flatbed",
+            "fields": {
+              "handling": 4,
+              "handlingOffroad": 8,
+              "speed": 80,
+              "accel": 5,
+              "body": 5,
+              "armor": 3,
+              "signature": 2,
+              "cost": 36000
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Kitefin Skiff",
+            "fields": {
+              "handling": 3,
+              "handlingOffroad": 6,
+              "speed": 70
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Wren Scout Drone",
+            "fields": {
+              "handling": 5,
+              "pilot": 3,
+              "signature": 8
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Ostrich Runabout",
+            "fields": {
+              "handling": 4,
+              "handlingOffroad": 10,
+              "speed": 130
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "The kind comes from the file name ('...-vehicles'). A human expects '8-Apr' read back as Handling 4/8, as the .xlsx reader does for real date cells, or at least a warning that the Handling looks like a date. Unsure: whether 'Wren Scout Drone' should be flagged a drone from its name (it is not checked)."
+      }
+    },
+    {
+      "file": "decker-stuff.csv",
+      "about": "A decker's sheet mixing decks and utilities: Type values Deck, Cyberdeck, Utility, Program; a Persona shorthand '3/3/3/3'; 'Program Type' for the utility kind; 'Size (Mp)' with a unit in the header.",
+      "tables": {},
+      "expect": {
+        "counts": {
+          "cyberdeck": 2,
+          "program": 3
+        },
+        "items": [
+          {
+            "kind": "cyberdeck",
+            "name": "Moth Deck",
+            "fields": {
+              "mpcp": 4,
+              "bod": 3,
+              "evasion": 3,
+              "masking": 3,
+              "sensors": 3,
+              "hardening": 1,
+              "activeMemory": 100,
+              "storageMemory": 500,
+              "cost": 18000,
+              "availability": "4/7 days"
+            }
+          },
+          {
+            "kind": "cyberdeck",
+            "name": "Kingfisher Deck",
+            "fields": {
+              "mpcp": 7,
+              "bod": 6,
+              "evasion": 5,
+              "masking": 5,
+              "sensors": 4,
+              "cost": 95000
+            }
+          },
+          {
+            "kind": "program",
+            "name": "Needle",
+            "fields": {
+              "kind": "attack",
+              "rating": 4,
+              "size": 64,
+              "cost": 6400
+            }
+          },
+          {
+            "kind": "program",
+            "name": "Hushword",
+            "fields": {
+              "kind": "deception",
+              "rating": 3,
+              "size": 18
+            }
+          },
+          {
+            "kind": "program",
+            "name": "Lantern Sweep",
+            "fields": {
+              "kind": "browse",
+              "rating": 2,
+              "size": 4,
+              "cost": 400
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "No mapping needed: every header is a system column, alias or shorthand."
+      }
+    },
+    {
+      "file": "my-grimoire.txt",
+      "about": "A player's spell list pasted from Google Sheets into a .txt (tab-separated); the name column is headed 'Spell', the Type column holds M/P, Duration holds I/S/P, drain codes in brackets.",
+      "tables": {
+        "my-grimoire.txt|": {
+          "defaultKind": "spell",
+          "roles": {
+            "name": "Spell"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "spell": 5
+        },
+        "items": [
+          {
+            "kind": "spell",
+            "name": "Glass Eye",
+            "fields": {
+              "spellType": "mana",
+              "category": "detection",
+              "duration": "sustained",
+              "targetNumber": 4,
+              "drainModifier": 0,
+              "drainLevel": "L",
+              "description": "see through walls"
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Thorn Volley",
+            "fields": {
+              "spellType": "physical",
+              "category": "combat",
+              "duration": "instant",
+              "damageLevel": "S",
+              "drainModifier": 2,
+              "drainLevel": "D"
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Stillwater",
+            "fields": {
+              "spellType": "mana",
+              "category": "health",
+              "duration": "permanent",
+              "drainModifier": -2,
+              "drainLevel": "L"
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Shoulder Heave",
+            "fields": {
+              "spellType": "physical",
+              "category": "manipulation",
+              "targetNumber": 6,
+              "drainModifier": 1,
+              "drainLevel": "S"
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "A human might expect a 'Spell' header to be the name column by itself in a spell list, and a 'grimoire' file to be spells; both are given here as the human's choices."
+      }
+    },
+    {
+      "file": "magic.ods",
+      "about": "A LibreOffice magic workbook: 'Adept Powers' (PP, Level), 'Foci' (Focus Type, Force), 'Spirits & Critters' with one-letter attribute headers (B Q S C I W E R) and a spirit written from Force (F+1).",
+      "tables": {
+        "magic.ods|Spirits & Critters": {
+          "defaultKind": "critter",
+          "columns": {
+            "B": "body",
+            "Q": "quickness",
+            "S": "strength",
+            "C": "charisma",
+            "I": "intelligence",
+            "W": "willpower",
+            "E": "essence",
+            "R": "reaction"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "adeptpower": 3,
+          "focus": 3,
+          "critter": 2
+        },
+        "items": [
+          {
+            "kind": "adeptpower",
+            "name": "Feather Fall Stride",
+            "fields": {
+              "cost": 0.5,
+              "level": 1,
+              "description": "lands softly"
+            }
+          },
+          {
+            "kind": "adeptpower",
+            "name": "Ghost Senses",
+            "fields": {
+              "cost": 0.25,
+              "level": 1
+            }
+          },
+          {
+            "kind": "focus",
+            "name": "Ember Ward Focus",
+            "fields": {
+              "focusType": "spell",
+              "rating": 2,
+              "cost": 90000
+            }
+          },
+          {
+            "kind": "focus",
+            "name": "Brass Fang Dagger",
+            "fields": {
+              "focusType": "weapon",
+              "rating": 1,
+              "cost": 100000,
+              "availability": "10/30 days"
+            }
+          },
+          {
+            "kind": "critter",
+            "name": "Ashback Hound"
+          },
+          {
+            "kind": "critter",
+            "name": "Mire Stalker"
+          }
+        ],
+        "errors": false,
+        "notes": "'Adept Powers' and 'Foci' get their kind from the tab names. 'Spirits & Critters' doesn't name one kind, so the human picks critter. 'Kiln Spirit' is written from Force (F+1) and is left out as a spirit, as the docs say; a human might instead expect it listed as left out with that reason. Ashback Hound should carry Body 4, Quickness 5, Essence 6, Reaction 5 and its power and weakness."
+      }
+    },
+    {
+      "file": "oddities.xlsx",
+      "about": "Cell-level oddities in one gear tab: a name with an Alt+Enter line break ('Grapple Gun\\nMk II'), a name with leading/trailing spaces, Type with odd case and a trailing space, a ~7 KB description, a cost formula (=3*4) with a cached value, and the same item twice (Duct Tape).",
+      "tables": {},
+      "expect": {
+        "counts": {
+          "gear": 6
+        },
+        "items": [
+          {
+            "kind": "gear",
+            "name": "Grapple Gun Mk II",
+            "fields": {
+              "cost": 450,
+              "weight": 2
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Rope, 50 m",
+            "fields": {
+              "cost": 50,
+              "weight": 3
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Signal Flare",
+            "fields": {
+              "cost": 15,
+              "weight": 0.2
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Ration Bar",
+            "fields": {
+              "cost": 12
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Duct Tape",
+            "fields": {
+              "cost": 7
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "The tab 'Gear' gives the kind (and the Type column says gear too). Duct Tape is one item; the later row (cost 7, 'price after the shortage') wins. Signal Flare's whole long description should be kept (about 7,000 characters, paragraph break included)."
+      }
+    },
+    {
+      "file": "empty.xlsx",
+      "about": "A workbook whose only sheet is blank.",
+      "tables": {},
+      "expect": {
+        "counts": {},
+        "items": [],
+        "errors": true,
+        "notes": "No items. A human expects a plain message that nothing is in it (the reader says 'no sheet has anything in it'); 'errors: true' stands for that message, not for a crash."
+      }
+    },
+    {
+      "file": "headers-only.csv",
+      "about": "A blank template: a header row and nothing under it.",
+      "tables": {},
+      "expect": {
+        "counts": {},
+        "items": [],
+        "errors": false,
+        "notes": "No items and no error; at most a note that the table is empty."
+      }
+    },
+    {
+      "file": "old-gear-list.xls",
+      "about": "An old binary Excel file (just the 512-byte OLE header D0 CF 11 E0 A1 B1 1A E1, zeros after).",
+      "tables": {},
+      "expect": {
+        "counts": {},
+        "items": [],
+        "errors": true,
+        "notes": "Refused with a hint to save it as .xlsx or .csv."
+      }
+    },
+    {
+      "file": "dupe-pair-1.csv",
+      "about": "First of two files chosen together that share an item (Corvid Revolver).",
+      "tables": {},
+      "expect": {
+        "counts": {
+          "weapon": 1,
+          "armor": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Corvid Revolver",
+            "fields": {
+              "damagePower": 9,
+              "damageLevel": "M",
+              "cost": 400
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Slate Overcoat",
+            "fields": {
+              "concealability": 6,
+              "cost": 700
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "On its own. See 'together' below for the pair."
+      }
+    },
+    {
+      "file": "dupe-pair-2.csv",
+      "about": "Second of the pair: 'corvid revolver' again (lower case) with new stats, plus a new item.",
+      "tables": {},
+      "expect": {
+        "counts": {
+          "weapon": 1,
+          "gear": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "corvid revolver",
+            "fields": {
+              "damagePower": 10,
+              "damageLevel": "M",
+              "cost": 450
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Plain Satchel",
+            "fields": {
+              "cost": 40,
+              "concealability": 7
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "On its own. See 'together' below for the pair."
+      }
+    }
+  ],
+  "together": [
+    {
+      "files": [
+        "dupe-pair-1.csv",
+        "dupe-pair-2.csv"
+      ],
+      "about": "The two files chosen at once, in this order: the same name (ignoring case) in both files is one item, and the later file wins.",
+      "expect": {
+        "counts": {
+          "weapon": 1,
+          "armor": 1,
+          "gear": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "corvid revolver",
+            "fields": {
+              "damagePower": 10,
+              "damageLevel": "M",
+              "cost": 450
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Name matching ignores case. Unsure which spelling of the name a human expects to keep ('Corvid Revolver' or 'corvid revolver'); the later file's is checked here, compare names without case if that is too strict."
+      }
+    },
+    {
+      "files": [
+        "gm-weapons.csv",
+        "player-messy.csv",
+        "campaign-book.xlsx"
+      ],
+      "about": "Three files that all define 'Kestrel Sidearm' (cost 550, 600, 550), chosen in this order.",
+      "tables": {
+        "player-messy.csv|": {
+          "columns": {
+            "$": "cost"
+          },
+          "roles": {
+            "name": "Item",
+            "kind": "Type"
+          }
+        },
+        "campaign-book.xlsx|Guns": {
+          "columns": {
+            "Base Cost": "@skip"
+          }
+        },
+        "campaign-book.xlsx|Rides": {
+          "defaultKind": "vehicle"
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 11,
+          "armor": 5,
+          "gear": 3,
+          "cyberware": 3,
+          "spell": 4,
+          "vehicle": 5
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Kestrel Sidearm",
+            "fields": {
+              "cost": 550,
+              "smartgun": false
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Weapons: 6 (gm-weapons) + 2 new in player-messy + 3 new in campaign-book = 11 distinct names (Kestrel Sidearm once). Armor: 2 (player-messy) + 3 (campaign-book) = 5. The last file (campaign-book, Guns tab) wins for Kestrel Sidearm, not its hidden 'GM Only' tab."
+      }
+    }
+  ]
+}
