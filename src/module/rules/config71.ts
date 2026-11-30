@@ -1,5 +1,5 @@
 /**
- * v0.71.0: the common rules holes from the v0.69.0 review (docs/REVIEW-v0.69.md, section 2, R1–R21).
+ * v0.71.0: the common rules holes from the v0.69.0 review (docs/archive/REVIEW-v0.69.md, section 2, R1–R21).
  * Every row is a house-rule switch, so the GM can put the old behaviour back; numbers recalled from
  * memory are marked VERIFY.
  *

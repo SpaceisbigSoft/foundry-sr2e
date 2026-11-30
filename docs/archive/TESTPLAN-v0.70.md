@@ -4,7 +4,7 @@ Two tabs: **GM** (GM AI) and **PL** (ZZ Testplayer). Drive the UI with JavaScrip
 
 Each check: **steps** → *expected*. Write down anything that differs, plus the console errors seen during the check. "Forced click" means: set `b.disabled = false` on the dead button, then `b.click()`. This tests the click-time guard, not only the greyed DOM.
 
-The fixes are in section 1 of `docs/REVIEW-v0.69.md`. The new switches are `RULES.FIXES_V70` (`rules/config70.ts`) and the house-rule rows at the end of `HOUSE_RULES` (`settings.ts`).
+The fixes are in section 1 of `docs/archive/REVIEW-v0.69.md`. The new switches are `RULES.FIXES_V70` (`rules/config70.ts`) and the house-rule rows at the end of `HOUSE_RULES` (`settings.ts`).
 
 ## How to drive it
 

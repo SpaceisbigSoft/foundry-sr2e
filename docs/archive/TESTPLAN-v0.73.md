@@ -4,7 +4,7 @@ Two tabs: **GM** (GM AI) and **PL** (ZZ Testplayer). Drive the UI with JavaScrip
 
 Each check: **steps** → *expected*. Write down anything that differs, plus the console errors seen during the check. "Forced click" means: set `b.disabled = false` on the dead button, then `b.click()`. "Record" means: the code's behaviour is not obviously right; write down what happens.
 
-The changes are in section 3 of `docs/REVIEW-v0.69.md` (O22–O43). The switches are `RULES.NETRIG_V73` (`rules/config73/netrig.ts`, O22–O27), `RULES.DRONES_V73` (`rules/config73/drones.ts`, O28), `RULES.CHARACTERS_V73` (`rules/config73/characters.ts`, O29–O38) and `RULES.CROSSCUT_V73` (`rules/config73/crosscut.ts`, O39–O43), with 77 house-rule rows at the end of `HOUSE_RULES` (`settings.ts`). The pure logic is in `rules/gridwork.ts`, `rules/dronelink.ts`, `rules/charfix.ts` and `rules/bookkeeping.ts`.
+The changes are in section 3 of `docs/archive/REVIEW-v0.69.md` (O22–O43). The switches are `RULES.NETRIG_V73` (`rules/config73/netrig.ts`, O22–O27), `RULES.DRONES_V73` (`rules/config73/drones.ts`, O28), `RULES.CHARACTERS_V73` (`rules/config73/characters.ts`, O29–O38) and `RULES.CROSSCUT_V73` (`rules/config73/crosscut.ts`, O39–O43), with 77 house-rule rows at the end of `HOUSE_RULES` (`settings.ts`). The pure logic is in `rules/gridwork.ts`, `rules/dronelink.ts`, `rules/charfix.ts` and `rules/bookkeeping.ts`.
 
 **Priority.** Checks marked **[core]** are the must-run set (53 of the 67 checks, one setup). Checks marked **[extra]** are nice-to-have: run them if time allows, after the core set, in the same order. If a core check fails because of setup, fix the setup and re-run it rather than skipping.
 

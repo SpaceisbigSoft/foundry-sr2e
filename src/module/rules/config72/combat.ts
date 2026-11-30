@@ -1,5 +1,5 @@
 /**
- * v0.72.0: combat and gear items from the v0.69.0 review (docs/REVIEW-v0.69.md, section 3, O1–O7).
+ * v0.72.0: combat and gear items from the v0.69.0 review (docs/archive/REVIEW-v0.69.md, section 3, O1–O7).
  * Read through RULES.COMBAT_V72 (pure logic in rules/fieldsfire.ts). Every row is a house-rule switch, so
  * the GM can put the old behaviour back; numbers recalled from memory are marked VERIFY.
  *

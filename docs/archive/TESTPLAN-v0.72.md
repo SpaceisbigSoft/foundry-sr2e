@@ -4,7 +4,7 @@ Two tabs: **GM** (GM AI) and **PL** (ZZ Testplayer). Drive the UI with JavaScrip
 
 Each check: **steps** → *expected*. Write down anything that differs, plus the console errors seen during the check. "Forced click" means: set `b.disabled = false` on the dead button, then `b.click()`. "Record" means: the code's behaviour is not obviously right; write down what happens.
 
-The changes are in section 3 of `docs/REVIEW-v0.69.md` (O1–O21). The switches are `RULES.COMBAT_V72` (`rules/config72/combat.ts`, O1–O7), `RULES.HEALTH_V72` (`rules/config72/health.ts`, O8–O12) and `RULES.MAGIC_V72` (`rules/config72/magic.ts`, O13–O21), with 59 house-rule rows at the end of `HOUSE_RULES` (`settings.ts`). The pure logic is in `rules/fieldsfire.ts`, `rules/vitals.ts` and `rules/sorcery.ts`.
+The changes are in section 3 of `docs/archive/REVIEW-v0.69.md` (O1–O21). The switches are `RULES.COMBAT_V72` (`rules/config72/combat.ts`, O1–O7), `RULES.HEALTH_V72` (`rules/config72/health.ts`, O8–O12) and `RULES.MAGIC_V72` (`rules/config72/magic.ts`, O13–O21), with 59 house-rule rows at the end of `HOUSE_RULES` (`settings.ts`). The pure logic is in `rules/fieldsfire.ts`, `rules/vitals.ts` and `rules/sorcery.ts`.
 
 ## How to drive it
 

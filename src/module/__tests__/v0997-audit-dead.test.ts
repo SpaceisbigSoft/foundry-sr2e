@@ -59,3 +59,13 @@ describe('v0.99.7 audit DEAD-6/12: CSS for classes nothing renders, one-off scri
     for (const f of ['i18n-settings.py', 'skillweb-core69.py', 'preview-tokens.ts']) assert.equal(existsSync(join(root, 'scripts', f)), false, f);
   });
 });
+
+describe('v0.99.7 audit DEAD-13: old reviews and test plans live in docs/archive', () => {
+  test('none left in docs/, all in docs/archive/ with a README; the comments point there', () => {
+    assert.deepEqual(readdirSync(join(root, 'docs')).filter((f) => /^(REVIEW|TESTPLAN)-.*\.md$/.test(f)), []);
+    const archived = readdirSync(join(root, 'docs', 'archive'));
+    assert.ok(archived.includes('README.md') && archived.includes('REVIEW-v0.69.md') && archived.includes('TESTPLAN-v0.99.0.md'));
+    assert.match(read('src', 'module', 'rules', 'config70.ts'), /docs\/archive\/REVIEW-v0\.69\.md/);
+    assert.match(read('docs', 'AUTOMATION.md'), /docs\/archive\/REVIEW-v0\.92\.3\.md/);
+  });
+});

@@ -1,5 +1,5 @@
 /**
- * v0.72.0: the magic and critters holes from the v0.69.0 review (docs/REVIEW-v0.69.md, section 3, O13–O21).
+ * v0.72.0: the magic and critters holes from the v0.69.0 review (docs/archive/REVIEW-v0.69.md, section 3, O13–O21).
  * Every fix has a switch, so the GM can put the old behaviour back; numbers recalled from memory are marked
  * VERIFY. Read through RULES.MAGIC_V72 (house rules mutate this object in place); the pure logic is in
  * rules/sorcery.ts.

@@ -2707,7 +2707,7 @@ SR2 has lifestyles but no rules for building a safehouse, so everything here is 
 
 ## Review fixes (v0.54.0), from memory
 
-The full review after v0.53.0 (`docs/REVIEW-v0.53.md`) found these; the "book" ones wait for a check against SR2. House rules: "Tests and dice", "Initiative and actions", "Magic and critters".
+The full review after v0.53.0 (`docs/archive/REVIEW-v0.53.md`) found these; the "book" ones wait for a check against SR2. House rules: "Tests and dice", "Initiative and actions", "Magic and critters".
 
 | Rule | Current implementation | Where |
 |---|---|---|
@@ -2806,7 +2806,7 @@ From the review after v0.53.0. Values in `RULES.MATRIX_V57`, `RULES.VEHICLES_V57
 | Bypass tools | A sequencer (keypads) or passkey (card locks) rolls its rating instead of the skill when higher; a maglock or electronics kit takes its rating off the TN (at most 2); no tools at all +2 | `tools`, `maxTnOff`, `noToolsTn` |
 | Light at the lock | Light at the bypasser's token, by their vision, at half the visibility modifier (rounded up) | `light` |
 | Sensor tests | A jumped-in rigger's sensor test is posted on the rigger's card (their Karma Pool re-rolls it); the lock stays on the vehicle | (fix) |
-| Not modelled | Otaku submerging, echoes and fading; program options with combat effects; turret traverse by Combat Phase; cargo shape; guards on patrol routes; tamper alarms on Matrix tampering (all left to the GM: see `docs/REVIEW-v0.58.md` section 4, "Left to the GM") | |
+| Not modelled | Otaku submerging, echoes and fading; program options with combat effects; turret traverse by Combat Phase; cargo shape; guards on patrol routes; tamper alarms on Matrix tampering (all left to the GM: see `docs/archive/REVIEW-v0.58.md` section 4, "Left to the GM") | |
 
 ## Characters, gear and integration (v0.58.0), from memory and house rules
 
@@ -2836,7 +2836,7 @@ From the review after v0.53.0. Values in `RULES.CHARACTERS_V58` and `RULES.GEAR_
 
 ## Foundry integration (v0.59.0), from memory and house rules
 
-From the re-check after v0.58.0 (`docs/REVIEW-v0.58.md` section 1). Most of this is how the system drives Foundry, not book rules. The book values are marked.
+From the re-check after v0.58.0 (`docs/archive/REVIEW-v0.58.md` section 1). Most of this is how the system drives Foundry, not book rules. The book values are marked.
 
 | Rule | Current implementation | Where |
 |---|---|---|
@@ -2860,7 +2860,7 @@ From the re-check after v0.58.0 (`docs/REVIEW-v0.58.md` section 1). Most of this
 
 ## Rules gaps (v0.61.0), from memory and house rules
 
-From the re-check after v0.58.0 (`docs/REVIEW-v0.58.md` section 2). Every number here is from memory; the values live in `src/module/rules/config61/*.ts` (`RULES.HEALTH_V61`, `MAGIC_V61`, `COMBAT_V61`, `STREET_V61`, `SECURITY_V61`) and most can be changed in the house rules.
+From the re-check after v0.58.0 (`docs/archive/REVIEW-v0.58.md` section 2). Every number here is from memory; the values live in `src/module/rules/config61/*.ts` (`RULES.HEALTH_V61`, `MAGIC_V61`, `COMBAT_V61`, `STREET_V61`, `SECURITY_V61`) and most can be changed in the house rules.
 
 | Rule | Current implementation | Where |
 |---|---|---|

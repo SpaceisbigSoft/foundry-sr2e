@@ -1,5 +1,5 @@
 /**
- * v0.70.0: the 22 fixes from the v0.69.0 review (docs/REVIEW-v0.69.md, section 1). Pure helpers, plus the
+ * v0.70.0: the 22 fixes from the v0.69.0 review (docs/archive/REVIEW-v0.69.md, section 1). Pure helpers, plus the
  * actor glue with a small copy of glue.test.ts's Foundry stubs (scripted dice, a chat log, warnings).
  * These check OUR wiring, not that Foundry behaves as the stubs do.
  */

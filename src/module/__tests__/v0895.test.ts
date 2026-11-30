@@ -175,7 +175,7 @@ describe('v0.89.5 the sheets\' ids', () => {
   });
 });
 
-// v0.89.5: 20 keys (26 texts) left, each a clause after a bold part or a name (listed in REVIEW-v0.89.5.md); a new one fails here.
+// v0.89.5: 20 keys (26 texts) left, each a clause after a bold part or a name (listed in docs/archive/REVIEW-v0.89.5.md); a new one fails here.
 // v0.89.6: 10 keys (16 texts) left, each the run of text right after a bold part (the others were joined into whole texts).
 const LEFT_FRAGMENTS = 16;
 describe('v0.89.5 fragments, counts, lists and context keys', () => {

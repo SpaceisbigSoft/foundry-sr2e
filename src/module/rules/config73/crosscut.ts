@@ -1,5 +1,5 @@
 /**
- * v0.73.0 cross-cutting bookkeeping (docs/REVIEW-v0.69.md, section 3, O39–O43). Read through
+ * v0.73.0 cross-cutting bookkeeping (docs/archive/REVIEW-v0.69.md, section 3, O39–O43). Read through
  * RULES.CROSSCUT_V73 (the pure functions in rules/bookkeeping.ts read `(RULES as any).CROSSCUT_V73 ?? CROSSCUT_V73`,
  * so wire it into RULES by reference). Every fix has a switch that puts the old behaviour back. None of these
  * are book rules (they are how the system keeps its own records), so nothing here is VERIFY except where noted.

@@ -1,5 +1,5 @@
 /**
- * v0.72.0 health, cyberware and bioware (docs/REVIEW-v0.69.md, section 3, O8–O12). Read through
+ * v0.72.0 health, cyberware and bioware (docs/archive/REVIEW-v0.69.md, section 3, O8–O12). Read through
  * RULES.HEALTH_V72 (the pure functions in rules/vitals.ts import this object directly, so a house rule that
  * writes RULES.HEALTH_V72.… changes what they read). Every fix has a switch that puts the old behaviour back;
  * numbers recalled from memory are marked VERIFY.

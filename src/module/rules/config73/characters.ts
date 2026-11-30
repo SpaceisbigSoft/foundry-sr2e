@@ -1,5 +1,5 @@
 /**
- * v0.73.0 characters, skills, the street and NPCs (docs/REVIEW-v0.69.md, section 3, O29–O38). Read through
+ * v0.73.0 characters, skills, the street and NPCs (docs/archive/REVIEW-v0.69.md, section 3, O29–O38). Read through
  * RULES.CHARACTERS_V73 (the pure functions in rules/charfix.ts read `(RULES as any).CHARACTERS_V73 ?? CHARACTERS_V73`,
  * so put this object into RULES by reference and a house rule that writes RULES.CHARACTERS_V73.… changes what they
  * read). Every fix has a switch that puts the old behaviour back; numbers recalled from memory are marked VERIFY.

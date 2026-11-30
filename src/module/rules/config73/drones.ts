@@ -1,5 +1,5 @@
 /**
- * v0.73.0: rare vehicle and drone items from the v0.69.0 review (docs/REVIEW-v0.69.md, section 3, O28:
+ * v0.73.0: rare vehicle and drone items from the v0.69.0 review (docs/archive/REVIEW-v0.69.md, section 3, O28:
  * [5-A9, 5-A10, 5-A11]). Read through RULES.DRONES_V73 (pure logic in rules/dronelink.ts). Every part
  * has a switch that puts the old behaviour back; numbers recalled from memory are marked VERIFY.
  *
