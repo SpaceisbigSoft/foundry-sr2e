@@ -1321,7 +1321,10 @@ export function applyHouseRules(stored: HouseRules | null | undefined, source: R
   const all = { ...(stored?.advanced ?? {}), ...(stored?.values ?? {}) };
   for (const [path, raw] of Object.entries(all)) {
     const c = coerceRule(path, raw);
-    if (!c.ok || !setPath(RULES, path, c.value)) problems.push(`${path}: not a rule, or the wrong kind of value`);
+    // v0.99.7 (audit PRAC-1): a copy, as for the source patch above. RULES must never share an object with the stored
+    // setting: the next apply's restoreDefaults writes the defaults into RULES's objects in place, which wiped an
+    // object-valued house rule (and the stored value with it) on the second apply.
+    if (!c.ok || !setPath(RULES, path, structuredClone(c.value))) problems.push(`${path}: not a rule, or the wrong kind of value`);
   }
   return problems;
 }
@@ -1340,17 +1343,58 @@ export function keepHouseValue(path: string, value: unknown, stored: Record<stri
  * v0.80.0 (review #2): after the rules change (house rules or the rules source), prepare every actor again (world
  * actors and unlinked token actors), so derived values (pools, maximums, astral, Speed) follow the new rules, then
  * re-render the open sheets, the house-rules window and the GM panel.
+ *
+ * v0.99.7 (audit PRAC-15): one save can fire several changes (the rules source, then the house rules), so the calls in
+ * one moment are merged into one pass. The world actors, the viewed scene's and the fighting scenes' token actors are
+ * prepared at once; the other scenes' token actors follow in small batches after it, so a large world doesn't block
+ * the window on every save (and nothing is left on the old rules).
  */
-export function refreshAfterRulesChange(opts: { houseWindow?: boolean } = {}): void {
+export const RULES_REFRESH_BATCH = 50;
+let refreshPending: { houseWindow: boolean } | null = null;
+let refreshRun = 0;
+let refreshDone: Promise<void> = Promise.resolve();
+
+export function refreshAfterRulesChange(opts: { houseWindow?: boolean } = {}): Promise<void> {
+  if (refreshPending) { refreshPending.houseWindow ||= Boolean(opts.houseWindow); return refreshDone; }
+  refreshPending = { houseWindow: Boolean(opts.houseWindow) };
+  refreshDone = new Promise<void>((resolve) => {
+    queueMicrotask(() => {
+      const o = refreshPending ?? { houseWindow: false };
+      refreshPending = null;
+      void runRulesRefresh(o).catch((err) => console.warn("SR2e: actors not prepared again", err)).finally(resolve);
+    });
+  });
+  return refreshDone;
+}
+
+/** Pure: split the scenes into those prepared at once (viewed, or with a combat) and the rest. */
+export function scenesByUrgency(scenes: readonly any[], viewedId: string | null | undefined, combatSceneIds: ReadonlySet<string>): { now: any[]; later: any[] } {
+  const now: any[] = []; const later: any[] = [];
+  for (const sc of scenes) ((sc?.id && (sc.id === viewedId || combatSceneIds.has(sc.id))) ? now : later).push(sc);
+  return { now, later };
+}
+
+async function runRulesRefresh(opts: { houseWindow: boolean }): Promise<void> {
   const g: any = globalThis as any;
+  const run = ++refreshRun;
   const prep = (a: any) => { try { a?.reset?.(); a?.prepareData?.(); } catch (err) { console.warn("SR2e: could not prepare", a?.name, err); } };
+  const tokenActors = (sc: any): any[] => [...(sc?.tokens ?? [])].filter((t: any) => !t.actorLink).map((t: any) => t.actor).filter(Boolean);
   for (const a of [...(g.game?.actors ?? [])]) prep(a);
-  for (const sc of [...(g.game?.scenes ?? [])]) for (const t of [...(sc.tokens ?? [])]) if (!t.actorLink && t.actor) prep(t.actor);
+  const combatScenes = new Set<string>([...(g.game?.combats ?? [])].map((c: any) => String(c?.scene?.id ?? c?.sceneId ?? c?._source?.scene ?? "")).filter(Boolean));
+  const { now, later } = scenesByUrgency([...(g.game?.scenes ?? [])], g.canvas?.scene?.id ?? null, combatScenes);
+  for (const sc of now) for (const a of tokenActors(sc)) prep(a);
   const inst: any = g.foundry?.applications?.instances;
   for (const app of (inst?.values ? [...inst.values()] : Object.values(inst ?? {}))) {
     const a: any = app;
     if (!a?.rendered) continue;
     if (a.document || a.id === "sr2e-gm-panel" || (opts.houseWindow && a.id === "sr2e-house-rules")) a.render?.();
+  }
+  // The other scenes, a batch at a time; a newer refresh takes over (it prepares everything again).
+  const rest = later.flatMap(tokenActors);
+  for (let i = 0; i < rest.length; i += RULES_REFRESH_BATCH) {
+    await new Promise((r) => setTimeout(r, 0));
+    if (run !== refreshRun) return;
+    for (const a of rest.slice(i, i + RULES_REFRESH_BATCH)) prep(a);
   }
 }
 
