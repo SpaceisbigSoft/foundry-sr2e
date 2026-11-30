@@ -138,7 +138,7 @@ function readAll(s: Session) {
   for (const a of parsed.actors) { const k = a.type === 'vehicle' ? 'vehicle' : a.critter ? 'critter' : a.type; counts[k] = (counts[k] ?? 0) + 1; }
   const unknown: Record<string, number> = { ...s.fixed.unknown };
   for (const t of per) for (const [k, n] of Object.entries(t.unknownFields)) unknown[k] = (unknown[k] ?? 0) + n;
-  const dupes = parsed.duplicates.map((d) => `${d}: in more than one file; the one read last is used.`);
+  const dupes = parsed.duplicates.map((d) => tx('SR2E.ImportFile997.duplicate', { thing: d }));
   return { parsed, counts, skipped: [...per.flatMap((t) => t.skipped), ...s.fixed.skipped], warnings: [...dupes, ...per.flatMap((t) => t.warnings), ...s.fixed.warnings], unknown };
 }
 

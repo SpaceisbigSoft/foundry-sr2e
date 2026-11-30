@@ -21909,7 +21909,8 @@
       "emptyTables": "Sheets with nothing under the headers, left out: {n}",
       "readTable": "Read this table",
       "hiddenSheet": "(a hidden sheet: left out unless you tick it)",
-      "otherNotes": "{n} other notes, such as dates read back or a thing in two files (the console lists them)."
+      "otherNotes": "{n} other notes, such as dates read back or a thing in two files (the console lists them).",
+      "duplicate": "{thing}: in more than one file; the one read last is used."
     }
   },
   "TYPES": {
