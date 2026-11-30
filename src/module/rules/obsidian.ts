@@ -20,6 +20,7 @@ import {
 } from './catalogcsv.ts';
 import type { ItemTemplate } from './items.ts';
 import { escHtml } from './html.ts';
+import { parseStatBlock, statBlockItems } from './statblock.ts';
 
 /** One file of the folder or zip. */
 export interface NoteFile { path: string; text: string }
@@ -466,14 +467,22 @@ function critterActor(name: string, fm: Record<string, FmValue>, desc: string): 
   const rea = leadingNumber(get('reaction'));
   if (Number.isFinite(rea)) { head.push('R'); vals.push(String(Math.round(rea))); }
   const lines = [head.join(' '), vals.join(' ')];
+  // The powers and weaknesses become the actor's items here (the stat-block reader's critter items): the character
+  // import the catalogue load uses for an NPC reads "Powers" as adept powers, so the block carries only attributes.
+  const powerLines: string[] = [];
   const powers = get('powers');
-  if (powers) lines.push(`Critter Powers: ${powers}`);
+  if (powers) powerLines.push(`Critter Powers: ${powers}`);
   const weak = get('weaknesses');
-  if (weak) lines.push(`Weaknesses: ${weak}`);
+  if (weak) powerLines.push(`Weaknesses: ${weak}`);
+  const items: CatalogueActor['items'] = [];
+  if (powerLines.length) {
+    const sb = statBlockItems(parseStatBlock([...lines, ...powerLines].join('\n')), { adept: false });
+    for (const it of sb.items) if ((CATALOGUE_TYPES as readonly string[]).includes(it.type)) items.push({ type: it.type as CatalogueType, name: it.name, system: it.system });
+  }
   const statBlock = lines.join('\n').slice(0, MAX_STATBLOCK_CHARS);
   const extra = ['attacks', 'habitat', 'range', 'armor'].map((k) => { const v = get(k); return v ? `${k[0]!.toUpperCase()}${k.slice(1)}: ${v}` : ''; }).filter(Boolean);
   const text = [[...notes, ...extra].join('\n'), desc].filter(Boolean).join('\n\n');
-  return { type: 'npc', name, system: text ? { biography: textToHtml(text) } : {}, items: [], statBlock, critter: true };
+  return { type: 'npc', name, system: text ? { biography: textToHtml(text) } : {}, items, statBlock, critter: true };
 }
 
 /** The kinds the window offers to pick from, in its order. */

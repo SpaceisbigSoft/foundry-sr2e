@@ -80,7 +80,9 @@ describe('the documented example folder', () => {
     const p: any = parseStatBlock(c.statBlock);
     assert.equal(p.attributes.quickness.base, 5);
     assert.equal(p.attributes.intelligence.base, 3);
-    assert.deepEqual(p.powers.map((x: any) => x.name), ['Enhanced Senses', 'Fear', 'Allergy']);
+    // Live check 29 Nov: the character import reads "Powers" as adept powers, so the powers are the actor's items.
+    assert.doesNotMatch(c.statBlock, /Powers|Weaknesses/);
+    assert.deepEqual(c.items.map((i) => `${i.type}:${i.name}`), ['power:Enhanced Senses', 'power:Fear', 'power:Allergy']);
     assert.match(String(c.system.biography), /Attacks: 5M/);
   });
   test('the result is a valid catalogue file', () => {
@@ -257,9 +259,9 @@ describe('review fixes', () => {
   });
   test('critter powers on several lines stay on one stat-block line', () => {
     const r = read([note('c.md', 'type: critter\nbody: 3\nquickness: 3\nstrength: 3\ncharisma: 1\nintelligence: 2\nwillpower: 2\npowers: |\n  Fear,\n  Skills: Stealth 9')]);
-    const lines = r.parsed.actors[0]!.statBlock.split('\n');
-    assert.equal(lines.length, 3);
-    assert.equal(lines[2], 'Critter Powers: Fear, Skills: Stealth 9');
+    const a = r.parsed.actors[0]!;
+    assert.equal(a.statBlock.split('\n').length, 2);
+    assert.ok(a.items.some((i) => i.name === 'Fear'));
   });
   test('a heading inside the text (not the title) is kept; a long name is cut', () => {
     const d = (read([note('a.md', 'type: gear\nname: Lamp', 'Intro\n```\n# a comment\n```')]).parsed.templates[0]!.system as any).description;
