@@ -4,6 +4,7 @@
  */
 import { test, describe, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { waitFor } from './helpers/wait.ts';
 
 const g = globalThis as any;
 const hooks = new Map<string, Array<(...a: any[]) => unknown>>();
@@ -13,7 +14,6 @@ let confirmAnswer = true;
 let confirms = 0;
 let advanced: number[] = [];
 
-const zzWait = () => new Promise((r) => setTimeout(r, 30));
 function fire(name: string, ...args: any[]) { for (const fn of hooks.get(name) ?? []) fn(...args); }
 
 const clone = (v: any) => JSON.parse(JSON.stringify(v));
@@ -358,7 +358,7 @@ describe('v0.51.0 undo log', () => {
     assert.equal(a._source.system.n, 2);
     layer.history[0]._sr2eAt = 0;
     assert.equal(SR2Undo.ctrlZ(), 'sr2e');
-    await zzWait();
+    await waitFor(() => a._source.system.n === 1);
     assert.equal(a._source.system.n, 1);
     g.game.user.isGM = false;
     assert.equal(SR2Undo.ctrlZ(), 'canvas');

@@ -208,3 +208,22 @@ describe('v0.99.7 audit: the Quench batches register whenever the chunk arrives 
     assert.equal(s.once.ready, undefined);
   });
 });
+
+describe('v0.99.7 audit: waitFor (BLD-9)', () => {
+  test('ends as soon as the condition holds', async () => {
+    const { waitFor } = await import('./helpers/wait.ts');
+    let n = 0;
+    const t = setTimeout(() => { n = 1; }, 20);
+    const start = Date.now();
+    await waitFor(() => n === 1, 5000);
+    clearTimeout(t);
+    assert.equal(n, 1);
+    assert.ok(Date.now() - start < 2000);
+  });
+  test('ends quietly at the timeout, and a throwing condition counts as not yet', async () => {
+    const { waitFor } = await import('./helpers/wait.ts');
+    const start = Date.now();
+    await waitFor(() => { throw new Error('not yet'); }, 30);
+    assert.ok(Date.now() - start >= 25);
+  });
+});

@@ -4,6 +4,7 @@
  */
 import { test, describe, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { waitFor } from './helpers/wait.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RULES } from '../rules/index.ts';
@@ -184,7 +185,7 @@ describe('v0.64.0 the advancement log (glue)', () => {
     g.game.user = { id: 'player', name: 'Someone else', isGM: false };
     for (const fn of hooks.get('createItem') ?? []) fn({ type: 'gear', name: 'Rope', system: {}, parent: a }, {}, 'player');
     await adv.flushAdvancement();
-    await new Promise((r) => setTimeout(r, 10));
+    await waitFor(() => adv.advancementOf(a).length >= 3);
     const log = adv.advancementOf(a);
     assert.deepEqual(log.map((l) => `${l.what}|${l.by}`).sort(), ['Firearms 3 → 4|Corvo', 'Gained Rope|Someone else', 'Stealth 2 → 3|Corvo']);
   });
