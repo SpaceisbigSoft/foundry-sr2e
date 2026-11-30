@@ -26,6 +26,7 @@ import { HOUSE_CLINIC_V99 } from "./rules/config99/clinic.ts";
 import { HOUSE_KIT_V99 } from "./rules/config99/kit.ts";
 import { HOUSE_VRIG_V98 } from "./rules/config98/vrig.ts";
 import { SYSTEM } from "./config/system.ts";
+import { TrueNameSealMenu } from "./applications/truenames.ts";
 import { worldFloor, flooredMode } from "./rules/hidden941.ts";
 import { RULES, parseSkillWeb, setSkillWeb, PRIVACY_GROUPS, PRIVACY_MODES, SOUND_EVENTS, settingMatches, URR_V80_PATCH, RULES_SOURCES, SHOP_LIST_MODES } from "./rules/index.ts";
 import type { RulesSource } from "./rules/index.ts";
@@ -1700,6 +1701,13 @@ export function registerSettings(): void {
       applyHouseRules(game.settings.get(SYSTEM.id, "houseRules") as HouseRules);
       refreshAfterRulesChange({ houseWindow: true });
     },
+  });
+  // Audit 0.99.7 (SEC-A-5): sealing older worlds' plain spirit true names is the GM's choice: asked once on load
+  // (applications/truenames.ts), and again from this button.
+  game.settings.register(SYSTEM.id, "trueNameSealAsked", { scope: "world", config: false, type: Boolean, default: false });
+  game.settings.registerMenu(SYSTEM.id, "trueNameSealMenu", {
+    name: "SR2E.Settings.trueNameSealMenu.Name", label: "SR2E.Settings.trueNameSealMenu.Label", hint: "SR2E.Settings.trueNameSealMenu.Hint",
+    icon: "fa-solid fa-signature", type: TrueNameSealMenu as any, restricted: true,
   });
   game.settings.registerMenu(SYSTEM.id, "houseRulesMenu", {
     name: "SR2E.Settings.houseRulesMenu.Name", label: "SR2E.Settings.houseRulesMenu.Label", hint: "SR2E.Settings.houseRulesMenu.Hint",
