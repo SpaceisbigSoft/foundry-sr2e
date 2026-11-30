@@ -22,7 +22,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES, type DamageLevel } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
 import { replaceFlag } from '../helpers/flags.ts';
 import { finalTargetNumber, successTest, type SuccessTestResult, type TargetNumberModifier } from '../rules/dice.ts';
@@ -40,6 +40,8 @@ const warn = (text: string): void => { (globalThis as any).ui?.notifications?.wa
 const post = (content: string, extra: Record<string, unknown> = {}): Promise<any> => (globalThis as any).ChatMessage.create({ content, ...extra });
 const speaker = (actor: any): any => { try { return (globalThis as any).ChatMessage.getSpeaker({ actor }); } catch { return {}; } };
 const name = (a: any): string => escHtml(String(a?.name ?? ''));
+/** Audit 0.99.7 (SEC-B-3): a name in chat-card text (escName); `name` stays for windows. */
+const cardName = (a: any): string => escName(String(a?.name ?? ''));
 const int = (v: unknown, min: number, max: number, d = min): number => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
 const uuidOk = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 400;
 const sync = (uuid: unknown): any => { try { return uuidOk(uuid) ? (globalThis as any).fromUuidSync?.(uuid) ?? null : null; } catch { return null; } };
@@ -349,7 +351,7 @@ export async function deadlyPassenger(actor: any, damage: any): Promise<void> {
   const v = inVehicle(actor);
   if (!v || v.uuid === actor?.uuid) return;
   if (v.isOwner) { await lightTo(v); return; }
-  await post(`<p>${tx('SR2E.VDrive98.Passenger.deadly', { name: name(actor), vehicle: name(v) })} <button type="button" data-sr2e-action="vdrive98Light">${tx('SR2E.VDrive98.Passenger.apply')}</button></p>`,
+  await post(`<p>${tx('SR2E.VDrive98.Passenger.deadly', { name: cardName(actor), vehicle: cardName(v) })} <button type="button" data-sr2e-action="vdrive98Light">${tx('SR2E.VDrive98.Passenger.apply')}</button></p>`,
     { speaker: speaker(actor), flags: { [SYSTEM_ID]: { vdrive98Light: { vehicleUuid: String(v.uuid), passengerUuid: String(actor.uuid) } } } });
 }
 
@@ -357,7 +359,7 @@ async function lightTo(v: any): Promise<void> {
   const max = RULES.VEHICLES.conditionBoxes;
   const after = Math.min(max, Number(v.system?.condition ?? 0) + Number(RULES.BOXES_PER_LEVEL.L ?? 1));
   await v.update({ 'system.condition': after });
-  await post(`<p>${tx('SR2E.VDrive98.Passenger.applied', { vehicle: name(v), after, max })}</p>`, { speaker: speaker(v) });
+  await post(`<p>${tx('SR2E.VDrive98.Passenger.applied', { vehicle: cardName(v), after, max })}</p>`, { speaker: speaker(v) });
 }
 
 /**
@@ -485,7 +487,7 @@ export async function driveStress(actor: any, snap: any): Promise<{ html: string
   let html = `<p>${lines.map((l) => escHtml(l)).join(' ')}</p>`;
   let flags: Record<string, unknown> = {};
   if (fails && Number(v.system?.currentSpeed ?? 0) > 0) {
-    html += `<p><button type="button" data-sr2e-action="vehicleCrashTest">${tx('SR2E.VDrive98.Stress.crashTest', { name: name(v) })}</button></p>`;
+    html += `<p><button type="button" data-sr2e-action="vehicleCrashTest">${tx('SR2E.VDrive98.Stress.crashTest', { name: cardName(v) })}</button></p>`;
     flags = { crashTest: { vehicleUuid: String(v.uuid), tn: 0, why: tx('SR2E.VDrive98.Stress.why') } };
   }
   return { html, flags, mark: true };
@@ -540,7 +542,7 @@ export async function afterPositioning(pursuer: any, quarry: any, pr: SuccessTes
     return false;
   });
   if (done) return `<p>${tx('SR2E.VDrive98.Chase.already')}</p>`;
-  return `<p>${tx('SR2E.VDrive98.Chase.positioned', { a: name(pursuer), as: ps, b: name(quarry), bs: qs })}</p>`;
+  return `<p>${tx('SR2E.VDrive98.Chase.positioned', { a: cardName(pursuer), as: ps, b: cardName(quarry), bs: qs })}</p>`;
 }
 
 /**
@@ -638,7 +640,7 @@ async function recordPositioning(message: any, button: HTMLButtonElement): Promi
     return true;
   });
   if (!wrote) { warn(tx('SR2E.VDrive98.alreadyDone')); return; }
-  await post(`<p>${tx('SR2E.VDrive98.Chase.positioned', { a: name(p), as: sides[0]!.s, b: name(q), bs: sides[1]!.s })}</p>`, { speaker: speaker(p) });
+  await post(`<p>${tx('SR2E.VDrive98.Chase.positioned', { a: cardName(p), as: sides[0]!.s, b: cardName(q), bs: sides[1]!.s })}</p>`, { speaker: speaker(p) });
 }
 
 // ---------------------------------------------------------------- The GM's "Vehicle chase" tool
@@ -730,7 +732,7 @@ export async function rollScores(pool: Record<string, number> = {}, types: Recor
     const driver = X.driverPoints(open.result, c.st, String(v.uuid), carry);
     scores.push({ v: String(v.uuid), score: partial + driver, driver, partial });
     const typeLabel = escHtml(tKey(`SR2E.VDrive98.Type.${X.vehicleTypeOf(type, String(sys.category ?? ''))}`));
-    rows.push(`<li>${tx('SR2E.VDrive98.Chase.scoreRow98', { name: name(v), type: typeLabel, speed, driverName: name(dr.who), partial, open: open.result, driver, score: partial + driver, cp })}</li>`);
+    rows.push(`<li>${tx('SR2E.VDrive98.Chase.scoreRow98', { name: cardName(v), type: typeLabel, speed, driverName: cardName(dr.who), partial, open: open.result, driver, score: partial + driver, cp })}</li>`);
   }
   await locked(async () => {
     const now = chaseNow() ?? c;
@@ -752,7 +754,7 @@ export async function hide(v: any, poolDice = 0): Promise<boolean> {
   const now = chaseNow() ?? c;
   if (r.successes > 0) {
     await writeChase(now.combat, X.withHide(now.st, String(v.uuid), from.map((a) => String(a.uuid)), r.successes, now.round));
-    await post(`<p>${tx('SR2E.VDrive98.Chase.hidden', { name: name(v), from: escHtml(from.map((a) => String(a.name ?? '')).join(', ')), bonus: r.successes })}</p>`, { speaker: speaker(v) });
+    await post(`<p>${tx('SR2E.VDrive98.Chase.hidden', { name: cardName(v), from: escName(from.map((a) => String(a.name ?? '')).join(', ')), bonus: r.successes })}</p>`, { speaker: speaker(v) });
   }
   return true;
 }
@@ -774,8 +776,8 @@ export async function relocate(finder: any): Promise<boolean> {
   const rolls: any[] = [];
   const r = await successTest({ dice, targetNumber: Math.max(RULES.MIN_TARGET_NUMBER, Number(hider.system?.signature ?? 0)), modifiers: mods, roll: roller(rolls) });
   if (r.successes > 0) await writeChase(c.combat, X.withRelocated(c.st, String(hider.uuid), String(finder.uuid)));
-  const modsText = escHtml(mods.map((m) => `${m.label} ${m.value > 0 ? '+' : ''}${m.value}`).join(', '));
-  await post(`<div class="sr2e-roll"><h3>${tx('SR2E.VDrive98.Chase.relocateTitle', { name: name(finder), hider: name(hider) })}</h3><p>${tx('SR2E.VDrive98.Chase.relocateRoll', { dice, tn: r.targetNumber, mods: modsText, successes: r.successes })}</p><p><strong>${r.successes > 0 ? tx('SR2E.VDrive98.Chase.relocated', { name: name(finder), hider: name(hider) }) : tx('SR2E.VDrive98.Chase.notRelocated', { name: name(finder), turns: CHASE98.npcRelocateTurns })}</strong></p></div>`, { speaker: speaker(finder), rolls });
+  const modsText = escName(mods.map((m) => `${m.label} ${m.value > 0 ? '+' : ''}${m.value}`).join(', '));
+  await post(`<div class="sr2e-roll"><h3>${tx('SR2E.VDrive98.Chase.relocateTitle', { name: cardName(finder), hider: cardName(hider) })}</h3><p>${tx('SR2E.VDrive98.Chase.relocateRoll', { dice, tn: r.targetNumber, mods: modsText, successes: r.successes })}</p><p><strong>${r.successes > 0 ? tx('SR2E.VDrive98.Chase.relocated', { name: cardName(finder), hider: cardName(hider) }) : tx('SR2E.VDrive98.Chase.notRelocated', { name: cardName(finder), turns: CHASE98.npcRelocateTurns })}</strong></p></div>`, { speaker: speaker(finder), rolls });
   return true;
 }
 
@@ -785,7 +787,7 @@ async function hitWall(v: any, barrier: number): Promise<boolean> {
   const speed = Number(v.system?.currentSpeed ?? 0);
   const hit = X.wallCollision(speed, barrier);
   if (!hit) return false;
-  if (!hit.through) { await post(`<p>${tx('SR2E.VDrive98.Wall.stops', { name: name(v), speed, barrier: Math.floor(barrier) })}</p>`, { speaker: speaker(v) }); await v.crash(speed); return true; }
+  if (!hit.through) { await post(`<p>${tx('SR2E.VDrive98.Wall.stops', { name: cardName(v), speed, barrier: Math.floor(barrier) })}</p>`, { speaker: speaker(v) }); await v.crash(speed); return true; }
   try { await v.update({ 'system.currentSpeed': hit.speedAfter }, { sr2eSpeedOk: true }); } catch { /* the GM's tool */ }
   const damages: any[] = hit.level ? [{ targetUuid: String(v.uuid), melee: false, damageType: 'physical', power: hit.power, level: hit.level, crash: true, ignoreArmor: true }] : [];
   const aboard: string[] = [...(v.system?.occupants ?? [])];
@@ -794,8 +796,8 @@ async function hitWall(v: any, barrier: number): Promise<boolean> {
     const people = aboard.filter((u) => sync(u)).map((u) => ({ targetUuid: u, melee: false, damageType: 'physical', power: hit.power, level: hit.level as DamageLevel, armorKind: 'impact', noPool: true }));
     damages.push(...safePassengers(v, people.map((p) => ({ ...p, level: p.level })), 0));
   }
-  const rows = damages.map((d, i) => `<li>${name(sync(d.targetUuid))}: <strong>${Number(d.power)}${escHtml(String(d.level))}</strong> <button type="button" data-sr2e-action="resist" data-index="${i}">${tx('SR2E.Card.Actor.resist')}</button></li>`).join('');
-  await post(`<div class="sr2e-roll"><h3>${tx('SR2E.VDrive98.Wall.through', { name: name(v), speed, after: hit.speedAfter, barrier: Math.floor(barrier) })}</h3>${rows ? `<ul class="sr2e-blast">${rows}</ul>` : ''}</div>`,
+  const rows = damages.map((d, i) => `<li>${cardName(sync(d.targetUuid))}: <strong>${Number(d.power)}${escHtml(String(d.level))}</strong> <button type="button" data-sr2e-action="resist" data-index="${i}">${tx('SR2E.Card.Actor.resist')}</button></li>`).join('');
+  await post(`<div class="sr2e-roll"><h3>${tx('SR2E.VDrive98.Wall.through', { name: cardName(v), speed, after: hit.speedAfter, barrier: Math.floor(barrier) })}</h3>${rows ? `<ul class="sr2e-blast">${rows}</ul>` : ''}</div>`,
     { speaker: speaker(v), flags: { [SYSTEM_ID]: { damages, damage: damages[0] ?? null } } });
   return true;
 }

@@ -16,7 +16,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { t as tx } from '../helpers/i18n.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { advancementOf, advancementTime, ratingLocked, LOG_FLAG } from './advancement.ts';
 import { withGmLock } from './gmlock.ts';
 import { attributeMaximumsWith, skillBandAttribute } from '../rules/charfix.ts';
@@ -204,7 +204,7 @@ export async function revertFromSheet(actor: any, lineId: string): Promise<void>
   const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }), whisper: [...new Set([...gms, game.user?.id].filter(Boolean))],
-    content: `<p>${tx('SR2E.Revert.cardAsk', { name: escHtml(actor.name), what: escHtml(what) })}</p><ul>${planLines(plan).map(li).join('')}</ul><p><button type="button" data-sr2e-action="applyAdvRevert">${tx('SR2E.Revert.applyGm')}</button></p>`,
+    content: `<p>${tx('SR2E.Revert.cardAsk', { name: escName(actor.name), what: escName(what) })}</p><ul>${planLines(plan).map((l) => `<li>${escName(l)}</li>`).join('')}</ul><p><button type="button" data-sr2e-action="applyAdvRevert">${tx('SR2E.Revert.applyGm')}</button></p>`,
     flags: { [SYSTEM_ID]: { advRevert: { actorUuid: String(actor.uuid), lineId: String(lineId) } } },
   });
   ui.notifications?.info?.(tx('SR2E.Revert.sentToGm'));

@@ -17,7 +17,7 @@ import { SYSTEM_ID } from '../config/system.ts';
 import { rollInfoFlag } from '../rules/rollinfo.ts';
 import { RULES } from '../rules/config.ts';
 import { successTest, type DiceRoller, type TargetNumberModifier } from '../rules/dice.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { getSkillWeb, webDistance } from '../rules/skills.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
 import { sysNow } from '../helpers/clock.ts';
@@ -47,7 +47,7 @@ function roller(sink: any[]): DiceRoller {
 
 /** One line for a test on a card: dice, TN and successes. */
 function resultLine(label: string, r: { successes: number; targetNumber: number; totalDice: number }): string {
-  return `<p><strong>${escHtml(label)}</strong> ${tx('SR2E.Sorcery96.Card.result', { dice: r.totalDice, tn: r.targetNumber, successes: r.successes })}</p>`;
+  return `<p><strong>${escName(label)}</strong> ${tx('SR2E.Sorcery96.Card.result', { dice: r.totalDice, tn: r.targetNumber, successes: r.successes })}</p>`;
 }
 
 // ---------------------------------------------------------------- Defaulting (Awakenings p. 93)
@@ -185,7 +185,7 @@ async function sweepNow(actors: readonly any[], now: number): Promise<number> {
     if (!f.fall) continue;
     n++;
     await a.update({ 'system.wardEnds96': -1, ...(f.lower ? { 'system.rating': 0 } : {}) });
-    await post({ speaker: alias(), whisper: gmIds(), content: `<p><strong>${escHtml(a.name)}</strong> ${f.lower ? tx('SR2E.Sorcery96.Card.wardFell') : tx('SR2E.Sorcery96.Card.wardDaysOver')}</p>` });
+    await post({ speaker: alias(), whisper: gmIds(), content: `<p><strong>${escName(a.name)}</strong> ${f.lower ? tx('SR2E.Sorcery96.Card.wardFell') : tx('SR2E.Sorcery96.Card.wardDaysOver')}</p>` });
   }
   return n;
 }

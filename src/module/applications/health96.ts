@@ -9,7 +9,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { clearFlag, replaceFlag, dropFlagKeys } from '../helpers/flags.ts';
 import { sysNow } from '../helpers/clock.ts';
@@ -118,7 +118,7 @@ export async function paramedicFee(healer: any, patient: any, before: number): P
   if (!H.medicalCostsOn() || healer?.type !== 'npc' || !patient?.hasPlayerOwner || healer === patient) return;
   const fee = H.discounted(H.paramedicFee(before), docwagonTierOf(patient));
   if (fee <= 0) return;
-  await post(`<p>${tx('SR2E.Health96.Fee.paramedic', { healer: escHtml(String(healer.name ?? '')), patient: escHtml(String(patient.name ?? '')), fee })}</p><p><button type="button" data-sr2e-action="h96PayFee">${tx('SR2E.Health96.Fee.pay', { fee })}</button></p>`,
+  await post(`<p>${tx('SR2E.Health96.Fee.paramedic', { healer: escName(String(healer.name ?? '')), patient: escName(String(patient.name ?? '')), fee })}</p><p><button type="button" data-sr2e-action="h96PayFee">${tx('SR2E.Health96.Fee.pay', { fee })}</button></p>`,
     { speaker: speaker(healer), flags: { [SYSTEM_ID]: { h96Fee: { actorUuid: String(patient.uuid), fee } } } });
 }
 
@@ -127,7 +127,7 @@ export async function paramedicFee(healer: any, patient: any, before: number): P
 /** After a patch's effect: the antidote's GM button on a dying patient, the stim patch's Magic test. Returns card text. */
 export async function patchAfter(target: any, kind: string, rating: number, sourceUuid = ''): Promise<string> {
   if (kind === 'antidote' && H.antidoteAttentionDue(String(target?.system?.derived?.status ?? ''), Boolean(target?.system?.care?.stabilised))) {
-    await post(`<p><em>${tx('SR2E.Health96.gmOnly')}</em> ${tx('SR2E.Health96.Patch.antidoteProfessional', { name: escHtml(String(target.name ?? '')) })}</p><p><button type="button" data-sr2e-action="h96Professional">${tx('SR2E.Health96.Patch.professional')}</button></p>`,
+    await post(`<p><em>${tx('SR2E.Health96.gmOnly')}</em> ${tx('SR2E.Health96.Patch.antidoteProfessional', { name: escName(String(target.name ?? '')) })}</p><p><button type="button" data-sr2e-action="h96Professional">${tx('SR2E.Health96.Patch.professional')}</button></p>`,
       { whisper: gmIds(), flags: { [SYSTEM_ID]: { h96Antidote: { targetUuid: String(target.uuid), sourceUuid: String(sourceUuid ?? '') } } } });
     return ` ${tx('SR2E.Health96.Patch.antidoteProfessionalNote')}`;
   }
@@ -142,7 +142,7 @@ export async function patchAfter(target: any, kind: string, rating: number, sour
   const lossDue = !ok && Boolean(RULES.MAGIC_LOSS.enabled);
   // As a Deadly wound: twice under RULES.HEALTH_V923.magicLossUntreated 'test' (Core p. 115).
   const lossButton = lossDue ? magicLossButtons() : '';
-  await post(`<p><strong>${escHtml(String(target.name ?? ''))}</strong> ${ok ? tx('SR2E.Health96.Patch.stimMagicOk', { magic, tn: Number(r.targetNumber) || test.tn, successes: r.successes }) : tx('SR2E.Health96.Patch.stimMagicFail', { magic, tn: Number(r.targetNumber) || test.tn })}</p>${lossButton}`,
+  await post(`<p><strong>${escName(String(target.name ?? ''))}</strong> ${ok ? tx('SR2E.Health96.Patch.stimMagicOk', { magic, tn: Number(r.targetNumber) || test.tn, successes: r.successes }) : tx('SR2E.Health96.Patch.stimMagicFail', { magic, tn: Number(r.targetNumber) || test.tn })}</p>${lossButton}`,
     { speaker: speaker(target), rolls, ...(lossDue ? { flags: { [SYSTEM_ID]: { magicLossFor: String(target.uuid) } } } : {}) });
   return '';
 }
@@ -163,7 +163,7 @@ export async function neuroStun(actor: any, name: string): Promise<boolean> {
   if (typeof cls?.setPowerEffect !== 'function') return false;
   const until = { round: null, worldTime: sysNow() + fx.seconds, combatId: null };
   await cls.setPowerEffect(String(actor.uuid), { id: 'neuroStun96', fromUuid: '', fromName: String(name).slice(0, 120), name: tx('SR2E.Health96.Neuro.name'), attributes: {}, testsTn: fx.tn, until });
-  await post(`<p><strong>${escHtml(String(actor.name ?? ''))}</strong> ${tx('SR2E.Health96.Neuro.note', { tn: fx.tn, span: escHtml(describeSpan(fx.seconds)) })}</p>`, { speaker: speaker(actor) });
+  await post(`<p><strong>${escName(String(actor.name ?? ''))}</strong> ${tx('SR2E.Health96.Neuro.note', { tn: fx.tn, span: escHtml(describeSpan(fx.seconds)) })}</p>`, { speaker: speaker(actor) });
   return true;
 }
 
@@ -217,14 +217,14 @@ export async function addictionTick(a: any, ad: any[], time: number): Promise<bo
     if (H.restOver(x, time)) {
       x.restUntil96 = 0; changed = true;
       // v0.96.1: "fully cured" only when the entry isn't addicted any more (a relapse during the rest keeps it).
-      if (!x.addicted) await post(`<p><strong>${escHtml(String(a.name ?? ''))}</strong> ${tx('SR2E.Health96.Addiction.restDone', { drug: escHtml(String(x.drug ?? '')) })}</p>`, { speaker: speaker(a) });
+      if (!x.addicted) await post(`<p><strong>${escName(String(a.name ?? ''))}</strong> ${tx('SR2E.Health96.Addiction.restDone', { drug: escName(String(x.drug ?? '')) })}</p>`, { speaker: speaker(a) });
     }
     // The weekly loss (Shadowtech p. 87).
     const step = H.attritionStep(x, time);
     if (step.next != null && Number(x.attritionAt96) !== step.next) { x.attritionAt96 = step.next; changed = true; }
     if (!step.due) continue;
     const essence = Math.max(0, Number(RULES.HEALTH_V96.addictionAttritionEssence) || 0);
-    await post(`<p><em>${tx('SR2E.Health96.gmOnly')}</em> ${tx('SR2E.Health96.Addiction.attrition', { name: escHtml(String(a.name ?? '')), drug: escHtml(String(x.drug ?? '')), essence })}</p><p><button type="button" data-sr2e-action="h96Attrition">${tx('SR2E.Health96.Addiction.apply', { essence })}</button></p>`,
+    await post(`<p><em>${tx('SR2E.Health96.gmOnly')}</em> ${tx('SR2E.Health96.Addiction.attrition', { name: escName(String(a.name ?? '')), drug: escName(String(x.drug ?? '')), essence })}</p><p><button type="button" data-sr2e-action="h96Attrition">${tx('SR2E.Health96.Addiction.apply', { essence })}</button></p>`,
       { whisper: gmIds(), flags: { [SYSTEM_ID]: { h96Attrition: { actorUuid: String(a.uuid), drug: String(x.drug ?? '').slice(0, 120) } } } });
   }
   return changed;
@@ -258,7 +258,7 @@ async function payOnce(message: any, actor: any, amount: number): Promise<boolea
     paid[id] = Date.now();
     const keep = Object.entries(paid).sort((x, y) => Number(y[1]) - Number(x[1])).slice(0, PAID_KEEP);
     await replaceFlag(actor, PAID_FLAG, Object.fromEntries(keep));
-    await post(`<p>${tx('SR2E.Health96.Fee.paid', { name: escHtml(String(actor.name ?? '')), n })}</p>`, { speaker: speaker(actor) });
+    await post(`<p>${tx('SR2E.Health96.Fee.paid', { name: escName(String(actor.name ?? '')), n })}</p>`, { speaker: speaker(actor) });
     return true;
   } finally { paying.delete(id); }
 }
@@ -287,7 +287,7 @@ export async function onCard(message: any, button: HTMLButtonElement, action: st
     button.disabled = true;
     await message.setFlag?.(SYSTEM_ID, DONE_FLAG, true);
     for (const f of ['firstAidAt', 'firstAidBy']) if ((target.getFlag?.(SYSTEM_ID, f) as any)?.physical != null) await dropFlagKeys(target, f, ['physical']);
-    await post(`<p><strong>${escHtml(String(target.name ?? ''))}</strong> ${tx('SR2E.Health96.Patch.professionalOpen')}</p>`, { speaker: speaker(target) });
+    await post(`<p><strong>${escName(String(target.name ?? ''))}</strong> ${tx('SR2E.Health96.Patch.professionalOpen')}</p>`, { speaker: speaker(target) });
     return;
   }
   if (action === 'h96Attrition') {
@@ -299,6 +299,6 @@ export async function onCard(message: any, button: HTMLButtonElement, action: st
     await message.setFlag?.(SYSTEM_ID, DONE_FLAG, true);
     const loss = Math.max(0, Math.min(6, Number(RULES.HEALTH_V96.addictionAttritionEssence) || 0));
     await actor.update({ 'system.essenceShift': Math.round(((Number(actor.system?.essenceShift) || 0) - loss) * 100) / 100 });
-    await post(`<p><strong>${escHtml(String(actor.name ?? ''))}</strong> ${tx('SR2E.Health96.Addiction.applied', { essence: loss })}</p>`, { speaker: speaker(actor) });
+    await post(`<p><strong>${escName(String(actor.name ?? ''))}</strong> ${tx('SR2E.Health96.Addiction.applied', { essence: loss })}</p>`, { speaker: speaker(actor) });
   }
 }

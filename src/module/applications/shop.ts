@@ -14,7 +14,7 @@ import {
 } from '../rules/index.ts';
 import { kitLinesFor, normalizeKit, type StarterKit } from '../rules/setup.ts';
 import { t as tx } from '../helpers/i18n.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { permitsBought } from '../rules/legalbuy.ts';
 import { parseFormulaKey, formulaGearSystem } from '../rules/formulas.ts';
 import { SYSTEM_ID } from '../config/system.ts';
@@ -116,7 +116,7 @@ export async function makeOwnedVehicle(buyer: any, data: any, purchaserId = ''):
   });
   if (!made) return null;
   try {
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: buyer }), content: `<p>${tx('SR2E.Card.VehicleShop.delivered', { buyer: `<strong>${escHtml(buyer.name)}</strong>`, vehicle: `@UUID[${escHtml(made.uuid)}]{${escHtml(String(made.name).replace(/[[\]{}]/g, ''))}}` })}</p>` });
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: buyer }), content: `<p>${tx('SR2E.Card.VehicleShop.delivered', { buyer: `<strong>${escName(buyer.name)}</strong>`, vehicle: `@UUID[${escHtml(made.uuid)}]{${escHtml(String(made.name).replace(/[[\]{}]/g, ''))}}` })}</p>` });
   } catch (err) { console.warn('sr2e | vehicle card', err); }
   return made;
 }

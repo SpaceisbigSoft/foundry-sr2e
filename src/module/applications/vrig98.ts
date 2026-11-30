@@ -18,7 +18,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tKey, tNoun } from '../helpers/i18n.ts';
 import { successTest, type SuccessTestResult, type TargetNumberModifier } from '../rules/dice.ts';
 import { signalCheck, type SignalCheck } from '../rules/netrig.ts';
@@ -35,6 +35,8 @@ const post = (content: string, extra: Record<string, unknown> = {}): Promise<any
 const speaker = (actor: any): any => { try { return (globalThis as any).ChatMessage.getSpeaker({ actor }); } catch { return {}; } };
 const name = (a: any): string => escHtml(String(a?.name ?? ''));
 const raw = (a: any): string => String(a?.name ?? '');
+/** Audit 0.99.7 (SEC-B-3): a name in chat-card text (escName); `name` stays for windows. */
+const cardName = (a: any): string => escName(String(a?.name ?? ''));
 const int = (v: unknown, min: number, max: number, d = min): number => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
 const uuidOk = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 400;
 const sync = (uuid: unknown): any => { try { return uuidOk(uuid) ? (globalThis as any).fromUuidSync?.(uuid) ?? null : null; } catch { return null; } };
@@ -73,7 +75,7 @@ async function rollTest(dice: number, tn: number, sink: any[], modifiers: Target
 const diceText = (r: SuccessTestResult): string => r.dice.map((d) => Number(d.total)).join(', ');
 /** A rolled test's card line; `label` is the caller's translated text (escaped here). */
 function rollHtml(label: string, r: SuccessTestResult): string {
-  return `<p>${escHtml(label)}: ${tx('SR2E.VRig98.roll', { dice: escHtml(diceText(r) || '-'), tn: r.targetNumber, successes: r.successes })}</p>`;
+  return `<p>${escName(label)}: ${tx('SR2E.VRig98.roll', { dice: escHtml(diceText(r) || '-'), tn: r.targetNumber, successes: r.successes })}</p>`;
 }
 
 /** The non-GM users who own a document. */
@@ -129,7 +131,7 @@ export async function sensorEw(scanner: any, target: any): Promise<TargetNumberM
       lines.push(rollHtml(tx('SR2E.VRig98.Ecm.eccm', { name: raw(scanner) }), c), rollHtml(tx('SR2E.VRig98.Ecm.ecmVsEccm', { name: raw(target) }), cjr));
     }
     const inc = X.ecmSignature({ jammer: j.successes, scanner: sc.successes, counter: cc, counterJammer: cj });
-    lines.push(`<p><strong>${inc ? tx('SR2E.VRig98.Ecm.jammed', { name: name(target), n: inc }) : tx('SR2E.VRig98.Ecm.clear', { name: name(target) })}</strong></p>`);
+    lines.push(`<p><strong>${inc ? tx('SR2E.VRig98.Ecm.jammed', { name: cardName(target), n: inc }) : tx('SR2E.VRig98.Ecm.clear', { name: cardName(target) })}</strong></p>`);
     if (inc) out.push({ id: 'ecm98', label: tx('SR2E.VRig98.Ecm.mod', { n: inc }), value: inc });
   }
   const ed = X.edPlan({ ed: Number(t.ed ?? 0), sensor, ecd: Number(s.ecd ?? 0) });
@@ -154,7 +156,7 @@ export async function sensorEw(scanner: any, target: any): Promise<TargetNumberM
       out.push({ id: 'ew98', label: tx('SR2E.VRig98.Ew.mod', { n: total }), value: total });
     }
   }
-  const title = `<p><strong>${tx('SR2E.VRig98.Ecm.title', { name: name(scanner), target: name(target) })}</strong></p>`;
+  const title = `<p><strong>${tx('SR2E.VRig98.Ecm.title', { name: cardName(scanner), target: cardName(target) })}</strong></p>`;
   if (lines.length) {
     // On a GM's client with ED rolled, the whole card goes to the GMs only, and (v0.99.2, review) with no rolls: a
     // message's rolls reach every client; the dice are in its text. Without ED it is a public card with its rolls.
@@ -331,7 +333,7 @@ export async function comprehends(rigger: any, drone: any, tn?: number | null): 
   const mods: TargetNumberModifier[] = plan.modifiers.map((m) => ({ id: `comprehension98:${m.id}`, label: m.id === 'primary' ? tx('SR2E.VRig98.Comprehension.primary') : tx('SR2E.VRig98.Miji.degradedMod'), value: m.value }));
   const r = await rollTest(plan.dice, plan.tn, rolls, mods);
   const ok = r.successes > 0;
-  await post(`${rollHtml(tx('SR2E.VRig98.Comprehension.test', { name: raw(drone), dice: plan.dice, extra: plan.extra }), r)}<p><strong>${ok ? tx('SR2E.VRig98.Comprehension.ok', { name: name(drone), successes: r.successes }) : tx('SR2E.VRig98.Comprehension.fail', { name: name(drone) })}</strong></p>`, { speaker: speaker(drone), rolls });
+  await post(`${rollHtml(tx('SR2E.VRig98.Comprehension.test', { name: raw(drone), dice: plan.dice, extra: plan.extra }), r)}<p><strong>${ok ? tx('SR2E.VRig98.Comprehension.ok', { name: cardName(drone), successes: r.successes }) : tx('SR2E.VRig98.Comprehension.fail', { name: cardName(drone) })}</strong></p>`, { speaker: speaker(drone), rolls });
   return ok;
 }
 
@@ -352,7 +354,7 @@ export async function toggleChair(actor: any): Promise<void> {
   await onceHere(`chair:${String(actor.uuid ?? '')}`, async () => {
     const sit = !flag(actor, CHAIR_FLAG);
     await actor.setFlag(SYSTEM_ID, CHAIR_FLAG, sit);
-    await post(`<p>${sit ? tx('SR2E.VRig98.Chair.sits', { name: name(actor) }) : tx('SR2E.VRig98.Chair.leaves', { name: name(actor) })}</p>`, { speaker: speaker(actor) });
+    await post(`<p>${sit ? tx('SR2E.VRig98.Chair.sits', { name: cardName(actor) }) : tx('SR2E.VRig98.Chair.leaves', { name: cardName(actor) })}</p>`, { speaker: speaker(actor) });
   });
 }
 
@@ -498,14 +500,14 @@ export async function mijiTest(intruder: any, target: any, op: X.MijiOp, channel
   const rolls: any[] = [];
   const mods: TargetNumberModifier[] = extra ? [{ id: 'other', label: tx('SR2E.Card.Mod.other'), value: extra }] : [];
   const mine = await rollTest(plan.intruder.dice, plan.intruder.tn, rolls, mods);
-  const head = `<p><strong>${tx('SR2E.VRig98.Miji.card', { name: name(intruder), op: escHtml(opLabel(op)), channel: escHtml(chLabel(channel)), target: name(target) })}</strong></p>`;
+  const head = `<p><strong>${tx('SR2E.VRig98.Miji.card', { name: cardName(intruder), op: escHtml(opLabel(op)), channel: escHtml(chLabel(channel)), target: cardName(target) })}</strong></p>`;
   const mineHtml = rollHtml(tx('SR2E.VRig98.Miji.intruderRoll', { name: raw(intruder) }), mine);
   // `roll`: this test's own id. A copy of the card carries it too, a fresh roll gets a new one (the copy guard's key).
   const flags = { [SYSTEM_ID]: { vrig98Miji: { intruderUuid: String(intruder.uuid), targetUuid: String(target.uuid), op, channel, mod: extra, roll: newRollId() } } };
   if (!isGm()) {
     // The defender's dice are the GM side's: rolled on the GM's client at Apply, never taken from this card.
     const button = `<p><button type="button" data-sr2e-action="vrig98Apply">${tx('SR2E.VRig98.Miji.apply')}</button></p>`;
-    await post(`${head}${mineHtml}<p>${tx('SR2E.VRig98.Miji.pending', { target: name(target) })}</p>${button}`, { speaker: speaker(intruder), rolls, flags });
+    await post(`${head}${mineHtml}<p>${tx('SR2E.VRig98.Miji.pending', { target: cardName(target) })}</p>${button}`, { speaker: speaker(intruder), rolls, flags });
     return { target: 0, self: 0, pending: true };
   }
   const theirs = await rollTest(plan.defender.dice, plan.defender.tn, rolls);
@@ -532,8 +534,8 @@ function boxesText(got: number, rolled: number): string {
 
 /** The defender's roll and the outcome lines of a MIJI card (`got`: the boxes that land, from `landed`). */
 function outcomeHtml(intruder: any, target: any, channel: X.Channel, res: { target: number; self: number }, theirs: SuccessTestResult, got: { target: number; self: number } = res): string {
-  const self = res.self ? `<p>${tx('SR2E.VRig98.Miji.backfire', { name: name(intruder), boxes: escHtml(boxesText(got.self, res.self)) })}</p>` : '';
-  return `${rollHtml(tx('SR2E.VRig98.Miji.defenderRoll', { name: raw(target) }), theirs)}<p><strong>${res.target ? tx('SR2E.VRig98.Miji.hit', { boxes: escHtml(boxesText(got.target, res.target)), channel: escHtml(chLabel(channel)), target: name(target) }) : tx('SR2E.VRig98.Miji.held', { target: name(target) })}</strong></p>${self}`;
+  const self = res.self ? `<p>${tx('SR2E.VRig98.Miji.backfire', { name: cardName(intruder), boxes: escHtml(boxesText(got.self, res.self)) })}</p>` : '';
+  return `${rollHtml(tx('SR2E.VRig98.Miji.defenderRoll', { name: raw(target) }), theirs)}<p><strong>${res.target ? tx('SR2E.VRig98.Miji.hit', { boxes: escHtml(boxesText(got.target, res.target)), channel: escHtml(chLabel(channel)), target: cardName(target) }) : tx('SR2E.VRig98.Miji.held', { target: cardName(target) })}</strong></p>${self}`;
 }
 
 /** A MIJI result on the two monitors (a GM's client; the intruder's own monitor also on its owner's). */
@@ -549,7 +551,7 @@ async function degradeNetwork(rigger: any, channel: X.Channel, boxes: number, op
   const after = X.degrade(flag(rigger, SIGNAL_FLAG), channel, boxes, op, by);
   await rigger.setFlag(SYSTEM_ID, SIGNAL_FLAG, after);
   if (!X.channelLost(before, channel) && X.channelLost(after, channel)) {
-    await post(`<p><strong>${tx('SR2E.VRig98.Miji.lost', { name: name(rigger), channel: escHtml(chLabel(channel)) })}</strong> ${escHtml(lostEffect(channel))}</p>`, { speaker: speaker(rigger) });
+    await post(`<p><strong>${tx('SR2E.VRig98.Miji.lost', { name: cardName(rigger), channel: escHtml(chLabel(channel)) })}</strong> ${escHtml(lostEffect(channel))}</p>`, { speaker: speaker(rigger) });
   }
   return true;
 }
@@ -661,7 +663,7 @@ export async function applyMiji(card: any): Promise<boolean> {
     await target.setFlag(SYSTEM_ID, APPLIED_FLAG, X.withApplied(flag(target, APPLIED_FLAG), [keys.id, keys.sig, keys.faces, keys.turn]));
     // The acting-author guard cancels a write quietly: only a record that landed counts as applied.
     if (appliedBefore(target, keys) !== 'id') { warn(tx('SR2E.VRig98.refused')); return false; }
-    await post(`<p><strong>${tx('SR2E.VRig98.Miji.appliedCard', { name: name(intruder), op: escHtml(opLabel(op)), channel: escHtml(chLabel(channel)), target: name(target) })}</strong></p>${rollHtml(tx('SR2E.VRig98.Miji.intruderRoll', { name: raw(intruder) }), mine)}${outcomeHtml(intruder, target, channel, res, theirs, landed(intruder, target, channel, res))}`, { speaker: speaker(target), rolls });
+    await post(`<p><strong>${tx('SR2E.VRig98.Miji.appliedCard', { name: cardName(intruder), op: escHtml(opLabel(op)), channel: escHtml(chLabel(channel)), target: cardName(target) })}</strong></p>${rollHtml(tx('SR2E.VRig98.Miji.intruderRoll', { name: raw(intruder) }), mine)}${outcomeHtml(intruder, target, channel, res, theirs, landed(intruder, target, channel, res))}`, { speaker: speaker(target), rolls });
     await writeOutcome(intruder, target, op, channel, res, v);
     return true;
   });

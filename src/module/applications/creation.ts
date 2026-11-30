@@ -25,7 +25,7 @@ import { madeHere, isLeadGm } from './leader.ts';
 import { recordCreation } from './advancement.ts';
 import { SR2AddWindow, openSkillPicker } from './adding.ts';
 import { runSheetAction } from './tokens.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { starterChoices, getCustomLists, attributeDisplayLabel } from '../rules/customlists.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
 import { wizardStepMarks, priorityChecklist, contactsSentence, fitWindowSize } from '../rules/fit0934.ts';
@@ -510,7 +510,7 @@ export class SR2CreationWizard extends HandlebarsApplicationMixin(ApplicationV2)
       }
       await a.update(up);
       await recordCreation(a, { how: 'wizard', priorities: prioritiesOf(a), checks: chk.rows });
-      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p><strong>${esc(a.name)}</strong> ${tx('SR2E.Card.Creation.isCreatedCash', { part: failed.length ? tCount(failed.length, 'SR2E.Card.Creation.buildChecksNotMet') : '', label: esc(RULES.METATYPES.types[String(a.system.metatype)]?.label ?? a.system.metatype), part2: esc(magicKindOf(String(a.system.tradition), Number(a.system.magic)) === 'none' ? tx('SR2E.Card.Creation.mundane') : cap(String(a.system.tradition))), nuyen: Number(a.system.nuyen ?? 0).toLocaleString() })}</p>${cashLine}`, ...(cashRolls.length ? { rolls: cashRolls } : {}) });
+      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p><strong>${escName(a.name)}</strong> ${tx('SR2E.Card.Creation.isCreatedCash', { part: failed.length ? tCount(failed.length, 'SR2E.Card.Creation.buildChecksNotMet') : '', label: escName(RULES.METATYPES.types[String(a.system.metatype)]?.label ?? a.system.metatype), part2: escName(magicKindOf(String(a.system.tradition), Number(a.system.magic)) === 'none' ? tx('SR2E.Card.Creation.mundane') : cap(String(a.system.tradition))), nuyen: Number(a.system.nuyen ?? 0).toLocaleString() })}</p>${cashLine}`, ...(cashRolls.length ? { rolls: cashRolls } : {}) });
       await this.close();
       const sheet: any = a.sheet;
       if (sheet) { sheet.tabGroups = { ...(sheet.tabGroups ?? {}), primary: 'creation' }; void sheet.render(true); }

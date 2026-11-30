@@ -6,7 +6,7 @@
 import { RULES, type DamageLevel } from '../rules/config.ts';
 import type { TargetNumberModifier } from '../rules/dice.ts';
 import { weaponPower } from '../rules/weapons.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import * as R95 from '../rules/fire95.ts';
 import { smokeBetweenTokens } from '../applications/canvas.ts';
 import { clearFlag } from '../helpers/flags.ts';
@@ -101,7 +101,7 @@ export function aimKept(actor: any, mods: TargetNumberModifier[], poolDice: numb
 export async function aimPoolSpent(actor: any, dice: number): Promise<void> {
   if (!R95.aimLostToPool(actor.getFlag?.(SYSTEM_ID, 'aim'), actor.currentPhaseKey?.() ?? null, dice)) return;
   await clearFlag(actor, 'aim');
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${escHtml(actor.name)}</strong> ${tx('SR2E.Fire95.aimLost')}</p>` });
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${escName(actor.name)}</strong> ${tx('SR2E.Fire95.aimLost')}</p>` });
 }
 
 // ---------------------------------------------------------------- explosive rounds (Core p. 93)
@@ -119,8 +119,8 @@ export async function afterAttack(actor: any, weapon: any, plan: { melee: boolea
   const damage = { targetUuid: actor.uuid as string, melee: false, damageType: type, power: hit.power, level: hit.level, noPool: true, cleanMiss80: { hits: hit.successes, net: hit.successes, noClean: true } };
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }), rolls: [roll],
-    content: `<div class="sr2e-roll"><h3>${tx('SR2E.Fire95.misfireTitle', { weapon: escHtml(weapon?.name ?? '') })}</h3><p>${tx('SR2E.Fire95.misfireText', { name: escHtml(actor.name), successes: hit.successes })}</p><p class="hint">${tx('SR2E.Fire95.misfireUndo')}</p></div>`
-      + `<ul class="sr2e-blast"><li>${escHtml(actor.name)}: <strong>${escHtml(hit.power)}${escHtml(hit.level)}</strong> <button type="button" data-sr2e-action="resist" data-index="0">${tx('SR2E.Card.Actor.resist')}</button></li></ul>`,
+    content: `<div class="sr2e-roll"><h3>${tx('SR2E.Fire95.misfireTitle', { weapon: escName(weapon?.name ?? '') })}</h3><p>${tx('SR2E.Fire95.misfireText', { name: escName(actor.name), successes: hit.successes })}</p><p class="hint">${tx('SR2E.Fire95.misfireUndo')}</p></div>`
+      + `<ul class="sr2e-blast"><li>${escName(actor.name)}: <strong>${escHtml(hit.power)}${escHtml(hit.level)}</strong> <button type="button" data-sr2e-action="resist" data-index="0">${tx('SR2E.Card.Actor.resist')}</button></li></ul>`,
     flags: { [SYSTEM_ID]: { damages: [damage], damage } },
   });
 }

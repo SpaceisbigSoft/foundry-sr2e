@@ -15,7 +15,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { t as tx } from '../helpers/i18n.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { replaceFlag } from '../helpers/flags.ts';
 import { onRelay, requestGm } from './socket.ts';
 import {
@@ -120,7 +120,7 @@ async function applyCrewOp(vehicle: any, req: CrewOp, userName: string): Promise
   await replaceFlag(vehicle, CREW_FLAG, { seats: next.seats, ready: next.ready });
   if (req.op === 'ready' && req.on && !allReady(before, stations, controllerOf(vehicle)) && allReady(next, stations, controllerOf(vehicle))) {
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: vehicle }), whisper: gms, content: `<p>${tx('SR2E.Crew.allReady', { name: escHtml(vehicle.name), by: escHtml(userName) })}</p>` });
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: vehicle }), whisper: gms, content: `<p>${tx('SR2E.Crew.allReady', { name: escName(vehicle.name), by: escName(userName) })}</p>` });
   }
   return true;
 }

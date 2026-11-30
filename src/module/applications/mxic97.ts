@@ -12,7 +12,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES, type DamageLevel } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { clearFlagUpdate } from '../helpers/flags.ts';
 import { successTest, type SuccessTestResult, type TargetNumberModifier } from '../rules/dice.ts';
@@ -30,6 +30,8 @@ const warn = (text: string): void => { (globalThis as any).ui?.notifications?.wa
 const post = (content: string, extra: Record<string, unknown> = {}): Promise<any> => (globalThis as any).ChatMessage.create({ content, ...extra });
 const speaker = (actor: any): any => { try { return (globalThis as any).ChatMessage.getSpeaker({ actor }); } catch { return {}; } };
 const name = (a: any): string => escHtml(String(a?.name ?? ''));
+/** Audit 0.99.7 (SEC-B-3): a name in chat-card text (escName); `name` stays for notifications. */
+const cardName = (a: any): string => escName(String(a?.name ?? ''));
 const int = (v: unknown, min: number, max: number, d = min): number => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
 const uuidOk = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 400;
 const sync = (uuid: unknown): any => { try { return uuidOk(uuid) ? (globalThis as any).fromUuidSync?.(uuid) ?? null : null; } catch { return null; } };
@@ -106,7 +108,7 @@ export function liveDf(decker: any, df: number): number {
 
 /** The card line of a tally change: a crash or bomb counted, or a suppressed IC released (`name`). */
 function tallyLabel(name0: string, decker: any, points: number): string {
-  return name0 ? tx('SR2E.MxIc97.Suppress.releasedLine', { decker: name(decker), name: escHtml(name0), points }) : tx('SR2E.MxIc97.Suppress.countLine', { decker: name(decker), points });
+  return name0 ? tx('SR2E.MxIc97.Suppress.releasedLine', { decker: cardName(decker), name: escName(name0), points }) : tx('SR2E.MxIc97.Suppress.countLine', { decker: cardName(decker), points });
 }
 
 /** GM side: put `points` on the decker's tally in `host` now (the tally's own card follows). */
@@ -133,8 +135,8 @@ function choiceHtml(decker: any, c: { id?: unknown; name?: unknown; points?: unk
   const pts = int(c.points, 0, 30, 0);
   const label = String(c.name ?? '').slice(0, 120);
   const line = String(c.id ?? '').startsWith('bomb:')
-    ? tx('SR2E.MxIc97.Bomb.choice', { where: escHtml(String(c.where ?? '').slice(0, 120) || label), decker: name(decker), points: pts })
-    : tx('SR2E.MxIc97.Suppress.crashed', { ic: escHtml(label), decker: name(decker), points: pts });
+    ? tx('SR2E.MxIc97.Bomb.choice', { where: escName(String(c.where ?? '').slice(0, 120) || label), decker: cardName(decker), points: pts })
+    : tx('SR2E.MxIc97.Suppress.crashed', { ic: escName(label), decker: cardName(decker), points: pts });
   const off = done ? ' disabled' : '';
   return `<p>${line}</p><p><button type="button" data-sr2e-action="mxic97Count"${off}>${tx('SR2E.MxIc97.Suppress.count', { points: pts })}</button> <button type="button" data-sr2e-action="mxic97Suppress"${off}>${tx('SR2E.MxIc97.Suppress.suppress')}</button></p>`;
 }
@@ -358,7 +360,7 @@ export async function applyMx97(host: any, raw: unknown, pre: { rating: number; 
       await choiceDone(card, decker, choice);
       await saveRec(host, { ...rec, suppressed: [...rec.suppressed, { decker: me, id, name: String(ic?.name ?? choice.name ?? ''), points: int(choice.points, 0, 30, 0), run: runOf(decker) }] });
       const df = Number(decker.liveDetectionFactor?.() ?? 0);
-      await post(`<p>${tx('SR2E.MxIc97.Suppress.done', { decker: name(decker), name: escHtml(String(ic?.name ?? choice.name ?? '')), df })}</p><p><button type="button" data-sr2e-action="mxic97Release">${tx('SR2E.MxIc97.Suppress.release')}</button></p>`, {
+      await post(`<p>${tx('SR2E.MxIc97.Suppress.done', { decker: cardName(decker), name: escName(String(ic?.name ?? choice.name ?? '')), df })}</p><p><button type="button" data-sr2e-action="mxic97Release">${tx('SR2E.MxIc97.Suppress.release')}</button></p>`, {
         speaker: speaker(decker), whisper: [...new Set([...gmIds(), ...ownerIds(decker)])], flags: { [SYSTEM_ID]: { mxic97Release: { deckerUuid: me, hostUuid: String(host.uuid), id } } },
       });
       return [];
@@ -369,7 +371,7 @@ export async function applyMx97(host: any, raw: unknown, pre: { rating: number; 
       if (!e) return [];
       if (e.run !== runOf(decker) || !isIn(decker, String(host.uuid))) { await saveRec(host, { ...rec, suppressed: rec.suppressed.filter((s) => s !== e) }); return []; }
       await saveRec(host, { ...rec, suppressed: rec.suppressed.filter((s) => s !== e) });
-      await post(`<p>${tx('SR2E.MxIc97.Suppress.released', { decker: name(decker), name: escHtml(e.name), points: e.points })}</p>`, { speaker: speaker(decker) });
+      await post(`<p>${tx('SR2E.MxIc97.Suppress.released', { decker: cardName(decker), name: escName(e.name), points: e.points })}</p>`, { speaker: speaker(decker) });
       await tallyNowGm(host, decker, e.points, e.name || '-');
       return [];
     }
@@ -402,7 +404,7 @@ export async function onCard(message: any, button: HTMLButtonElement, action: st
     if (!isGm() && !decker.isOwner) { warn(tx('SR2E.MxIc97.ownerOnly', { name: name(decker) })); return; }
     button.disabled = true;
     if (!(await spendImprovised(decker))) { warn(tx('SR2E.MxIc97.alreadyDone')); return; }
-    await post(`<p>${tx('SR2E.MxIc97.Improvise.restored', { decker: name(decker) })}</p>`, { speaker: speaker(decker) });
+    await post(`<p>${tx('SR2E.MxIc97.Improvise.restored', { decker: cardName(decker) })}</p>`, { speaker: speaker(decker) });
   }
 }
 
@@ -417,7 +419,7 @@ export async function blackIcFinalShot(decker: any, ic: { icName?: string; ratin
   const shot = X.blackIcFinalShot({ lethal: type !== 'stun', before, after, rating: int(ic?.rating, 0, 30, 0) });
   if (!shot) return false;
   const icName = String(ic?.icName ?? '').slice(0, 120);
-  await post(`<p><strong>${escHtml(icName)}</strong> ${tx('SR2E.MxIc97.BlackIc.lastShot', { decker: name(decker), rating: shot.rating })}</p><p><button type="button" data-sr2e-action="deckDamage">${tx('SR2E.MxIc97.BlackIc.button', { rating: shot.rating })}</button></p>`, {
+  await post(`<p><strong>${escName(icName)}</strong> ${tx('SR2E.MxIc97.BlackIc.lastShot', { decker: cardName(decker), rating: shot.rating })}</p><p><button type="button" data-sr2e-action="deckDamage">${tx('SR2E.MxIc97.BlackIc.button', { rating: shot.rating })}</button></p>`, {
     speaker: { alias: icName },
     flags: { [SYSTEM_ID]: { deckDamage: { deckerUuid: String(decker.uuid), icName, rating: shot.rating, reason: tx('SR2E.MxIc97.BlackIc.reason'), wipe97: true } } },
   });
@@ -492,7 +494,7 @@ export async function wipeAfterBlast(decker: any, deck: any, mpcpDamage: number)
   const kept = X.wipeRunFiles(files, start);
   const dmg = { mpcp: 0, bod: 0, evasion: 0, masking: 0, sensors: 0, ...(deck.system?.damage ?? {}) };
   await deck.update({ 'system.damage': { ...dmg, mpcp: Math.max(dmg.mpcp, rating) }, 'system.files': kept });
-  return `<p><strong>${tx('SR2E.MxIc97.BlackIc.wiped', { deck: name(deck), files: files.length - kept.length })}</strong></p>`;
+  return `<p><strong>${tx('SR2E.MxIc97.BlackIc.wiped', { deck: cardName(deck), files: files.length - kept.length })}</strong></p>`;
 }
 
 // ================================================================ Improvised attacks (VR2 pp. 120, 123)
@@ -553,7 +555,7 @@ export async function improvise(decker: any, o: { fromEvasion: number; fromBod: 
   const body = level
     ? `<p><strong>${tx('SR2E.MxIc97.Improvise.ready', { power: plan.power, level })}</strong> ${tx('SR2E.MxIc97.Improvise.readyNote', { evasion: e, bod: b })}</p>`
     : `<p><strong>${tx('SR2E.MxIc97.Improvise.failed')}</strong> ${tx('SR2E.MxIc97.Improvise.failedNote', { evasion: e, bod: b })}</p><p><button type="button" data-sr2e-action="mxic97Restore">${tx('SR2E.MxIc97.Improvise.restore')}</button></p>`;
-  const card = await post(rollHtml(tx('SR2E.MxIc97.Improvise.test', { decker: name(decker), computer, tn: plan.tn }), t.r) + body, {
+  const card = await post(rollHtml(tx('SR2E.MxIc97.Improvise.test', { decker: cardName(decker), computer, tn: plan.tn }), t.r) + body, {
     speaker: speaker(decker), rolls: t.rolls,
     flags: { [SYSTEM_ID]: { mxic97Improvise: { deckerUuid: String(decker.uuid), evasion: e, bod: b }, ...(level ? {} : { mxic97Restore: { deckerUuid: String(decker.uuid) } }) } },
   });
@@ -632,14 +634,14 @@ export async function resolveManeuver(decker: any, snap: any, fu?: { mx97After?:
     await later({ op, deckerUuid: String(decker.uuid), vs: String(mv.targetUuid), id, seq: nextSeq(), ...(won ? { net: out.net } : {}) },
       mv.kind === 'parry' ? tx('SR2E.MxIc97.Gm.parry', { decker: String(decker.name ?? ''), net: won ? out.net : 0 }) : tx('SR2E.MxIc97.Gm.evade', { decker: String(decker.name ?? ''), net: won ? out.net : 0 }));
   }
-  const who = escHtml(String(mv.targetName ?? ''));
+  const who = escName(String(mv.targetName ?? ''));
   const mine = Math.max(0, Number(snap.successes) || 0), theirs = Math.max(0, Number(mv.opp) || 0);
   return { html: `<p>${out.who === null ? tx('SR2E.MxIc97.Maneuver.fails', { mine, theirs })
-    : mv.kind === 'position' && out.who === 'me' ? tx('SR2E.MxIc97.Maneuver.position', { name: name(decker), target: who, net: out.net, mine, theirs })
-    : mv.kind === 'position' ? tx('SR2E.MxIc97.Maneuver.backfires', { name: name(decker), target: who, net: out.net, mine, theirs })
+    : mv.kind === 'position' && out.who === 'me' ? tx('SR2E.MxIc97.Maneuver.position', { name: cardName(decker), target: who, net: out.net, mine, theirs })
+    : mv.kind === 'position' ? tx('SR2E.MxIc97.Maneuver.backfires', { name: cardName(decker), target: who, net: out.net, mine, theirs })
     : out.who === 'them' ? tx('SR2E.MxIc97.Maneuver.fails', { mine, theirs })
-    : mv.kind === 'parry' ? tx('SR2E.MxIc97.Maneuver.parry', { name: name(decker), target: who, net: out.net, mine, theirs })
-    : tx('SR2E.MxIc97.Maneuver.evade', { name: name(decker), target: who, net: out.net, mine, theirs })}</p>`, snap: { ...snap, maneuver: { ...mv, entry97: out.entryId ?? id, freed, won97: out.who === 'me', lost97: mv.kind === 'position' && out.who === 'them' } } };
+    : mv.kind === 'parry' ? tx('SR2E.MxIc97.Maneuver.parry', { name: cardName(decker), target: who, net: out.net, mine, theirs })
+    : tx('SR2E.MxIc97.Maneuver.evade', { name: cardName(decker), target: who, net: out.net, mine, theirs })}</p>`, snap: { ...snap, maneuver: { ...mv, entry97: out.entryId ?? id, freed, won97: out.who === 'me', lost97: mv.kind === 'position' && out.who === 'them' } } };
 }
 
 /**
@@ -747,7 +749,7 @@ export function endRunClear(decker: any): Record<string, null> {
 
 /** The Ripper Test's outcome line. */
 function ripperLine(deck: any, attr: string, loss: number): string {
-  return loss > 0 ? tx('SR2E.MxIc97.Ripper.loss', { deck: name(deck), attr: escHtml(attr), loss }) : tx('SR2E.MxIc97.Ripper.holds', { deck: name(deck) });
+  return loss > 0 ? tx('SR2E.MxIc97.Ripper.loss', { deck: cardName(deck), attr: escHtml(attr), loss }) : tx('SR2E.MxIc97.Ripper.holds', { deck: cardName(deck) });
 }
 
 /**
@@ -765,7 +767,7 @@ export async function ripperChip(decker: any, ic: { icName?: string; rating?: nu
   const left = Math.max(0, Number(deck.system?.[attr] ?? 0) - Number((dmg as any)[attr] ?? 0));
   const loss = X.ripperChipLoss(t.r.successes, left);
   if (loss > 0) await deck.update({ 'system.damage': { ...dmg, [attr]: Number((dmg as any)[attr] ?? 0) + loss } });
-  await post(`${rollHtml(tx('SR2E.MxIc97.Ripper.test', { ic: escHtml(String(ic?.icName ?? '')), rating, tn }), t.r)}<p>${ripperLine(deck, attr, loss)}</p>`, { speaker: { alias: String(ic?.icName ?? '') }, rolls: t.rolls });
+  await post(`${rollHtml(tx('SR2E.MxIc97.Ripper.test', { ic: escName(String(ic?.icName ?? '')), rating, tn }), t.r)}<p>${ripperLine(deck, attr, loss)}</p>`, { speaker: { alias: String(ic?.icName ?? '') }, rolls: t.rolls });
   return ` ${ripperLine(deck, attr, loss)}`;
 }
 
@@ -779,7 +781,7 @@ export async function tarPitTest(decker: any, ic: { icName?: string; rating?: nu
   const rating = int(ic?.rating, 0, 20, 0);
   const t = await rollTest(rating, tn);
   const lost = X.tarPitCorrupts(t.r.successes);
-  await post(`${rollHtml(tx('SR2E.MxIc97.Tar.pitTest', { ic: escHtml(String(ic?.icName ?? '')), rating, tn }), t.r)}<p>${lost ? tx('SR2E.MxIc97.Tar.corrupts') : tx('SR2E.MxIc97.Tar.defeated')}</p>`, { speaker: { alias: String(ic?.icName ?? '') }, rolls: t.rolls });
+  await post(`${rollHtml(tx('SR2E.MxIc97.Tar.pitTest', { ic: escName(String(ic?.icName ?? '')), rating, tn }), t.r)}<p>${lost ? tx('SR2E.MxIc97.Tar.corrupts') : tx('SR2E.MxIc97.Tar.defeated')}</p>`, { speaker: { alias: String(ic?.icName ?? '') }, rolls: t.rolls });
   return lost;
 }
 
@@ -800,7 +802,7 @@ export async function poisonTest(decker: any, file: { name?: string; scramble?: 
   const p = X.poisonTest(Number(file?.scramble ?? 0), computer);
   const t = await rollTest(p.dice, p.tn);
   const gone = t.r.successes > 0;
-  await post(`${rollHtml(tx('SR2E.MxIc97.Scramble.test', { file: escHtml(String(file?.name ?? '')), rating: p.dice, tn: p.tn }), t.r)}<p>${gone ? tx('SR2E.MxIc97.Scramble.destroys', { file: escHtml(String(file?.name ?? '')) }) : tx('SR2E.MxIc97.Scramble.suppressed')}</p>`, { speaker: speaker(decker), rolls: t.rolls });
+  await post(`${rollHtml(tx('SR2E.MxIc97.Scramble.test', { file: escName(String(file?.name ?? '')), rating: p.dice, tn: p.tn }), t.r)}<p>${gone ? tx('SR2E.MxIc97.Scramble.destroys', { file: escName(String(file?.name ?? '')) }) : tx('SR2E.MxIc97.Scramble.suppressed')}</p>`, { speaker: speaker(decker), rolls: t.rolls });
   return gone;
 }
 
@@ -809,7 +811,7 @@ export async function poisonTest(decker: any, file: { name?: string; scramble?: 
 /** The reality filter card's result line the book's way ('' under 'v965'). */
 export function filterLine(ok: boolean, hostName: string): string {
   if (!X.on('realityFilter')) return '';
-  return ok ? tx('SR2E.MxIc97.Filter.holds', { host: escHtml(hostName) }) : tx('SR2E.MxIc97.Filter.fails', { host: escHtml(hostName) });
+  return ok ? tx('SR2E.MxIc97.Filter.holds', { host: escName(hostName) }) : tx('SR2E.MxIc97.Filter.fails', { host: escName(hostName) });
 }
 
 /** Re-exported for the documents hooks. */

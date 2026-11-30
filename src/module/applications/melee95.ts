@@ -23,7 +23,7 @@ import { successTest, type TargetNumberModifier, type DiceRoller } from '../rule
 import { incapacitated } from '../rules/core.ts';
 import { buttonCost, affordable } from '../rules/interface.ts';
 import { parseFiringModes } from '../rules/firing.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
 import { clearFlag } from '../helpers/flags.ts';
 import { initiativeFormula } from '../helpers/initiative.ts';
@@ -153,7 +153,7 @@ export function surpriseOpponents(combat: any, attacker: any, blocked: any[]): a
 export function surpriseNote(combat: any, ids: readonly string[]): string {
   if (!ids.length) return '';
   const names = ids.map((id) => String(combat?.combatants?.get?.(id)?.name ?? '')).filter(Boolean);
-  return `<p><strong>${tx('SR2E.Melee95.totalSurprise')}</strong> ${tx('SR2E.Melee95.totalSurpriseNames', { names: escHtml(names.join(', ')) })}</p>`;
+  return `<p><strong>${tx('SR2E.Melee95.totalSurprise')}</strong> ${tx('SR2E.Melee95.totalSurpriseNames', { names: escName(names.join(', ')) })}</p>`;
 }
 
 // ---------------------------------------------------------------- quick draw (Core p. 82)
@@ -202,7 +202,7 @@ export async function quickDraw(actor: any, weapon: any, opts: any = {}): Promis
   const ok = M.quickDrawCleared(r.successes);
   await post({
     speaker: g().ChatMessage?.getSpeaker?.({ actor }), rolls,
-    content: `<div class="sr2e-roll"><h3>${tx('SR2E.Melee95.quickDrawCard', { name: escHtml(weapon?.name ?? '') })}</h3><p>${tCount(r.successes, 'SR2E.Melee95.testLine', { attribute: escHtml(attrLabel), dice: r.totalDice, tn: r.targetNumber })}</p><p><strong>${ok ? tx('SR2E.Melee95.quickDrawOk') : tx('SR2E.Melee95.quickDrawFail')}</strong></p></div>`,
+    content: `<div class="sr2e-roll"><h3>${tx('SR2E.Melee95.quickDrawCard', { name: escName(weapon?.name ?? '') })}</h3><p>${tCount(r.successes, 'SR2E.Melee95.testLine', { attribute: escHtml(attrLabel), dice: r.totalDice, tn: r.targetNumber })}</p><p><strong>${ok ? tx('SR2E.Melee95.quickDrawOk') : tx('SR2E.Melee95.quickDrawFail')}</strong></p></div>`,
   });
   if (ok) return 'quick';
   // The quick-draw action is spent; nothing fires this phase.
@@ -332,7 +332,7 @@ async function applySubdueNow(op: SubdueOp, holder: any, target: any, user: any)
     subduedIndex.add(String(target.uuid));
     try { await cls?.setHeld?.(target, String(holder.uuid), true); } catch (err) { console.warn('sr2e | subdue hold', err); }
     await post({ speaker: g().ChatMessage?.getSpeaker?.({ actor: holder }), flags: subdueFlags(holder, target),
-      content: `<p><strong>${escHtml(target.name)}</strong> ${tx('SR2E.Melee95.subduedBy', { name: escHtml(holder.name) })}</p><p class="hint">${tx('SR2E.Melee95.subduedHint', { seconds: Math.max(1, num(RULES.MELEE_V95.subdueReleaseSeconds)) })}</p><p>${releaseButton()}</p>` });
+      content: `<p><strong>${escName(target.name)}</strong> ${tx('SR2E.Melee95.subduedBy', { name: escName(holder.name) })}</p><p class="hint">${tx('SR2E.Melee95.subduedHint', { seconds: Math.max(1, num(RULES.MELEE_V95.subdueReleaseSeconds)) })}</p><p>${releaseButton()}</p>` });
     return { ok: true };
   }
   if (!state || state.by !== String(holder.uuid)) return { ok: false, note: tx('SR2E.Melee95.notYourCaptive', { name: String(target.name) }) };
@@ -341,7 +341,7 @@ async function applySubdueNow(op: SubdueOp, holder: any, target: any, user: any)
     await clearFlag(target, FLAG_SUBDUED);
     subduedIndex.delete(String(target.uuid));
     try { await cls?.setHeld?.(target, '', false); } catch (err) { console.warn('sr2e | subdue release', err); }
-    await post({ speaker: g().ChatMessage?.getSpeaker?.({ actor: holder }), content: `<p><strong>${escHtml(holder.name)}</strong> ${tx('SR2E.Melee95.letsGo', { name: escHtml(target.name) })} ${tCount(state.boxes, 'SR2E.Melee95.stunOff')}</p>` });
+    await post({ speaker: g().ChatMessage?.getSpeaker?.({ actor: holder }), content: `<p><strong>${escName(holder.name)}</strong> ${tx('SR2E.Melee95.letsGo', { name: escName(target.name) })} ${tCount(state.boxes, 'SR2E.Melee95.stunOff')}</p>` });
     return { ok: true };
   }
   if (!(await payMaintain(holder, String(target.name)))) return { ok: false, note: tx('SR2E.Melee95.noActionLeft', { name: String(holder.name) }) };
@@ -356,9 +356,9 @@ async function applySubdueNow(op: SubdueOp, holder: any, target: any, user: any)
   if (out.restored > 0) await target.update({ 'system.monitor.stun': Math.min(maxBoxes(), stunOf(target) + out.restored) });
   await target.setFlag(SYSTEM_ID, FLAG_SUBDUED, { ...out.state, total: Math.max(totalOf(target), out.state.boxes) });
   await post({ speaker: g().ChatMessage?.getSpeaker?.({ actor: holder }), rolls, flags: subdueFlags(holder, target),
-    content: `<div class="sr2e-roll"><h3>${tx('SR2E.Melee95.maintainCard', { name: escHtml(target.name) })}</h3>`
-      + `<p>${escHtml(holder.name)}: ${tCount(mine.successes, 'SR2E.Melee95.testLine', { attribute: escHtml(kindLabel(plan.holder.kind)), dice: mine.totalDice, tn: mine.targetNumber })}</p>`
-      + `<p>${escHtml(target.name)}: ${tCount(theirs.successes, 'SR2E.Melee95.testLine', { attribute: escHtml(kindLabel(plan.held.kind)), dice: theirs.totalDice, tn: theirs.targetNumber })}</p>`
+    content: `<div class="sr2e-roll"><h3>${tx('SR2E.Melee95.maintainCard', { name: escName(target.name) })}</h3>`
+      + `<p>${escName(holder.name)}: ${tCount(mine.successes, 'SR2E.Melee95.testLine', { attribute: escHtml(kindLabel(plan.holder.kind)), dice: mine.totalDice, tn: mine.targetNumber })}</p>`
+      + `<p>${escName(target.name)}: ${tCount(theirs.successes, 'SR2E.Melee95.testLine', { attribute: escHtml(kindLabel(plan.held.kind)), dice: theirs.totalDice, tn: theirs.targetNumber })}</p>`
       + `<p><strong>${out.net > 0 ? tCount(out.restored, 'SR2E.Melee95.maintainKept') : tx('SR2E.Melee95.maintainLost')}</strong></p><p>${releaseButton()}</p></div>` });
   return { ok: true };
 }
@@ -436,7 +436,7 @@ export async function subdueTick(): Promise<void> {
       subduedIndex.delete(uuid);
       // Nobody controls them any more: the hold ends too.
       try { await g().CONFIG?.Actor?.documentClass?.setHeld?.(a, '', false); } catch (err) { console.warn('sr2e | subdue over', err); }
-      await post({ speaker: g().ChatMessage?.getSpeaker?.({ actor: a }), whisper: [...new Set([...gmIds(), ...ownerIds(a), ...ownerIds(fromUuidQuiet(state.by))])], content: `<p>${tx('SR2E.Melee95.subdueOver', { name: escHtml(a.name) })}</p>` });
+      await post({ speaker: g().ChatMessage?.getSpeaker?.({ actor: a }), whisper: [...new Set([...gmIds(), ...ownerIds(a), ...ownerIds(fromUuidQuiet(state.by))])], content: `<p>${tx('SR2E.Melee95.subdueOver', { name: escName(a.name) })}</p>` });
     }
   }
 }
@@ -494,7 +494,7 @@ export async function staggered(actor: any, staggerMetres: number): Promise<bool
     if (!back || !pointsBlocked(me.center, back)) return false;
     await actor.toggleStatusEffect?.(M.WALL_STATUS, { active: true });
   } catch { return false; }
-  await post({ speaker: g().ChatMessage?.getSpeaker?.({ actor }), content: `<p><strong>${escHtml(actor.name)}</strong> ${tx('SR2E.Melee95.intoWall', { tn: Math.floor(num(RULES.MELEE_V95.wallTn)) })}</p>` });
+  await post({ speaker: g().ChatMessage?.getSpeaker?.({ actor }), content: `<p><strong>${escName(actor.name)}</strong> ${tx('SR2E.Melee95.intoWall', { tn: Math.floor(num(RULES.MELEE_V95.wallTn)) })}</p>` });
   return true;
 }
 
@@ -571,7 +571,7 @@ export async function watchMove(doc: any, change: any, options: any): Promise<nu
     if (offered.size > 500) offered.clear();
     await post({
       speaker: alias(), whisper: [...new Set([...gmIds(), ...(c.hidden || c.token.hidden ? [] : ownerIds(c.actor))])],
-      content: `<p><strong>${escHtml(mover.name)}</strong> ${tx('SR2E.Melee95.passes', { name: escHtml(c.name), metres: num(RULES.MELEE_V95.interceptMetres) })}</p><p class="hint">${tx('SR2E.Melee95.passesHint')}</p><p><button type="button" data-sr2e-action="intercept95">${tx('SR2E.Melee95.intercept')}</button></p>`,
+      content: `<p><strong>${escName(mover.name)}</strong> ${tx('SR2E.Melee95.passes', { name: escName(c.name), metres: num(RULES.MELEE_V95.interceptMetres) })}</p><p class="hint">${tx('SR2E.Melee95.passesHint')}</p><p><button type="button" data-sr2e-action="intercept95">${tx('SR2E.Melee95.intercept')}</button></p>`,
       flags: { [SYSTEM_ID]: { intercept95: { interceptorUuid: String(c.actor.uuid), moverUuid: String(mover.actor.uuid), tokenId: String(doc.id), sceneId: String(scene.id) } } },
     });
     n++;
@@ -663,7 +663,7 @@ export async function refreshActionPools(actor: any): Promise<void> {
   await actor.update(r.update);
   if (r.defenseBack > 0) {
     await post({ speaker: g().ChatMessage?.getSpeaker?.({ actor }), whisper: [...new Set([...gmIds(), ...ownerIds(actor)])],
-      content: `<p>${tCount(r.defenseBack, 'SR2E.Melee95.defenseBack', { name: escHtml(actor.name) })}</p>` });
+      content: `<p>${tCount(r.defenseBack, 'SR2E.Melee95.defenseBack', { name: escName(actor.name) })}</p>` });
   }
 }
 

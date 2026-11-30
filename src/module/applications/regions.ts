@@ -10,7 +10,7 @@ import {
   crossedRegions, enteredRegions, wardStops, deviceWatches, type RegionHit, type RegionEnv, type LightLevel,
   wardPresence, barrierStopsMover,
 } from '../rules/index.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { isLeadGm } from './leader.ts';
 import { auto } from '../helpers/automation.ts';
 import { t as tx } from '../helpers/i18n.ts';
@@ -258,7 +258,7 @@ async function noticeEntry(tokenDoc: any, region: any): Promise<void> {
   await (globalThis as any).ChatMessage.create({
     speaker: { alias: site.name },
     whisper: gms,
-    content: `<p><em>${tx('SR2E.Card.Regions.gmOnly')}</em> · <strong>${esc(d.name || d.kind)}</strong> ${tx('SR2E.Card.Regions.watches')} <em>${esc(region.name)}</em>${tx('SR2E.Card.Regions.walksIn', { tokenDocName: esc(tokenDoc.name) })}</p><p><button type="button" data-sr2e-action="regionDetect">${tx('SR2E.Card.Regions.detectionTest')}</button></p>`,
+    content: `<p><em>${tx('SR2E.Card.Regions.gmOnly')}</em> · <strong>${escName(d.name || d.kind)}</strong> ${tx('SR2E.Card.Regions.watches')} <em>${escName(region.name)}</em>${tx('SR2E.Card.Regions.walksIn', { tokenDocName: escName(tokenDoc.name) })}</p><p><button type="button" data-sr2e-action="regionDetect">${tx('SR2E.Card.Regions.detectionTest')}</button></p>`,
     flags: { [SYSTEM_ID]: { regionDetect: { siteUuid: site.uuid, deviceId: d.id, intruderUuid: actor.uuid } } },
   });
 }

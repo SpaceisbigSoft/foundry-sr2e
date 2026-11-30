@@ -104,7 +104,7 @@ import { CREW_ACTIONS, decorateCrewStations } from "./crew942.ts";
 import { refusePermitTick, permitRowFor, vehiclePermitPayer } from "./permits.ts";
 import { timeLabel } from "../rules/waiting.ts";
 import { dropRequest, approvalNeeded, inCreation as inCreationNow, creationRecordOf, draftTable } from "./approvals.ts";
-import { escHtml } from "../rules/html.ts";
+import { escHtml, escName } from "../rules/html.ts";
 import { gearBook } from "../rules/gear923.ts";
 import { requestGm, onRelay, type RelayOp } from "./socket.ts";
 import { openHelp } from "./help.ts";
@@ -4948,7 +4948,7 @@ async function dismissSpiritNow(actor: any): Promise<{ ok: boolean; note?: strin
   const speaker = ChatMessage.getSpeaker({ actor });
   // v0.81.1 (S2-3): an unlinked token's spirit went with its token; only a world actor is deleted.
   if (!actor.isToken) await actor.delete();
-  await ChatMessage.create({ speaker, content: `<p><strong>${escHtml(name)}</strong> ${tx('SR2E.Card.Sheet.isDismissed')}</p>` });
+  await ChatMessage.create({ speaker, content: `<p><strong>${escName(name)}</strong> ${tx('SR2E.Card.Sheet.isDismissed')}</p>` });
   return { ok: true };
 }
 

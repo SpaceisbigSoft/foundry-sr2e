@@ -11,7 +11,7 @@
  * applications/rollrequest.ts.
  */
 import { attributeDisplayLabel } from './customlists.ts';
-import { escHtml } from './html.ts';
+import { escHtml, escName } from './html.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
 import type { AttributeKey } from '../models/index.ts';
 
@@ -193,7 +193,7 @@ export function requestHtml(state: RollRequest, view: RequestView, attributeLabe
   const showTn = !state.hidden || view.gm;
   const tally = tallyRequest(state);
   const isNpc = view.npc ?? ((r: RequestRow) => !r.playerOwned);
-  const head = showTn ? tx('SR2E.Card.Request.headTn', { what: escHtml(what), tn: state.tn }) : tx('SR2E.Card.Request.headHidden', { what: escHtml(what) });
+  const head = showTn ? tx('SR2E.Card.Request.headTn', { what: escName(what), tn: state.tn }) : tx('SR2E.Card.Request.headHidden', { what: escName(what) });
   const rows = state.rows.map((row, i) => {
     const st = rowStatus(row, state.hidden, view.gm);
     const cell = st.kind === 'waiting' ? `<span class="sr2e-rr-wait">${tx('SR2E.Card.Request.waiting')}</span>`
@@ -211,10 +211,10 @@ export function requestHtml(state: RollRequest, view: RequestView, attributeLabe
       }
     }
     const cls = row.result ? (st.kind === 'botch' ? 'sr2e-rr-row sr2e-rr-botch' : 'sr2e-rr-row sr2e-rr-rolled') : 'sr2e-rr-row sr2e-rr-waiting';
-    return `<tr class="${cls}"><td>${escHtml(row.name)}${isNpc(row) ? ` <em class="sr2e-rr-npc">${tx('SR2E.Card.Request.npc')}</em>` : ''}</td><td>${cell}</td><td>${btn}</td></tr>`;
+    return `<tr class="${cls}"><td>${escName(row.name)}${isNpc(row) ? ` <em class="sr2e-rr-npc">${tx('SR2E.Card.Request.npc')}</em>` : ''}</td><td>${cell}</td><td>${btn}</td></tr>`;
   }).join('');
   const sums = showTn
-    ? `${tx('SR2E.Card.Request.rolledOf', { rolled: tally.rolled, rows: tally.rows })} · ${tx('SR2E.Card.Request.totalSuccesses', { total: tally.totalSuccesses })}${tally.best ? ` · ${tx('SR2E.Card.Request.best', { names: escHtml(tally.best.names.join(', ')), successes: tally.best.successes })}` : ''}${tally.botches ? ` · ${tx('SR2E.Card.Request.botches', { botches: tally.botches })}` : ''}`
+    ? `${tx('SR2E.Card.Request.rolledOf', { rolled: tally.rolled, rows: tally.rows })} · ${tx('SR2E.Card.Request.totalSuccesses', { total: tally.totalSuccesses })}${tally.best ? ` · ${tx('SR2E.Card.Request.best', { names: escName(tally.best.names.join(', ')), successes: tally.best.successes })}` : ''}${tally.botches ? ` · ${tx('SR2E.Card.Request.botches', { botches: tally.botches })}` : ''}`
     : tx('SR2E.Card.Request.rolledOf', { rolled: tally.rolled, rows: tally.rows });
   const npcWaiting = view.gm && state.rows.some((r) => !r.result && isNpc(r));
   const foot = view.gm ? `<p class="sr2e-rr-gm">${npcWaiting ? `<button type="button" data-sr2e-rr="rollNpcs">${tx('SR2E.Card.Request.rollNpcs')}</button>` : ''}${state.hidden ? ` <em>${tx('SR2E.Card.Request.hiddenNote')}</em>` : ''}</p>` : '';

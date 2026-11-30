@@ -24,7 +24,7 @@ import { catalogueTemplates, oldCatalogueCopy, catalogueInPack } from './catalog
 import { createFromBasket } from './sheettools.ts';
 import { groupActors } from './groups.ts';
 import { syncTokenVision } from './tokens.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { createDemo, removeDemo, demoExists } from './demo.ts';
 import { t as tx, tCount, tKey } from '../helpers/i18n.ts';
 
@@ -315,8 +315,8 @@ async function giveKitDialog(id: string): Promise<void> {
   if (ready === null) return;
   const n = await giveKit(kit, actors, { ready: Boolean(ready) });
   ui.notifications.info(tx('SR2E.Notify.Setup.gaveTo', { kitName: escHtml(kit.name), plural: tCount(n, 'SR2E.Count.actor') }));
-  const names = actors.map((a: any) => esc(a.name)).join(', ');
-  if (n) await ChatMessage.create({ whisper: ChatMessage.getWhisperRecipients?.('GM')?.map((u: any) => u.id) ?? [], content: `<p>${tx('SR2E.Card.Setup.kit')} <strong>${esc(kit.name)}</strong> ${tx('SR2E.Card.Setup.givenTo', { names, kitSummary: esc(kitSummary(kit, 12)) })}</p>` });
+  const names = actors.map((a: any) => escName(a.name)).join(', ');
+  if (n) await ChatMessage.create({ whisper: ChatMessage.getWhisperRecipients?.('GM')?.map((u: any) => u.id) ?? [], content: `<p>${tx('SR2E.Card.Setup.kit')} <strong>${escName(kit.name)}</strong> ${tx('SR2E.Card.Setup.givenTo', { names, kitSummary: escName(kitSummary(kit, 12)) })}</p>` });
 }
 
 // ---------------------------------------------------------------- checklist

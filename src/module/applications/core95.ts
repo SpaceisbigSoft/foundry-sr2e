@@ -11,7 +11,7 @@
 import { SYSTEM_ID } from '../config/system.ts';
 import { rollInfoFlag } from '../rules/rollinfo.ts';
 import { RULES } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
 import { replaceFlag } from '../helpers/flags.ts';
 import { sysNow } from '../helpers/clock.ts';
@@ -209,8 +209,8 @@ export async function teamRelay(data: Record<string, any>, user: any): Promise<{
   const actorId = typeof data?.actorId === 'string' ? data.actorId.slice(0, 64) : '';
   const actor: any = actorId ? G().actors?.get?.(actorId) : null;
   const owns = Boolean(actor) && (gm || Boolean(actor.testUserPermission?.(user, 'OWNER')));
-  const name = escHtml(String(actor?.name ?? ''));
-  const who = escHtml(String(user?.name ?? ''));
+  const name = escName(String(actor?.name ?? ''));
+  const who = escName(String(user?.name ?? ''));
   const ownLeft = Math.max(0, Math.floor(Number(actor?.system?.karma?.pool ?? 0) - Number(actor?.system?.karma?.poolSpent ?? 0)));
   if (op === 'spend') {
     if (!owns) return why('SR2E.Core95.Team.Why.notYours');
@@ -247,7 +247,7 @@ export async function teamRelay(data: Record<string, any>, user: any): Promise<{
     const mode: C.TeamLeaveMode = data?.mode === 'died' ? 'died' : data?.mode === 'share' && RULES.CORE_V95.teamKarmaGoodTerms ? 'share' : 'half';
     const r = C.teamLeave(team, actorId, mode);
     if (!r.ok) return why(r.why);
-    if (!(await store(r.team, tx('SR2E.Core95.Team.left', { name: name || escHtml(actorId), lost: Number(r.lost ?? 0), pool: r.team.pool })))) return notStored();
+    if (!(await store(r.team, tx('SR2E.Core95.Team.left', { name: name || escName(actorId), lost: Number(r.lost ?? 0), pool: r.team.pool })))) return notStored();
     return { ok: true };
   }
   if (op === 'refresh') {
@@ -367,7 +367,7 @@ async function rollRacism(npc: any): Promise<C.Racism | null> {
   for (let i = 0; i < 40 && !bias.done; i++) { seen.push(...(await d6(1, rolls))); bias = C.racismBias(seen, own); }
   const racism: C.Racism = { points, all: bias.all, against: bias.against, own, at: Date.now() };
   await replaceFlag(npc, RACISM_FLAG, racism as unknown as Record<string, unknown>);
-  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · <strong>${escHtml(String(npc.name))}</strong>: ${racismText(racism)}</p>`, { whisper: gmIds(), flags: { [SYSTEM_ID]: rollInfoFlag(rolls) } }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card
+  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · <strong>${escName(String(npc.name))}</strong>: ${racismText(racism)}</p>`, { whisper: gmIds(), flags: { [SYSTEM_ID]: rollInfoFlag(rolls) } }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card
   return racism;
 }
 
@@ -441,7 +441,7 @@ async function racismCharismaGm(data: Record<string, any>, user: any): Promise<{
   const res = await successTest({ dice, targetNumber: tn, modifiers: [], roll: roller(rolls) });
   const n = Math.min(points, Math.max(0, Number(res.successes) || 0));
   await npc.update({ [`flags.${SYSTEM_ID}.${OFFSETS_FLAG}.${speakerKey(speaker)}`]: { n, at: r.at } });
-  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · ${tx('SR2E.Core95.Racism.charisma', { speaker: escHtml(String(speaker.name)), npc: escHtml(String(npc.name)), dice, tn, rolled: escHtml(diceText(res)), n, left: C.racismAfter(points, n) })}</p>`,
+  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · ${tx('SR2E.Core95.Racism.charisma', { speaker: escName(String(speaker.name)), npc: escName(String(npc.name)), dice, tn, rolled: escHtml(diceText(res)), n, left: C.racismAfter(points, n) })}</p>`,
     { whisper: gmIds(), flags: { [SYSTEM_ID]: rollInfoFlag(rolls) } }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card; the dice are in its text (review 2 M3: a roll flag)
   return { ok: true };
 }
@@ -526,7 +526,7 @@ export async function instruction(student: any, ins: { trainingId: string; instr
   if (!C.trainingBook()) return null;
   const id = String(ins.trainingId ?? '').slice(0, 64);
   const usable = Boolean(ins.attribute) || Number(ins.instructorRating) >= Number(ins.newRating);
-  const who = escHtml(String(ins.instructorName ?? ''));
+  const who = escName(String(ins.instructorName ?? ''));
   const e: any = [...(student?.system?.training ?? [])].find((x: any) => x.id === id);
   if (!student || !e) return { html: `<p><em>${tx('SR2E.Core95.Training.gone')}</em></p>`, days: 0 };
   if (!usable) return { html: `<p><em>${tx('SR2E.Core95.Training.unqualified', { who, rating: int(ins.instructorRating, 0, 99), need: int(ins.newRating, 0, 99) })}</em></p>`, days: Number(e.days) || 0 };
@@ -598,7 +598,7 @@ export function athleticsPlan(actor: any, kind: string, running: boolean, c95: A
 
 /** The card line after a book jump or a treading-water test ('' for a plain swim: the old distance line follows). */
 export function athleticsOutcome(actor: any, plan: { mode: string; base?: number; want?: number }, successes: number): string | null {
-  const name = escHtml(String(actor?.name ?? ''));
+  const name = escName(String(actor?.name ?? ''));
   const s = int(successes, 0, 99);
   if (plan.mode === 'jump') {
     const metres = C.jumpDistance(Number(plan.base) || 0, s), want = Number(plan.want) || 0;
@@ -614,7 +614,7 @@ export async function floatTest(actor: any, c95: Athletics95, extra: TargetNumbe
   const r = await actor.rollAttribute('body', { targetNumber: w.tn, modifiers: [...waterMods(w.modifiers), ...extra] });
   if (!r) return;
   const turns = C.floatTurns(Number(actor.system?.attributes?.body?.total ?? 0), Number(r.successes) || 0);
-  await post(`<p>${escHtml(String(actor.name))}: ${(turns > 0 ? tx('SR2E.Core95.Athletics.floats', { turns }) : tx('SR2E.Core95.Athletics.sinks'))}</p>`, { speaker: (globalThis as any).ChatMessage.getSpeaker({ actor }) });
+  await post(`<p>${escName(String(actor.name))}: ${(turns > 0 ? tx('SR2E.Core95.Athletics.floats', { turns }) : tx('SR2E.Core95.Athletics.sinks'))}</p>`, { speaker: (globalThis as any).ChatMessage.getSpeaker({ actor }) });
 }
 
 // ================================================================ Lifestyle
@@ -640,7 +640,7 @@ export async function lifestyleTick(a: any): Promise<boolean> {
   if (here <= mark.rolled) return true;
   // Claimed first (one roll per month, however many GM windows tick), then one 1D6 for each month not rolled yet.
   try { await a.setFlag(SYSTEM_ID, MISSED_FLAG, { key, level, rolled: here, carried: mark.carried }); } catch { return true; }
-  const name = escHtml(String(a.name));
+  const name = escName(String(a.name));
   const speaker = (globalThis as any).ChatMessage.getSpeaker({ actor: a });
   for (let m = mark.rolled + 1; m <= here; m++) {
     const months = mark.carried + m;
@@ -711,7 +711,7 @@ export async function sellLifestyle(actor: any): Promise<boolean> {
     await actor.update({ 'system.lifestyle.outright': false, 'system.lifestyle.level': to, 'system.lifestyle.paidUntil': now() });
     if (paid > 0) await actor.adjustNuyen(paid, tx('SR2E.Core95.Lifestyle.soldLedger', { label: String(life?.label ?? level) }));
     const toLabel = escHtml(String(RULES.UPKEEP.lifestyles.find((l) => l.id === to)?.label ?? to));
-    await post(`<p>${tx('SR2E.Core95.Lifestyle.sold', { name: escHtml(String(actor.name)), label, total, percent: total * 10, paid: escHtml(paid.toLocaleString()), to: toLabel })}</p>`, { speaker: (globalThis as any).ChatMessage.getSpeaker({ actor }), rolls });
+    await post(`<p>${tx('SR2E.Core95.Lifestyle.sold', { name: escName(String(actor.name)), label, total, percent: total * 10, paid: escHtml(paid.toLocaleString()), to: toLabel })}</p>`, { speaker: (globalThis as any).ChatMessage.getSpeaker({ actor }), rolls });
     return true;
   } finally { selling = false; }
 }
@@ -741,12 +741,12 @@ async function afterLegworkGm(data: Record<string, any>, user: any): Promise<{ o
   const contact: any = [...(actor.system?.contacts ?? [])].find((c: any) => c.id === String(data?.contactId ?? ''));
   if (!contact) return { ok: false };
   const s = int(data?.successes, 0, 99);
-  const name = escHtml(String(contact.name ?? ''));
+  const name = escName(String(contact.name ?? ''));
   const buttons = [
     meet ? `<button type="button" data-sr2e-action="c95Meet">${tx('SR2E.Core95.Contact.meetButton')}</button>` : '',
     fee && s > 0 ? `<button type="button" data-sr2e-action="c95Fee">${tx('SR2E.Core95.Contact.feeButton')}</button>` : '',
   ].join(' ');
-  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · ${tx('SR2E.Core95.Contact.after', { actor: escHtml(String(actor.name)), name, s })}</p><p>${buttons}</p>`,
+  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · ${tx('SR2E.Core95.Contact.after', { actor: escName(String(actor.name)), name, s })}</p><p>${buttons}</p>`,
     { whisper: gmIds(), flags: { [SYSTEM_ID]: { c95Contact: { actorUuid: String(actor.uuid), contactId: String(contact.id ?? ''), name: String(contact.name ?? '').slice(0, 120), successes: s } } } });
   return { ok: true };
 }
@@ -764,7 +764,7 @@ export async function contactUpkeepTick(a: any): Promise<void> {
   for (const id of r.due) {
     const c = contacts.find((x: any) => x.id === id);
     const cost = C.contactUpkeepCost(Number(c?.level ?? 1));
-    await post(`<p>${tx('SR2E.Core95.Contact.upkeepDue', { actor: escHtml(String(a.name)), name: escHtml(String(c?.name ?? '')), level: int(c?.level, 1, 3, 1), cost })}</p>
+    await post(`<p>${tx('SR2E.Core95.Contact.upkeepDue', { actor: escName(String(a.name)), name: escName(String(c?.name ?? '')), level: int(c?.level, 1, 3, 1), cost })}</p>
       <p><button type="button" data-sr2e-action="c95PayUpkeep">${tx('SR2E.Core95.Contact.payUpkeep', { cost })}</button> <button type="button" data-sr2e-action="c95LowerContact">${tx('SR2E.Core95.Contact.lower')}</button></p>`,
       { speaker: (globalThis as any).ChatMessage.getSpeaker({ actor: a }), flags: { [SYSTEM_ID]: { c95Upkeep: { actorUuid: String(a.uuid), contactId: String(id), cost } } } });
   }
@@ -781,7 +781,7 @@ async function payOnce(message: any, actor: any, amount: number, reason: string)
   // Kept per card, the newest PAID_KEEP only (an older card paid again only costs its payer).
   const paid: Record<string, unknown> = { ...(actor.getFlag?.(SYSTEM_ID, PAID_FLAG) ?? {}), [id]: Date.now() };
   await replaceFlag(actor, PAID_FLAG, C.keepNewest(paid, PAID_KEEP));
-  await post(`<p>${tx('SR2E.Core95.paid', { name: escHtml(String(actor.name)), n, reason: escHtml(reason) })}</p>`, { speaker: (globalThis as any).ChatMessage.getSpeaker({ actor }) });
+  await post(`<p>${tx('SR2E.Core95.paid', { name: escName(String(actor.name)), n, reason: escName(reason) })}</p>`, { speaker: (globalThis as any).ChatMessage.getSpeaker({ actor }) });
   return true;
 }
 
@@ -825,7 +825,7 @@ export async function onCard(message: any, button: HTMLButtonElement, action: st
     const lowered = Number(c.level) > 1;
     if (lowered) c.level = Number(c.level) - 1;
     await actor.update({ 'system.contacts': lowered ? list : list.filter((x: any) => x !== c) });
-    await post(`<p>${(lowered ? tx('SR2E.Core95.Contact.lowered', { actor: escHtml(String(actor.name)), name: escHtml(String(c.name ?? '')), level: int(c.level, 1, 3, 1) }) : tx('SR2E.Core95.Contact.lost', { actor: escHtml(String(actor.name)), name: escHtml(String(c.name ?? '')) }))}</p>`);
+    await post(`<p>${(lowered ? tx('SR2E.Core95.Contact.lowered', { actor: escName(String(actor.name)), name: escName(String(c.name ?? '')), level: int(c.level, 1, 3, 1) }) : tx('SR2E.Core95.Contact.lost', { actor: escName(String(actor.name)), name: escName(String(c.name ?? '')) }))}</p>`);
     return;
   }
   const d = flags.c95Contact;
@@ -845,7 +845,7 @@ export async function onCard(message: any, button: HTMLButtonElement, action: st
     });
     if (!r) return;
     const traded = int(r.traded, 0, s);
-    await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · ${tx('SR2E.Core95.Contact.meetSet', { actor: escHtml(String(actor?.name ?? '')), name, minutes: C.meetMinutes(base, traded), kept: s - traded })}</p>`, { whisper: gmIds(), flags: { [SYSTEM_ID]: rollInfoFlag(rolls) } }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card
+    await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · ${tx('SR2E.Core95.Contact.meetSet', { actor: escName(String(actor?.name ?? '')), name: escName(String(d.name ?? '').slice(0, 120)), minutes: C.meetMinutes(base, traded), kept: s - traded })}</p>`, { whisper: gmIds(), flags: { [SYSTEM_ID]: rollInfoFlag(rolls) } }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card
     return;
   }
   if (action === 'c95Fee') {
@@ -857,7 +857,7 @@ export async function onCard(message: any, button: HTMLButtonElement, action: st
     });
     if (!r || !actor) return;
     const fee = C.contactFee({ etiquette: int(r.etiquette, 0, 20), successes: int(r.successes, 0, 99), charisma: int(r.charisma, 0, 20), intelligence: int(r.intelligence, 0, 20) });
-    await post(`<p>${tx('SR2E.Core95.Contact.feeIs', { actor: escHtml(String(actor.name)), name, fee })}</p><p><button type="button" data-sr2e-action="c95PayFee">${tx('SR2E.Core95.Contact.payFee', { fee })}</button></p>`,
+    await post(`<p>${tx('SR2E.Core95.Contact.feeIs', { actor: escName(String(actor.name)), name: escName(String(d.name ?? '').slice(0, 120)), fee })}</p><p><button type="button" data-sr2e-action="c95PayFee">${tx('SR2E.Core95.Contact.payFee', { fee })}</button></p>`,
       { flags: { [SYSTEM_ID]: { c95Fee: { actorUuid: String(actor.uuid), fee } } } });
   }
 }
@@ -877,7 +877,7 @@ export async function groupPerception(actors: any[], modifier = 0): Promise<Succ
   const rolls: any[] = [];
   const mod = int(modifier, -20, 20, 0);
   const res = await successTest({ dice, targetNumber: 4, modifiers: mod ? [{ id: 'other', label: tx('SR2E.Card.Mod.other'), value: mod }] : [], roll: roller(rolls) });
-  await post(`<p><strong>${tx('SR2E.Core95.Group.perception')}</strong> ${tx('SR2E.Core95.Group.perceptionLine', { names: escHtml(actors.map((a: any) => String(a.name)).join(', ')), average: C.average(ints), members: ints.length, dice, tn: Number(res.targetNumber) || 0 })}</p>
+  await post(`<p><strong>${tx('SR2E.Core95.Group.perception')}</strong> ${tx('SR2E.Core95.Group.perceptionLine', { names: escName(actors.map((a: any) => String(a.name)).join(', ')), average: C.average(ints), members: ints.length, dice, tn: Number(res.targetNumber) || 0 })}</p>
     <p>${tx('SR2E.Core95.Group.result', { rolled: escHtml(diceText(res)), successes: Number(res.successes) || 0 })}</p>`, { ...(isGm() ? { whisper: gmIds(), flags: { [SYSTEM_ID]: rollInfoFlag(rolls) } } : { rolls }) }); // SEC-A-1 (audit 0.99.7): the GM's card has no rolls
   return res;
 }
@@ -887,7 +887,7 @@ export async function groupAverages(actors: any[]): Promise<Record<string, numbe
   if (!C.groupAverageOn() || !actors.length) return null;
   const of = (k: string): number => C.average(actors.map((a: any) => Number(a.system?.attributes?.[k]?.total ?? 0)));
   const out = { charisma: of('charisma'), intelligence: of('intelligence'), willpower: of('willpower') };
-  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · <strong>${tx('SR2E.Core95.Group.average')}</strong> ${tx('SR2E.Core95.Group.averageLine', { names: escHtml(actors.map((a: any) => String(a.name)).join(', ')), charisma: out.charisma, intelligence: out.intelligence, willpower: out.willpower })}</p>`, { whisper: gmIds() });
+  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · <strong>${tx('SR2E.Core95.Group.average')}</strong> ${tx('SR2E.Core95.Group.averageLine', { names: escName(actors.map((a: any) => String(a.name)).join(', ')), charisma: out.charisma, intelligence: out.intelligence, willpower: out.willpower })}</p>`, { whisper: gmIds() });
   return out;
 }
 

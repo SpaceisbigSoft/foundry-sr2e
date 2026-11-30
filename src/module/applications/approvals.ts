@@ -11,7 +11,7 @@ import { SYSTEM } from '../config/system.ts';
 import { allActors } from '../helpers/actors.ts';
 import { dropFlagKeys, dropFlagKeysUpdate } from '../helpers/flags.ts';
 import { needsApproval, makeRequest, withRequest, describeRequest, ENTRY_KIND_KEYS, isEntryKind, type ApprovalRequest, type RequestKind } from '../rules/index.ts';
-import { escHtml as esc, escHtml } from '../rules/html.ts';
+import { escHtml as esc, escHtml, escName } from '../rules/html.ts';
 import { deepSafeKeys, methodRequestProblems } from '../rules/trust.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
 
@@ -222,10 +222,10 @@ export async function approveRequest(actor: any, id: string): Promise<boolean> {
   try { ok = await run(actor, r.data ?? {}); } catch (err) { console.error('sr2e | approval', err); ok = false; } finally { active = null; busy.delete(id); }
   if (!ok) {
     ui.notifications?.warn?.(tx('SR2E.Notify.Approvals.didnTGoThroughTheRequest', { label: escHtml(r.label) }));
-    await tell(r, `<p><strong>${esc(r.label)}</strong> ${tx('SR2E.Card.Approvals.forWasApprovedButDidnT', { actorName: esc(actor.name) })}</p>`);
+    await tell(r, `<p><strong>${escName(r.label)}</strong> ${tx('SR2E.Card.Approvals.forWasApprovedButDidnT', { actorName: escName(actor.name) })}</p>`);
     return false;
   }
-  await tell(r, `<p>${tx('SR2E.Card.Approvals.theGmApproved')} <strong>${esc(r.label)}</strong> ${tx('SR2E.Card.Approvals.for', { actorName: esc(actor.name) })}</p>`);
+  await tell(r, `<p>${tx('SR2E.Card.Approvals.theGmApproved')} <strong>${escName(r.label)}</strong> ${tx('SR2E.Card.Approvals.for', { actorName: escName(actor.name) })}</p>`);
   return true;
 }
 
@@ -238,7 +238,7 @@ export async function finishRequest(actor: any, id: string): Promise<boolean> {
   const r = requestsOf(actor).find((x) => x.id === id);
   if (!r) return false;
   await dropRequest(actor, id);
-  await tell(r, `<p>${tx('SR2E.Card.Approvals.theGmApproved')} <strong>${esc(r.label)}</strong> ${tx('SR2E.Card.Approvals.for', { actorName: esc(actor.name) })}</p>`);
+  await tell(r, `<p>${tx('SR2E.Card.Approvals.theGmApproved')} <strong>${escName(r.label)}</strong> ${tx('SR2E.Card.Approvals.for', { actorName: escName(actor.name) })}</p>`);
   return true;
 }
 
@@ -248,7 +248,7 @@ export async function declineRequest(actor: any, id: string, reason = ''): Promi
   const r = requestsOf(actor).find((x) => x.id === id);
   if (!r) return false;
   await dropRequest(actor, id);
-  await tell(r, `<p>${tx('SR2E.Card.Approvals.theGmDeclined')} <strong>${esc(r.label)}</strong> ${tx('SR2E.Card.Approvals.for2', { actorName: esc(actor.name), part: reason ? `: ${esc(reason)}` : '.' })}</p>`);
+  await tell(r, `<p>${tx('SR2E.Card.Approvals.theGmDeclined')} <strong>${escName(r.label)}</strong> ${tx('SR2E.Card.Approvals.for2', { actorName: escName(actor.name), part: reason ? `: ${escName(reason)}` : '.' })}</p>`);
   return true;
 }
 

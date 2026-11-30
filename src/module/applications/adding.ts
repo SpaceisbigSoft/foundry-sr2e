@@ -24,7 +24,7 @@ import { readyNote, readyPatch, createFromBasket, sheetMode, setSheetMode, apply
 import { approvalNeeded, fileRequest, registerRequestRunner, inCreation } from './approvals.ts';
 import { kits } from './setup.ts';
 import { kitSummary, kitPrice, kitLinesFor } from '../rules/setup.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { worldSkillChoices, customSkillAttribute, attributeDisplayLabel } from '../rules/customlists.ts';
 import { shopLegalTitle } from '../rules/legalbuy.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
@@ -692,10 +692,10 @@ registerRequestRunner('add', async (actor, data) => {
 /** The chat line for an add: public when bought or learned; a free add by a player is whispered to the GMs. */
 async function addedCard(actor: any, made: string[], payment: AddPayment, plan: { nuyen: number; karma: number }): Promise<void> {
   if (!made.length) return;
-  const list = made.map(esc).join(', ');
-  if (payment === 'buy') await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${esc(actor.name)}</strong> ${tx('SR2E.Card.Adding.buysFor', { list, planNuyen: plan.nuyen.toLocaleString() })}</p>` });
-  else if (payment === 'karma') await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${esc(actor.name)}</strong> ${tx('SR2E.Card.Adding.learnsForGoodKarma', { list, planKarma: plan.karma })}</p>` });
-  else if (!game.user?.isGM) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), whisper: ChatMessage.getWhisperRecipients?.('GM')?.map((u: any) => u.id) ?? [], content: `<p><strong>${esc(game.user?.name)}</strong> ${tx('SR2E.Card.Adding.addsToFree', { actorName: esc(actor.name), list })}</p>` });
+  const list = made.map(escName).join(', ');
+  if (payment === 'buy') await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${escName(actor.name)}</strong> ${tx('SR2E.Card.Adding.buysFor', { list, planNuyen: plan.nuyen.toLocaleString() })}</p>` });
+  else if (payment === 'karma') await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${escName(actor.name)}</strong> ${tx('SR2E.Card.Adding.learnsForGoodKarma', { list, planKarma: plan.karma })}</p>` });
+  else if (!game.user?.isGM) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), whisper: ChatMessage.getWhisperRecipients?.('GM')?.map((u: any) => u.id) ?? [], content: `<p><strong>${escName(game.user?.name)}</strong> ${tx('SR2E.Card.Adding.addsToFree', { actorName: escName(actor.name), list })}</p>` });
 }
 
 /** A named specialization's rating: as given when above the skill, else the skill + 1. */
@@ -833,7 +833,7 @@ export async function makeSkill(actor: any, r: any): Promise<any | null> {
   const [made] = (await actor.createEmbeddedDocuments('Item', [{ name: r.name, type: 'skill', system: { kind: r.kind, attribute, rating: r.rating, specialization: r.spec, specializationRating: r.spec ? r.specRating : 0 } }])) ?? [];
   if (!made) return null;
   if (r.pay === 'karma' && !(await actor.spendKarma(r.karma, tx('SR2E.App.Adding.learned', { name: r.name, rating: r.rating })))) { await made.delete?.(); return null; }
-  if (r.pay === 'karma') await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${esc(actor.name)}</strong> ${tx('SR2E.Card.Adding.learnsForGoodKarma2', { name: esc(r.name), rating: esc(r.rating), part: r.spec ? ` (${esc(r.spec)} ${esc(r.specRating)})` : '', karma: esc(r.karma) })}</p>` });
+  if (r.pay === 'karma') await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${escName(actor.name)}</strong> ${tx('SR2E.Card.Adding.learnsForGoodKarma2', { name: escName(r.name), rating: esc(r.rating), part: r.spec ? ` (${escName(r.spec)} ${esc(r.specRating)})` : '', karma: esc(r.karma) })}</p>` });
   else await addedCard(actor, [`${r.name} ${r.rating}`], 'free', { nuyen: 0, karma: 0 });
   return made ?? null;
 }

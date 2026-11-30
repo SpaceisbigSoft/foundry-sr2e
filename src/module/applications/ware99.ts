@@ -14,7 +14,7 @@
  * of orthoskin and plating (rules/ware99.ts orthoPlating) and the better reflexes (the stacking rule) whatever got in.
  * It imports nothing from documents/ or the sheets (they call into this file).
  */
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
 import * as W from '../rules/ware99.ts';
 import { isLeadGm } from './leader.ts';
@@ -142,7 +142,7 @@ export async function noticeInstalledPair(item: any, change: any, userId: string
   if (!c) return false;
   const who = g().game?.users?.get?.(userId);
   const gms = [...(g().game?.users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-  await g().ChatMessage?.create?.({ whisper: gms, content: `<p>${tx('SR2E.Ware99.Gm.pairInstalled', { user: escHtml(String(who?.name ?? '')), actor: escHtml(String(item?.parent?.name ?? '')), name: escHtml(String(item?.name ?? '')), other: escHtml(c.other) })}</p>` });
+  await g().ChatMessage?.create?.({ whisper: gms, content: `<p>${tx('SR2E.Ware99.Gm.pairInstalled', { user: escName(String(who?.name ?? '')), actor: escName(String(item?.parent?.name ?? '')), name: escName(String(item?.name ?? '')), other: escName(c.other) })}</p>` });
   return true;
 }
 

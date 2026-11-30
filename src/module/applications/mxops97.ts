@@ -13,7 +13,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
 import { allActors } from '../helpers/actors.ts';
 import { sysNow } from '../helpers/clock.ts';
@@ -27,6 +27,8 @@ import { authorIsGm, cardAuthor } from './trust.ts';
 const G = (): any => (globalThis as any).game;
 const warn = (text: string): void => { (globalThis as any).ui?.notifications?.warn?.(text); };
 const name = (a: any): string => escHtml(String(a?.name ?? ''));
+/** Audit 0.99.7 (SEC-B-3): a name in chat-card text (escName); `name` stays for windows. */
+const cardName = (a: any): string => escName(String(a?.name ?? ''));
 const cap = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 const now = (): number => sysNow();
 const P = (html: string): string => `<p>${html}</p>`;
@@ -180,7 +182,7 @@ export async function analyzeHostBody(actor: any, host: any, items: readonly str
   // v0.97.1 (live run finding 8): "N tell all" only when N is below the number of items.
   const hint = M.analyzeHostAllHint();
   const more = hint === null ? tx('SR2E.MxOps97.AnalyzeHost.morePerSuccess') : tx('SR2E.MxOps97.AnalyzeHost.more', { n: hint });
-  return P(`${name(host)}: ${parts.join(', ')}.${all ? '' : ` <em>${more}</em>`}`);
+  return P(`${cardName(host)}: ${parts.join(', ')}.${all ? '' : ` <em>${more}</em>`}`);
 }
 
 /**
@@ -222,7 +224,7 @@ export async function alertPasscodes(host: any, alert: string): Promise<string[]
   if (!gone.length) return [];
   await host.update({ 'system.validated': v.filter((u) => !gone.includes(u)), [`flags.${SYSTEM_ID}.${M.HOST_PASSCODES}`]: hostPasscodes(host).filter((p) => !gone.includes(p.deckerUuid)) });
   const names = gone.map((u) => String(onIt(u)?.name ?? ''));
-  await (globalThis as any).ChatMessage?.create?.({ content: P(tx('SR2E.MxOps97.Passcode.alert', { host: name(host), names: escHtml(names.join(', ')) })), whisper: [...(G()?.users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id) });
+  await (globalThis as any).ChatMessage?.create?.({ content: P(tx('SR2E.MxOps97.Passcode.alert', { host: cardName(host), names: escName(names.join(', ')) })), whisper: [...(G()?.users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id) });
   return names;
 }
 
@@ -245,23 +247,23 @@ export async function resolveOp97(actor: any, o: Resolve97): Promise<string> {
       const bombs = (host.system?.bombs ?? []).filter((b: any) => b.subsystem === sub && Number(b.rating) > 0);
       if (bombs.length) fu.hostChange = { host, change: { bombFound: { deckerUuid: actor.uuid as string, subsystem: sub } }, label: tx('SR2E.MxOps97.Subsystem.bombLabel', { by, sub: cap(sub) }) };
       const found = [
-        ...guards.map((i: any) => `<strong>${name(i)}</strong> (${escHtml(i.system?.rating ?? '?')})`),
+        ...guards.map((i: any) => `<strong>${cardName(i)}</strong> (${escHtml(i.system?.rating ?? '?')})`),
         ...bombs.map((b: any) => `<strong>${tx('SR2E.MxOps97.Subsystem.bomb', { rating: Number(b.rating) })}</strong>${b.pavlov ? ` ${tx('SR2E.MxOps97.Subsystem.pavlov')}` : ''}`),
       ];
       return P(found.length ? tx('SR2E.MxOps97.Subsystem.found', { sub: escHtml(cap(sub)), list: found.join(', ') }) : tx('SR2E.MxOps97.Subsystem.clean', { sub: escHtml(cap(sub)) }));
     }
     case 'crashApplication97':
-      return P(tx('SR2E.MxOps97.CrashApp.done', { by: escHtml(by), sub: escHtml(cap(sub)) }));
+      return P(tx('SR2E.MxOps97.CrashApp.done', { by: escName(by), sub: escHtml(cap(sub)) }));
     case 'disinfect97':
-      return P(tx('SR2E.MxOps97.Disinfect.done', { by: escHtml(by), sub: escHtml(cap(sub)) }));
+      return P(tx('SR2E.MxOps97.Disinfect.done', { by: escName(by), sub: escHtml(cap(sub)) }));
     case 'retrain97':
-      return P(tx('SR2E.MxOps97.Retrain.done', { by: escHtml(by) }));
+      return P(tx('SR2E.MxOps97.Retrain.done', { by: escName(by) }));
     case 'decoy97': {
       // The decoy (VR2 p. 112): its successes, an empty monitor; on the decker (a frame's decoy is the GM's to run).
       // On the host (the GM's): through the host change, judged and applied by the GM.
       if (sy?.frameUuid) return P(tx('SR2E.MxOps97.Decoy.frame'));
       fu.hostChange = { host, change: { decoy97: { deckerUuid: String(actor.uuid), successes: Math.min(M.DECOY_MAX, Math.max(0, Math.floor(net))) } }, label: tx('SR2E.MxOps97.Decoy.label', { by }) };
-      return P(tx('SR2E.MxOps97.Decoy.made', { name: name(actor), n: Math.max(0, Math.floor(net)) }));
+      return P(tx('SR2E.MxOps97.Decoy.made', { name: cardName(actor), n: Math.max(0, Math.floor(net)) }));
     }
     case 'dumpLog97': {
       // The access log (VR2 p. 113): the GM answers the decker's questions; the 24-hour log is a file they may download.
@@ -273,16 +275,16 @@ export async function resolveOp97(actor: any, o: Resolve97): Promise<string> {
         await actor.setFlag?.(SYSTEM_ID, LOG_FLAG, [...seen, host.uuid].slice(-50));
         file = ` ${tx('SR2E.MxOps97.DumpLog.file', { size: Math.min(100_000, size) })}`;
       }
-      return P(`${tx('SR2E.MxOps97.DumpLog.open', { name: name(actor), host: name(host) })}${file}`);
+      return P(`${tx('SR2E.MxOps97.DumpLog.open', { name: cardName(actor), host: cardName(host) })}${file}`);
     }
     case 'locateFrame97': {
       const frames = o.hostIc.filter((i: any) => ((i.system?.kind === 'frame' && i.system?.smart) || i.system?.kind === 'agent') && !i.system?.derived?.crashed);
       if (frames.length) fu.hostChange = { host, change: { located97: { deckerUuid: String(actor.uuid), uuids: frames.map((f: any) => String(f.uuid)) } }, label: tx('SR2E.MxOps97.Locate.label', { by }) };
-      return P(frames.length ? tx('SR2E.MxOps97.Locate.frames', { list: frames.map((f: any) => `<strong>${name(f)}</strong>`).join(', ') }) : tx('SR2E.MxOps97.Locate.noFrames'));
+      return P(frames.length ? tx('SR2E.MxOps97.Locate.frames', { list: frames.map((f: any) => `<strong>${cardName(f)}</strong>`).join(', ') }) : tx('SR2E.MxOps97.Locate.noFrames'));
     }
     case 'locateIc97': {
       const ics = o.hostIc.filter((i: any) => !['frame', 'agent'].includes(i.system?.kind) && !i.system?.derived?.crashed);
-      return P(ics.length ? tx('SR2E.MxOps97.Locate.ic', { list: ics.map((i: any) => `<strong>${name(i)}</strong>`).join(', ') }) : tx('SR2E.MxOps97.Locate.noIc'));
+      return P(ics.length ? tx('SR2E.MxOps97.Locate.ic', { list: ics.map((i: any) => `<strong>${cardName(i)}</strong>`).join(', ') }) : tx('SR2E.MxOps97.Locate.noIc'));
     }
     case 'locateDecker97': {
       // Then a Sensor Test (VR2 p. 114): the deckers whose Masking + sleaze is at most its successes.
@@ -292,7 +294,7 @@ export async function resolveOp97(actor: any, o: Resolve97): Promise<string> {
       const found = deckers.filter((d: any) => M.deckerLocated(r.successes, Number(d.system?.derived?.matrix?.masking ?? 0), Number(d.utilityRating?.(d.bestUtility?.('sleaze')) ?? 0)));
       if (found.length) fu.hostChange = { host, change: { located97: { deckerUuid: String(actor.uuid), uuids: found.map((x: any) => String(x.uuid)) } }, label: tx('SR2E.MxOps97.Locate.label', { by }) };
       const head = tx('SR2E.MxOps97.Locate.sensor', { dice: sensors, tn: r.targetNumber, successes: r.successes });
-      return P(`${head} ${found.length ? tx('SR2E.MxOps97.Locate.deckers', { list: found.map((d: any) => `<strong>${name(d)}</strong>`).join(', ') }) : tx('SR2E.MxOps97.Locate.noDeckers')}`);
+      return P(`${head} ${found.length ? tx('SR2E.MxOps97.Locate.deckers', { list: found.map((d: any) => `<strong>${cardName(d)}</strong>`).join(', ') }) : tx('SR2E.MxOps97.Locate.noDeckers')}`);
     }
     case 'scanIcon97': {
       // Re-checked now (VR2 p. 117): still in the host and located by the decker, not only when it was rolled.
@@ -303,7 +305,7 @@ export async function resolveOp97(actor: any, o: Resolve97): Promise<string> {
       const m = t.system?.derived?.matrix ?? {};
       const val = (i: string) => (frame ? (i === 'responseIncrease' ? 0 : t.system?.rating) : i === 'responseIncrease' ? (m.responseIncrease ?? t.activeDeck?.()?.system?.responseIncrease ?? 0) : m[i]);
       const parts = items.map((i) => `${escHtml(itemLabel(i))} <strong>${escHtml(val(i) ?? '?')}</strong>`);
-      return P(parts.length ? `${name(t)}: ${parts.join(', ')}.` : tx('SR2E.MxOps97.Scan.nothing'));
+      return P(parts.length ? `${cardName(t)}: ${parts.join(', ')}.` : tx('SR2E.MxOps97.Scan.nothing'));
     }
     default:
       return '';
@@ -326,13 +328,13 @@ export async function decoyIntercept(ic: any, target: any, host: any, level: str
   if (!d) return false;
   const d6 = await rollD6(1);
   if (!M.decoyDraws(d6, d.successes)) {
-    await (globalThis as any).ChatMessage?.create?.({ content: P(tx('SR2E.MxOps97.Decoy.missed', { ic: name(ic), name: name(target), d6, n: d.successes })) });
+    await (globalThis as any).ChatMessage?.create?.({ content: P(tx('SR2E.MxOps97.Decoy.missed', { ic: cardName(ic), name: cardName(target), d6, n: d.successes })) });
     return false;
   }
   const hit = M.decoyHit(d, level);
   const next = list.filter((x) => x.deckerUuid !== d.deckerUuid).concat(hit.gone ? [] : [hit.decoy]);
   try { await host.update({ [`flags.${SYSTEM_ID}.${M.HOST_DECOYS}`]: next }); } catch (err) { console.warn('sr2e | decoy', err); }
-  await (globalThis as any).ChatMessage?.create?.({ content: P(`${tx('SR2E.MxOps97.Decoy.drawn', { ic: name(ic), name: name(target), d6, n: d.successes, level: escHtml(level), boxes: hit.decoy.boxes, max: Number(RULES.MXOPS_V97.decoyBoxes) || 10 })}${hit.gone ? ` <strong>${tx('SR2E.MxOps97.Decoy.gone')}</strong>` : ''}`) });
+  await (globalThis as any).ChatMessage?.create?.({ content: P(`${tx('SR2E.MxOps97.Decoy.drawn', { ic: cardName(ic), name: cardName(target), d6, n: d.successes, level: escHtml(level), boxes: hit.decoy.boxes, max: Number(RULES.MXOPS_V97.decoyBoxes) || 10 })}${hit.gone ? ` <strong>${tx('SR2E.MxOps97.Decoy.gone')}</strong>` : ''}`) });
   return true;
 }
 
@@ -401,7 +403,7 @@ export async function tarCrashToGm(icActor: any, decker: any, programId: string,
   if (!host || host.type !== 'host' || !decker?.uuid || !programId || !card?.id) return '';
   const label = tx('SR2E.MxOps97.Gm.tarLabel', { ic: String(icActor?.name ?? icName), name: String(decker.name ?? '') });
   await actorCls()?.changeHost?.(host, { crashIc97: { icUuid: String(icActor.uuid), deckerUuid: String(decker.uuid), programId: String(programId), cardId: String(card.id) } }, label, String(decker.uuid));
-  return ` <em>${tx('SR2E.MxOps97.Gm.tarSent', { ic: escHtml(icName) })}</em>`;
+  return ` <em>${tx('SR2E.MxOps97.Gm.tarSent', { ic: escName(icName) })}</em>`;
 }
 
 /**
@@ -559,7 +561,7 @@ export function slowLine(e: { net: number; actions: number; initiative: number }
 
 /** A slowed IC's card (VR2 p. 99): `note` is HTML already (a GM's by-hand note); `done` the Initiative taken before. */
 export function slowCard(e: { net: number; actions: number; initiative: number }, resistance: number, initiativeAfter: number | null, o: { note: string; done: number; target: string }): string {
-  const who = o.target ? escHtml(o.target) : tx('SR2E.Card.Actor.theIc');
+  const who = o.target ? escName(o.target) : tx('SR2E.Card.Actor.theIc');
   const head = e.actions ? '<strong>' + tx('SR2E.Card.Actor.isSlowed', { targetName: who }) + '</strong> ' : '';
   const back = !e.actions && o.done ? ' <em>' + tx('SR2E.Card.Actor.theEarlierIsTakenBack', { done: o.done }) + '</em>' : '';
   return P(head + slowLine(e, resistance, initiativeAfter) + o.note + back);

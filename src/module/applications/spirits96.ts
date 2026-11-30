@@ -11,7 +11,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { clearFlag, replaceFlag } from '../helpers/flags.ts';
 import { sysNow } from '../helpers/clock.ts';
@@ -29,6 +29,8 @@ const int = (v: unknown, min: number, max: number, d = min): number => { const n
 const post = (content: string, extra: Record<string, unknown> = {}): Promise<any> => (globalThis as any).ChatMessage.create({ content, ...extra });
 const speaker = (actor: any): any => { try { return (globalThis as any).ChatMessage.getSpeaker({ actor }); } catch { return {}; } };
 const name = (a: any): string => escHtml(String(a?.name ?? ''));
+/** Audit 0.99.7 (SEC-B-3): a name in chat-card text (escName); `name` stays for notifications and windows. */
+const cardName = (a: any): string => escName(String(a?.name ?? ''));
 const DAY = 86400;
 
 /** Dice rolled with Foundry (shown by Dice So Nice through the card's rolls). */
@@ -84,7 +86,7 @@ export async function elementalWaitTick(a: any, time: number): Promise<boolean> 
   await a.update({ 'system.services': left });
   if (left > 0) await a.setFlag(SYSTEM_ID, WAIT_FLAG, since + used * DAY);
   else await clearFlag(a, WAIT_FLAG);
-  await post(`<p>${left > 0 ? tx('SR2E.Spirits96.Wait.used', { name: name(a), used, left }) : tx('SR2E.Spirits96.Wait.departs', { name: name(a) })}</p>`, { speaker: speaker(a) });
+  await post(`<p>${left > 0 ? tx('SR2E.Spirits96.Wait.used', { name: cardName(a), used, left }) : tx('SR2E.Spirits96.Wait.departs', { name: cardName(a) })}</p>`, { speaker: speaker(a) });
   return true;
 }
 
@@ -94,13 +96,13 @@ export async function elementalWaitTick(a: any, time: number): Promise<boolean> 
  */
 export async function disrupted(a: any): Promise<string> {
   if (!S.on('disruption') || a?.type !== 'spirit') return '';
-  if (a.system?.spiritKind === 'watcher') return tx('SR2E.Spirits96.Disrupt.watcher', { name: name(a) });
+  if (a.system?.spiritKind === 'watcher') return tx('SR2E.Spirits96.Disrupt.watcher', { name: cardName(a) });
   const force = Math.max(0, Math.floor(Number(a.system?.force ?? 0)));
   const at = sysNow();
   const until = S.disruptedUntil(at, force);
   if (until === null) return '';
   try { await a.setFlag(SYSTEM_ID, DISRUPTED_FLAG, { at, until }); } catch { /* not ours to write: the GM's card says it anyway */ }
-  return tx('SR2E.Spirits96.Disrupt.until', { name: name(a), days: S.disruptionDays(force), day: Math.floor(until / DAY) + 1 });
+  return tx('SR2E.Spirits96.Disrupt.until', { name: cardName(a), days: S.disruptionDays(force), day: Math.floor(until / DAY) + 1 });
 }
 
 /** A disrupted spirit's time is up: it may appear again (its damage gone). */
@@ -116,7 +118,7 @@ export async function disruptionTick(a: any, time: number): Promise<boolean> {
   await clearFlag(a, DISRUPTED_FLAG);
   if (!S.on('disruption') || !sound || String(a.system?.derived?.status ?? '') !== 'disrupted') return false;
   await a.update({ 'system.monitor.physical': 0, 'system.monitor.stun': 0 });
-  await post(`<p>${tx('SR2E.Spirits96.Disrupt.back', { name: name(a) })}</p>`, { speaker: speaker(a) });
+  await post(`<p>${tx('SR2E.Spirits96.Disrupt.back', { name: cardName(a) })}</p>`, { speaker: speaker(a) });
   return true;
 }
 
@@ -126,7 +128,7 @@ export async function watcherTick(a: any, time: number): Promise<boolean> {
   const at = Number(a.system?.departsAt ?? -1);
   if (!(at >= 0) || time < at) return false;
   await a.update({ 'system.departsAt': -1, 'system.services': 0 });
-  await post(`<p>${tx('SR2E.Spirits96.Watcher.dissolves', { name: name(a) })}</p>`, { speaker: speaker(a) });
+  await post(`<p>${tx('SR2E.Spirits96.Watcher.dissolves', { name: cardName(a) })}</p>`, { speaker: speaker(a) });
   return true;
 }
 
@@ -199,7 +201,7 @@ export function techPowerLost(weapon: any, tweaks: any, targetUuid: string | nul
 export async function reflectRebound(actor: any, r: any, casterSuccesses: number, shield: number): Promise<{ html: string; flags: Record<string, unknown>; reflect: any }> {
   const o = S.reflectBook({ shieldSuccesses: shield, casterSuccesses, force: Number(r?.force ?? 0), reflected: Boolean(r?.reflected96) });
   if (!o) return { html: '', flags: {}, reflect: r };
-  if ('dissipates' in o) return { html: `<p><strong>${tx('SR2E.Spirits96.Reflect.dissipates', { spell: escHtml(String(r.spellName ?? '')) })}</strong></p>`, flags: {}, reflect: r };
+  if ('dissipates' in o) return { html: `<p><strong>${tx('SR2E.Spirits96.Reflect.dissipates', { spell: escName(String(r.spellName ?? '')) })}</strong></p>`, flags: {}, reflect: r };
   const caster: any = (globalThis as any).fromUuidSync?.(String(r.casterUuid ?? '')) ?? null;
   const attr = String(r.resistAttribute ?? 'willpower');
   const kept: any = r?.rebound96 && typeof r.rebound96 === 'object' ? r.rebound96 : null;
@@ -217,8 +219,8 @@ export async function reflectRebound(actor: any, r: any, casterSuccesses: number
     noun: 'spell', resistPool: 'spell', reflected: true,
     ...(r.effectOnly ? { effectOnly: true } : {}),
   };
-  const html = `<p><strong>${tx('SR2E.Spirits96.Reflect.rebounds', { name: name(actor), spell: escHtml(String(r.spellName ?? '')), force: o.force })}</strong> ${tx('SR2E.Spirits96.Reflect.test', { dice: o.force, tn, rolled: escHtml(used.join(', ')), successes })}`
-    + (successes > 0 ? ` <button type="button" data-sr2e-action="resistSpell" data-index="0">${tx('SR2E.Spirits96.Reflect.resist', { caster: escHtml(String(caster?.name ?? '')) })}</button>` : '') + '</p>';
+  const html = `<p><strong>${tx('SR2E.Spirits96.Reflect.rebounds', { name: cardName(actor), spell: escName(String(r.spellName ?? '')), force: o.force })}</strong> ${tx('SR2E.Spirits96.Reflect.test', { dice: o.force, tn, rolled: escHtml(used.join(', ')), successes })}`
+    + (successes > 0 ? ` <button type="button" data-sr2e-action="resistSpell" data-index="0">${tx('SR2E.Spirits96.Reflect.resist', { caster: escName(String(caster?.name ?? '')) })}</button>` : '') + '</p>';
   return { html, flags: successes > 0 ? { spell, spells: [spell] } : {}, reflect: { ...r, rebound96: { dice: had, tn } } };
 }
 
@@ -368,11 +370,11 @@ export async function spiritDuel(a: any, b: any): Promise<ReturnType<typeof S.sp
   const ra = await successTest({ dice: fa, targetNumber: tns.a, roll: roller(rolls) });
   const rb = await successTest({ dice: fb, targetNumber: tns.b, roll: roller(rolls) });
   const out = S.spiritDuel({ aForce: fa, bForce: fb, aSuccesses: ra.successes, bSuccesses: rb.successes });
-  const line = (x: any, f: number, tn: number, r: SuccessTestResult) => tx('SR2E.Spirits96.Duel.roll', { name: name(x), force: f, tn, rolled: escHtml(diceText(r)), successes: r.successes });
+  const line = (x: any, f: number, tn: number, r: SuccessTestResult) => tx('SR2E.Spirits96.Duel.roll', { name: cardName(x), force: f, tn, rolled: escHtml(diceText(r)), successes: r.successes });
   const loser = out ? (out.loser === 'a' ? a : b) : null;
   if (out && loser) await loser.update({ 'system.force': out.force, ...(out.destroyed ? { 'system.services': 0 } : {}) });
   await post(`<p><strong>${tx('SR2E.Spirits96.Duel.title')}</strong></p><p>${line(a, fa, tns.a, ra)}<br>${line(b, fb, tns.b, rb)}</p><p>${!out || !loser ? tx('SR2E.Spirits96.Duel.tie')
-    : out.destroyed ? tx('SR2E.Spirits96.Duel.destroyed', { name: name(loser), loss: out.loss }) : tx('SR2E.Spirits96.Duel.loses', { name: name(loser), loss: out.loss, force: out.force })}</p>`, { rolls });
+    : out.destroyed ? tx('SR2E.Spirits96.Duel.destroyed', { name: cardName(loser), loss: out.loss }) : tx('SR2E.Spirits96.Duel.loses', { name: cardName(loser), loss: out.loss, force: out.force })}</p>`, { rolls });
   return out;
 }
 

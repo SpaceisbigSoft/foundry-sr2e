@@ -14,7 +14,7 @@
 import { SYSTEM_ID } from '../config/system.ts';
 import { rollInfoFlag } from '../rules/rollinfo.ts';
 import { RULES, type DamageLevel } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
 import { allActors } from '../helpers/actors.ts';
 import { successTest, type SuccessTestResult, type TargetNumberModifier } from '../rules/dice.ts';
@@ -34,6 +34,8 @@ const warn = (text: string): void => { (globalThis as any).ui?.notifications?.wa
 const post = (content: string, extra: Record<string, unknown> = {}): Promise<any> => (globalThis as any).ChatMessage.create({ content, ...extra });
 const speaker = (actor: any): any => { try { return (globalThis as any).ChatMessage.getSpeaker({ actor }); } catch { return {}; } };
 const name = (a: any): string => escHtml(String(a?.name ?? ''));
+/** Audit 0.99.7 (SEC-B-3): a name in chat-card text (escName); `name` stays for notifications and windows. */
+const cardName = (a: any): string => escName(String(a?.name ?? ''));
 const int = (v: unknown, min: number, max: number, d = min): number => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
 const uuidOk = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 400;
 const sync = (uuid: unknown): any => { try { return uuidOk(uuid) ? (globalThis as any).fromUuidSync?.(uuid) ?? null : null; } catch { return null; } };
@@ -68,7 +70,7 @@ const diceText = (r: SuccessTestResult): string => r.dice.map((d) => Number(d.to
 function rollLine(label: string, r: SuccessTestResult, rows = false): string {
   // Live-run fix: `rows` lists the base TN and each modifier row under the line (the sensor card's movement row).
   const mods = rows ? (r.modifiers ?? []).filter((m) => Number(m.value)) : [];
-  const list = rows && mods.length ? `<p class="hint">${tx('SR2E.VSec98.tnRows', { base: r.baseTargetNumber, rows: mods.map((m) => `${escHtml(String(m.label ?? ''))} ${Number(m.value) > 0 ? '+' : ''}${Number(m.value)}`).join('; ') })}</p>` : '';
+  const list = rows && mods.length ? `<p class="hint">${tx('SR2E.VSec98.tnRows', { base: r.baseTargetNumber, rows: mods.map((m) => `${escName(String(m.label ?? ''))} ${Number(m.value) > 0 ? '+' : ''}${Number(m.value)}`).join('; ') })}</p>` : '';
   return `<p>${label}: ${tx('SR2E.VSec98.roll', { dice: escHtml(diceText(r) || '-'), tn: r.targetNumber, successes: r.successes })}</p>${list}`;
 }
 
@@ -122,10 +124,10 @@ export async function sensorDetect(site: any, d: any, intruder: any, extra: Targ
   const baseTn = Math.max(0, Math.floor(Number(d?.rating) || 0));
   const r = t.auto ? null : await successTest({ dice: Math.max(0, Math.floor(Number(side.dice) || 0)), targetNumber: baseTn, modifiers: mods, roll: roller(rolls) });
   const passed = X.sensorPassed(r?.successes ?? 0, t.auto);
-  const hp = { device: escHtml(String(d?.name ?? '')), rating: Math.floor(Number(d?.rating) || 0), intruder: name(intruder) };
-  const body = t.auto ? `<p>${tx('SR2E.VSec98.Sensor.tooFast', { metres: metres == null ? 0 : Math.round(metres * 100) / 100 })}</p>` : rollLine(tx('SR2E.VSec98.Sensor.stealth', { intruder: name(intruder) }), r!, true);
+  const hp = { device: escName(String(d?.name ?? '')), rating: Math.floor(Number(d?.rating) || 0), intruder: cardName(intruder) };
+  const body = t.auto ? `<p>${tx('SR2E.VSec98.Sensor.tooFast', { metres: metres == null ? 0 : Math.round(metres * 100) / 100 })}</p>` : rollLine(tx('SR2E.VSec98.Sensor.stealth', { intruder: cardName(intruder) }), r!, true);
   const unknown = metres == null ? `<p class="hint">${tx('SR2E.VSec98.Sensor.unknownMove')}</p>` : '';
-  await post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${kind === 'vibration' ? tx('SR2E.VSec98.Sensor.vibration', { device: hp.device, rating: hp.rating, intruder: hp.intruder }) : tx('SR2E.VSec98.Sensor.motion', { device: hp.device, rating: hp.rating, intruder: hp.intruder })}</p>${body}${unknown}<p><strong>${passed ? tx('SR2E.VSec98.Sensor.passed', { intruder: name(intruder) }) : tx('SR2E.VSec98.Sensor.tripped', { intruder: name(intruder) })}</strong></p>`,
+  await post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${kind === 'vibration' ? tx('SR2E.VSec98.Sensor.vibration', { device: hp.device, rating: hp.rating, intruder: hp.intruder }) : tx('SR2E.VSec98.Sensor.motion', { device: hp.device, rating: hp.rating, intruder: hp.intruder })}</p>${body}${unknown}<p><strong>${passed ? tx('SR2E.VSec98.Sensor.passed', { intruder: cardName(intruder) }) : tx('SR2E.VSec98.Sensor.tripped', { intruder: cardName(intruder) })}</strong></p>`,
     // v0.99.2 (review): no rolls on this GM-only card (a message's rolls reach every client; Dice So Nice shows them):
     // the dice are in its text.
     { speaker: { alias: String(site?.name ?? '') }, whisper: gmIds(), blind: true });
@@ -163,7 +165,7 @@ export function sitePanelInfo(site: any, v: X.SiteCcss = siteValues(site)): stri
   if (lim) {
     const devices = Number((site?.system?.devices ?? []).length);
     const drones = Number((site?.system?.slaved ?? []).length);
-    lines.push(`<p class="hint">${tx('SR2E.VSec98.Site.limits', { rigger: name(rigger), devices: lim.devices, drones: lim.drones, haveDevices: devices, haveDrones: drones })}</p>`);
+    lines.push(`<p class="hint">${tx('SR2E.VSec98.Site.limits', { rigger: cardName(rigger), devices: lim.devices, drones: lim.drones, haveDevices: devices, haveDrones: drones })}</p>`);
     if (drones > lim.drones) lines.push(`<p class="hint">${tx('SR2E.VSec98.Site.overDrones', { over: drones - lim.drones })}</p>`);
     if (devices + drones > lim.devices) lines.push(`<p class="hint">${tx('SR2E.VSec98.Site.overDevices')}</p>`);
   } else if (X.on('ccss')) lines.push(`<p class="hint">${tx('SR2E.VSec98.Site.noRigger')}</p>`);
@@ -227,7 +229,7 @@ async function sitePanel(): Promise<void> {
   for (const k of X.LEVEL_KEYS) if (el[`lv_${k}`]) lv[k] = int(el[`lv_${k}`].value, 0, 4, 0);
   const next: X.SiteCcss = X.siteCcss({ ...v, technical: el.technical ? int(el.technical.value, 1, 10, 1) : v.technical, vigilance: el.vigilance ? String(el.vigilance.value) : v.vigilance, levels: lv, oslMod: el.oslMod ? int(el.oslMod.value, -5, 5, 0) : v.oslMod });
   await saveSite(site, next);
-  let note = tx('SR2E.VSec98.Site.saved', { name: name(site) });
+  let note = tx('SR2E.VSec98.Site.saved', { name: cardName(site) });
   if (r.op === 'rate') note += ` ${tx('SR2E.VSec98.Site.rated', { n: await applyRatings(site, next, { exterior: Boolean(el.exterior?.checked), high: Boolean(el.high?.checked) }) })}`;
   await post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${note}</p>${sitePanelInfo(site, next)}`, { whisper: gmIds() });
 }
@@ -242,13 +244,13 @@ export async function riggerPerception(site: any, trigger: string, tamperSuccess
   if (t.why) { warn(escHtml(tKey(t.why))); return null; }
   const label = tKey(`SR2E.VSec98.Trigger.${trigger}`);
   if (t.tn == null) {
-    await post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${tx('SR2E.VSec98.Perception.auto', { rigger: name(rigger), trigger: escHtml(label) })}</p>`, { whisper: gmIds() });
+    await post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${tx('SR2E.VSec98.Perception.auto', { rigger: cardName(rigger), trigger: escHtml(label) })}</p>`, { whisper: gmIds() });
     return null;
   }
   const pd = rigger.perceptionDice?.() ?? { dice: total(rigger, 'intelligence'), modifiers: [] };
   const rolls: any[] = [];
   const r = await successTest({ dice: Math.max(0, Math.floor(Number(pd.dice) || 0)), targetNumber: t.tn, modifiers: pd.modifiers ?? [], roll: roller(rolls) });
-  await post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${tx('SR2E.VSec98.Perception.head', { rigger: name(rigger), trigger: escHtml(label), site: name(site) })}</p>${rollLine(tx('SR2E.VSec98.Perception.test'), r)}<p><strong>${r.successes > 0 ? tx('SR2E.VSec98.Perception.notices', { rigger: name(rigger) }) : tx('SR2E.VSec98.Perception.misses', { rigger: name(rigger) })}</strong></p>`,
+  await post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${tx('SR2E.VSec98.Perception.head', { rigger: cardName(rigger), trigger: escHtml(label), site: cardName(site) })}</p>${rollLine(tx('SR2E.VSec98.Perception.test'), r)}<p><strong>${r.successes > 0 ? tx('SR2E.VSec98.Perception.notices', { rigger: cardName(rigger) }) : tx('SR2E.VSec98.Perception.misses', { rigger: cardName(rigger) })}</strong></p>`,
     { whisper: gmIds(), blind: true, flags: { [SYSTEM_ID]: rollInfoFlag(rolls) } }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card; the dice are in its text
   return r;
 }
@@ -274,7 +276,7 @@ export async function requestAccess(site: any, intruder: any, step: string, devi
   const t = X.accessTest(step, { device, electronics: skillOf(intruder, RULES.SECURITY.bypass.skill), intelligence: total(intruder, 'intelligence'), technical: v.technical, vigilance: v.vigilance });
   if (t.why) { warn(escHtml(tKey(t.why))); return null; }
   const req = { siteUuid: String(site.uuid), intruderUuid: String(intruder.uuid), step, dice: t.dice, tn: t.tn, need: t.need, alertOnFail: t.alertOnFail };
-  return post(`<p>${tx('SR2E.VSec98.Access.request', { intruder: name(intruder), step: escHtml(tKey(`SR2E.VSec98.Step.${step}`)), dice: t.dice, tn: t.tn, need: t.need })}</p><p><button type="button" data-sr2e-action="vsec98Roll">${tx('SR2E.VSec98.Access.roll')}</button> <button type="button" data-sr2e-action="vsec98ApplyPin">${tx('SR2E.VSec98.Access.applyPin')}</button></p>`,
+  return post(`<p>${tx('SR2E.VSec98.Access.request', { intruder: cardName(intruder), step: escHtml(tKey(`SR2E.VSec98.Step.${step}`)), dice: t.dice, tn: t.tn, need: t.need })}</p><p><button type="button" data-sr2e-action="vsec98Roll">${tx('SR2E.VSec98.Access.roll')}</button> <button type="button" data-sr2e-action="vsec98ApplyPin">${tx('SR2E.VSec98.Access.applyPin')}</button></p>`,
     { speaker: { alias: String(site.name ?? '') }, whisper: [...gmIds(), ...ownerIds(intruder)], flags: { [SYSTEM_ID]: { vsec98Req: req } } });
 }
 
@@ -348,14 +350,14 @@ export async function riggerCombat(o: { attacker: any; defender: any; attackerDe
   if (pool > 0 && !A.decker) await o.attacker.spendControl98?.(pool);
   const out = X.combatOutcome(ra.successes, rd.successes, A, D);
   const deckerNote = A.decker || D.decker ? `<p class="hint">${tx('SR2E.VSec98.Combat.deckerNote', { init: X.DECKER_INIT_98 })}</p>` : '';
-  let body = `<p><strong>${tx('SR2E.VSec98.Combat.head', { attacker: name(o.attacker), defender: name(o.defender) })}</strong></p>${rollLine(tx('SR2E.VSec98.Combat.attack', { name: name(o.attacker), pool }), ra)}${rollLine(tx('SR2E.VSec98.Combat.defend', { name: name(o.defender) }), rd)}${deckerNote}`;
+  let body = `<p><strong>${tx('SR2E.VSec98.Combat.head', { attacker: cardName(o.attacker), defender: cardName(o.defender) })}</strong></p>${rollLine(tx('SR2E.VSec98.Combat.attack', { name: cardName(o.attacker), pool }), ra)}${rollLine(tx('SR2E.VSec98.Combat.defend', { name: cardName(o.defender) }), rd)}${deckerNote}`;
   const flags: Record<string, unknown> = {};
   if (!out.winner) body += `<p>${tx('SR2E.VSec98.Combat.tie')}</p>`;
   else {
     const loser = out.winner === 'attacker' ? o.defender : o.attacker;
     const L = out.winner === 'attacker' ? D : A;
     const res = X.combatResistance(L, out.power);
-    body += `<p>${tx('SR2E.VSec98.Combat.hit', { winner: name(out.winner === 'attacker' ? o.attacker : o.defender), loser: name(loser), power: out.power, level: out.level, net: out.net })}</p><p><button type="button" data-sr2e-action="vsec98Resist">${tx('SR2E.VSec98.Combat.resist', { attribute: escHtml(attrLabel(res.attribute)), tn: res.tn })}</button></p>`;
+    body += `<p>${tx('SR2E.VSec98.Combat.hit', { winner: cardName(out.winner === 'attacker' ? o.attacker : o.defender), loser: cardName(loser), power: out.power, level: out.level, net: out.net })}</p><p><button type="button" data-sr2e-action="vsec98Resist">${tx('SR2E.VSec98.Combat.resist', { attribute: escHtml(attrLabel(res.attribute)), tn: res.tn })}</button></p>`;
     flags.vsec98Hit = { loserUuid: String(loser.uuid), tn: res.tn, level: out.level, attribute: res.attribute, poolCap: res.poolCap };
   }
   await post(body, { rolls, flags: { [SYSTEM_ID]: flags } });
@@ -547,7 +549,7 @@ export async function lostRoll(message: any): Promise<any | null> {
   if (!q) return null;
   const reqId = String(req.id);
   const intruder = sync(q.intruderUuid);
-  return post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${tx('SR2E.VSec98.Access.lostCard', { intruder: name(intruder), step: escHtml(tKey(`SR2E.VSec98.Step.${q.step}`)) })}</p><p><button type="button" data-sr2e-action="vsec98Apply">${tx('SR2E.VSec98.Access.apply')}</button></p>`,
+  return post(`<p><em>${tx('SR2E.VSec98.gmOnly')}</em> ${tx('SR2E.VSec98.Access.lostCard', { intruder: cardName(intruder), step: escHtml(tKey(`SR2E.VSec98.Step.${q.step}`)) })}</p><p><button type="button" data-sr2e-action="vsec98Apply">${tx('SR2E.VSec98.Access.apply')}</button></p>`,
     { whisper: gmIds(), flags: { [SYSTEM_ID]: { vsec98Lost: { reqId } } } });
 }
 
@@ -598,7 +600,7 @@ export async function onCard(message: any, button: HTMLButtonElement, action: st
       const rolls: any[] = [];
       const r = await successTest({ dice: q.dice, targetNumber: q.tn, roll: roller(rolls) });
       const ok = X.accessOutcome(r.successes, q).done;
-      await post(`${rollLine(tx('SR2E.VSec98.Access.rolled', { intruder: name(intruder), step: escHtml(tKey(`SR2E.VSec98.Step.${q.step}`)) }), r)}<p><strong>${ok ? tx('SR2E.VSec98.Access.done', { need: q.need }) : tx('SR2E.VSec98.Access.failed', { need: q.need })}</strong></p><p><button type="button" data-sr2e-action="vsec98Apply">${tx('SR2E.VSec98.Access.apply')}</button></p>`,
+      await post(`${rollLine(tx('SR2E.VSec98.Access.rolled', { intruder: cardName(intruder), step: escHtml(tKey(`SR2E.VSec98.Step.${q.step}`)) }), r)}<p><strong>${ok ? tx('SR2E.VSec98.Access.done', { need: q.need }) : tx('SR2E.VSec98.Access.failed', { need: q.need })}</strong></p><p><button type="button" data-sr2e-action="vsec98Apply">${tx('SR2E.VSec98.Access.apply')}</button></p>`,
         { speaker: speaker(intruder), rolls, whisper: [...gmIds(), ...ownerIds(intruder)], flags: { [SYSTEM_ID]: { vsec98Res: { reqId: String(message.id ?? '') } } } });
     });
     return;
@@ -749,7 +751,7 @@ export async function applyAccess(message: any): Promise<boolean> {
     let note: string;
     if (out.done) {
       await saveSite(site, { ...v, access: { ...v.access, [k]: Math.max(v.access[k] ?? 0, X.stepIndex(q.step)) } });
-      note = tx('SR2E.VSec98.Access.recorded', { intruder: name(intruder), step: escHtml(tKey(`SR2E.VSec98.Step.${q.step}`)) });
+      note = tx('SR2E.VSec98.Access.recorded', { intruder: cardName(intruder), step: escHtml(tKey(`SR2E.VSec98.Step.${q.step}`)) });
     } else if (out.alert) {
       await actorClass()?.changeSite?.(site, { minAlert: out.alert }, tx('SR2E.VSec98.Access.alertLabel', { intruder: String(intruder?.name ?? '') }), String(site.uuid));
       note = tx('SR2E.VSec98.Access.alerted', { alert: escHtml(out.alert) });

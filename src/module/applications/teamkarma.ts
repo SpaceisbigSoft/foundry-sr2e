@@ -5,7 +5,7 @@
  * change posts a short chat line, so the table sees who used it.
  */
 import { SYSTEM } from '../config/system.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { onRelay, requestGm } from './socket.ts';
 import { teamKarmaNext, oneAtATime } from '../rules/teamkarma.ts';
@@ -28,7 +28,7 @@ export function teamKarmaNow(): number { return Math.max(0, Math.floor(Number(se
 /** Store a new count (the GM's client) and say so in chat. */
 async function store(next: number, who: string, change: number): Promise<void> {
   await (game as any).settings.set(SYSTEM.id, TEAM_KARMA, next);
-  const line = change < 0 ? tx('SR2E.App.TeamKarma.spentNote', { who: escHtml(who), n: Number(next) || 0 }) : tx('SR2E.App.TeamKarma.setNote', { who: escHtml(who), n: Number(next) || 0 });
+  const line = change < 0 ? tx('SR2E.App.TeamKarma.spentNote', { who: escName(who), n: Number(next) || 0 }) : tx('SR2E.App.TeamKarma.setNote', { who: escName(who), n: Number(next) || 0 });
   await ChatMessage.create({ content: `<div class="sr2e-team-karma-note"><p>${line}</p></div>` });
 }
 

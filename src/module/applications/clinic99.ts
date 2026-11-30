@@ -12,7 +12,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { RULES } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tKey, tCount } from '../helpers/i18n.ts';
 import { modsText } from '../rules/kit99.ts';
 import { allActors } from '../helpers/actors.ts';
@@ -33,6 +33,8 @@ const warn = (text: string): void => { (globalThis as any).ui?.notifications?.wa
 const post = (content: string, extra: Record<string, unknown> = {}): Promise<any> => (globalThis as any).ChatMessage.create({ content, ...extra });
 const speaker = (actor: any): any => { try { return (globalThis as any).ChatMessage.getSpeaker({ actor }); } catch { return {}; } };
 const name = (a: any): string => escHtml(String(a?.name ?? ''));
+/** Audit 0.99.7 (SEC-B-3): a name in chat-card text (escName); `name` stays for notifications. */
+const cardName = (a: any): string => escName(String(a?.name ?? ''));
 const int = (v: unknown, min: number, max: number, d = min): number => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
 const uuidOk = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 400;
 const sync = (uuid: unknown): any => { try { return uuidOk(uuid) ? (globalThis as any).fromUuidSync?.(uuid) ?? null : null; } catch { return null; } };
@@ -65,7 +67,7 @@ const diceText = (r: SuccessTestResult): string => r.dice.map((d) => Number(d.to
 function rollLine(label: string, r: SuccessTestResult): string {
   const mods = modsText(r.modifiers ?? []);
   // v0.99.2 (review): the rows in parentheses (the card's line already has its colon before the successes).
-  const tn = mods ? tx('SR2E.Clinic99.tnMods', { tn: r.targetNumber, base: r.baseTargetNumber, mods: escHtml(mods) }) : tx('SR2E.Clinic99.tnOnly', { tn: r.targetNumber });
+  const tn = mods ? tx('SR2E.Clinic99.tnMods', { tn: r.targetNumber, base: r.baseTargetNumber, mods: escName(mods) }) : tx('SR2E.Clinic99.tnOnly', { tn: r.targetNumber });
   return `<p>${label}: ${tx('SR2E.Clinic99.roll', { dice: escHtml(diceText(r) || '-'), tn, successes: tCount(r.successes, 'SR2E.Card.Actor.successes') })}</p>`;
 }
 
@@ -137,9 +139,9 @@ function itemIndex(): Map<string, any> {
 
 /** The GM is told of every entry that left the record to make room (fix2 M2, L2), naming the ware. */
 async function tellEvicted(gone: any, key: string, info: X.RiseInfo | undefined, by: any): Promise<void> {
-  const what = escHtml(String(gone?.name ?? info?.name ?? key));
-  const owner = gone?.parent ? name(gone.parent) : escHtml(X.actorKeyOf(key));
-  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.recordEvicted', { item: what, owner, by: name(by), byOwner: name(by?.parent) })}</p>`, { whisper: gmIds() });
+  const what = escName(String(gone?.name ?? info?.name ?? key));
+  const owner = gone?.parent ? cardName(gone.parent) : escHtml(X.actorKeyOf(key));
+  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.recordEvicted', { item: what, owner, by: cardName(by), byOwner: cardName(by?.parent) })}</p>`, { whisper: gmIds() });
 }
 
 /**
@@ -158,7 +160,7 @@ export async function recordRise(item: any, level: unknown, o: { force?: boolean
   const w = X.recordWith(rec, key, next, (k) => Boolean(idx.get(k)?.system?.installed));
   if (w.refused) {
     // Lead fix (final re-review 1): the character's share is full of damage at least this bad: the GM is told.
-    await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.recordFull', { owner: name(item.parent), max: X.RECORD_PER_ACTOR })}</p>`, { whisper: gmIds() });
+    await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.recordFull', { owner: cardName(item.parent), max: X.RECORD_PER_ACTOR })}</p>`, { whisper: gmIds() });
     return false;
   }
   await writeRecord(w.rec);
@@ -322,7 +324,7 @@ export function repairProofFor(item: any, testId: unknown, o: { author?: any; cl
 /** The "clear the damage record" card for the GM: whispered, naming the item and the repair test (S4). */
 async function askClear(item: any, level: string, testId: unknown, o: { repairer?: any; author?: any } = {}): Promise<void> {
   const owner = item.parent;
-  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.clearAsk', { item: name(item), owner: name(owner), level: escHtml(levelLabel(level)) })}</p><p><button type="button" data-sr2e-action="clinic99Clear">${tx('SR2E.Clinic99.clearButton')}</button></p>`,
+  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.clearAsk', { item: cardName(item), owner: cardName(owner), level: escHtml(levelLabel(level)) })}</p><p><button type="button" data-sr2e-action="clinic99Clear">${tx('SR2E.Clinic99.clearButton')}</button></p>`,
     { speaker: speaker(o.repairer ?? owner), whisper: gmIds(), ...(o.author ? { author: String(o.author.id) } : {}),
       flags: { [SYSTEM_ID]: { [CLEAR_FLAG]: { itemUuid: String(item.uuid), ownerUuid: String(owner?.uuid ?? ''), testId: String(testId ?? '').slice(0, 80) } } } });
 }
@@ -455,7 +457,7 @@ export async function chargeSurgeonFee(patient: any, item: any, op: { id?: strin
   const keys = X.feeKeys(op.id, item.id);
   if (feeIsPaid(patient, keys)) return note;
   const ok = await patient.adjustNuyen?.(-c.fee, tx('SR2E.Clinic99.feeReason', { item: String(op.itemName ?? '') }));
-  if (!ok) return `${note} <em>${tx('SR2E.Clinic99.feeShort', { patient: name(patient), fee: c.fee.toLocaleString() })}</em>`;
+  if (!ok) return `${note} <em>${tx('SR2E.Clinic99.feeShort', { patient: cardName(patient), fee: c.fee.toLocaleString() })}</em>`;
   const marks = Object.fromEntries(keys.map((k) => [k, c.fee]));
   if (isGm()) {
     const pk = X.recordKey(patient.uuid);
@@ -553,7 +555,7 @@ export async function findClinic(o: { patient: any; contact?: any; grade: string
   if (grade === 'delta') {
     // Cybertechnology p. 44: no test; the corp wants the character there (the GM's decision).
     await save();
-    await post(`<p>${tx('SR2E.Clinic99.Search.delta', { patient: name(o.patient), grade: gradeText })}</p>`, { whisper });
+    await post(`<p>${tx('SR2E.Clinic99.Search.delta', { patient: cardName(o.patient), grade: gradeText })}</p>`, { whisper });
     return { found: true };
   }
   const t = X.clinicTest({ grade, route, mode: o.mode, etiquette: o.etiquette, intelligence: o.intelligence, charisma: o.charisma });
@@ -567,8 +569,8 @@ export async function findClinic(o: { patient: any; contact?: any; grade: string
     ? (o.mode === 'search' ? tx('SR2E.Clinic99.Search.foundIn', { grade: gradeText, days: out.days }) : tx('SR2E.Clinic99.Search.knows', { grade: gradeText }))
     : tx('SR2E.Clinic99.Search.notFound', { grade: gradeText, need: t.need });
   const routeText = escHtml(tKey(`SR2E.Clinic99.Route.${route}`));
-  const head = by ? tx('SR2E.Clinic99.Search.head', { contact: escHtml(by), patient: name(o.patient), grade: gradeText, route: routeText })
-    : tx('SR2E.Clinic99.Search.headTyped', { patient: name(o.patient), grade: gradeText, route: routeText });
+  const head = by ? tx('SR2E.Clinic99.Search.head', { contact: escName(by), patient: cardName(o.patient), grade: gradeText, route: routeText })
+    : tx('SR2E.Clinic99.Search.headTyped', { patient: cardName(o.patient), grade: gradeText, route: routeText });
   await post(`<p>${head}</p>${rollLine(escHtml(modeText), r)}<p><strong>${verdict}</strong></p>`,
     { rolls, whisper, speaker: o.contact ? speaker(o.contact) : {} });
   return { found: out.found };
@@ -633,8 +635,8 @@ export async function removeWare(patient: any, item: any, surgeon: any): Promise
     return true;
   });
   if (!done) { warn(tx('SR2E.Clinic99.notInNow', { name: name(item) })); return null; }
-  const verdict = loss > 0 ? tx('SR2E.Clinic99.Remove.loss', { patient: name(patient), loss }) : tx('SR2E.Clinic99.Remove.clean');
-  await post(`<p>${tx('SR2E.Clinic99.Remove.head', { surgeon: name(surgeon), item: name(item), patient: name(patient) })}</p>${rollLine(escHtml(d.skill || tx('SR2E.Clinic99.intelligence')), r)}<p><strong>${verdict}</strong></p>`,
+  const verdict = loss > 0 ? tx('SR2E.Clinic99.Remove.loss', { patient: cardName(patient), loss }) : tx('SR2E.Clinic99.Remove.clean');
+  await post(`<p>${tx('SR2E.Clinic99.Remove.head', { surgeon: cardName(surgeon), item: cardName(item), patient: cardName(patient) })}</p>${rollLine(escName(d.skill || tx('SR2E.Clinic99.intelligence')), r)}<p><strong>${verdict}</strong></p>`,
     { rolls, whisper: [...gmIds(), ...ownerIds(patient)], speaker: speaker(surgeon) });
   return { successes: r.successes, loss };
 }
@@ -696,7 +698,7 @@ export async function setLevelAsGm(item: any, level: unknown): Promise<boolean> 
     await item.update({ [`flags.${SYSTEM_ID}.${X.WARE_FLAG}`]: l, 'system.damaged': X.levelStops(l) });
     if (l) { await recordClear(item); await recordRise(item, l, { force: true }); } else await recordClear(item);
   });
-  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.levelSet', { item: name(item), owner: name(item.parent), level: escHtml(levelLabel(l)) })}</p>`, { whisper: gmIds() });
+  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.levelSet', { item: cardName(item), owner: cardName(item.parent), level: escHtml(levelLabel(l)) })}</p>`, { whisper: gmIds() });
   return true;
 }
 
@@ -773,7 +775,7 @@ export async function applyClear(message: any): Promise<boolean> {
     return true;
   });
   if (!done) { warn(tx('SR2E.Clinic99.clearUsed')); return false; }
-  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.cleared', { item: name(item), owner: name(owner) })}</p>`, { whisper: gmIds() });
+  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.cleared', { item: cardName(item), owner: cardName(owner) })}</p>`, { whisper: gmIds() });
   return true;
 }
 
@@ -855,10 +857,10 @@ export async function wareDeleted(item: any, userId: string): Promise<void> {
     evicted.push(...r.evicted);
   }
   await writeMeta(m);
-  for (const e of evicted) await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.goneEvicted', { item: escHtml(e.name), level: escHtml(levelLabel(e.level)) })}</p>`, { whisper: gmIds() });
+  for (const e of evicted) await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.goneEvicted', { item: escName(e.name), level: escHtml(levelLabel(e.level)) })}</p>`, { whisper: gmIds() });
   for (const c of copies) {
     await recordRise(c, level, { force: true });
-    await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.copyGotLevel', { item: name(c), owner: name(c.parent), level: escHtml(levelLabel(level)) })}</p>`, { whisper: gmIds() });
+    await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.copyGotLevel', { item: cardName(c), owner: cardName(c.parent), level: escHtml(levelLabel(level)) })}</p>`, { whisper: gmIds() });
   }
 }
 
@@ -869,7 +871,7 @@ export async function wareCreated(item: any): Promise<boolean> {
   if (!t.entry) return false;
   await writeMeta(t.meta);
   await recordRise(item, t.entry.level, { force: true });
-  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.cameBack', { item: name(item), owner: name(item.parent), level: escHtml(levelLabel(t.entry.level)) })}</p>`, { whisper: gmIds() });
+  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.cameBack', { item: cardName(item), owner: cardName(item.parent), level: escHtml(levelLabel(t.entry.level)) })}</p>`, { whisper: gmIds() });
   return true;
 }
 
@@ -901,8 +903,8 @@ export function untickedByPlayer(item: any, change: any, userId: string): boolea
 }
 /** The lead GM's whisper for it (after the fact: nothing is written back). */
 export async function tellUnticked(item: any, userId: string): Promise<void> {
-  const who = escHtml(String(G()?.users?.get?.(userId)?.name ?? ''));
-  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.untickedAfter', { name: name(item), owner: name(item.parent), user: who })}</p>`, { whisper: gmIds() });
+  const who = escName(String(G()?.users?.get?.(userId)?.name ?? ''));
+  await post(`<p><em>${tx('SR2E.Clinic99.gmOnly')}</em> ${tx('SR2E.Clinic99.untickedAfter', { name: cardName(item), owner: cardName(item.parent), user: who })}</p>`, { whisper: gmIds() });
 }
 
 export function registerClinic99(isLead: () => boolean): void {

@@ -19,7 +19,7 @@
  */
 import { SYSTEM_ID } from '../config/system.ts';
 import { t as tx, tKey, tCount } from '../helpers/i18n.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { userOwns } from '../rules/trust.ts';
 import { clearFlag } from '../helpers/flags.ts';
 import { descendantsOf, readLink, TRADE_NEST_HOOKS, NEST_FLAG } from '../rules/nesting942.ts';
@@ -199,7 +199,7 @@ export async function executePlan(from: any, to: any, plan: TransferPlan, r: Tra
 /** A whispered chat line saying what changed hands (to the GMs, the asking user and the receiver's players). */
 async function postLine(r: TransferRequest, from: any, to: any, what: string, user: any): Promise<void> {
   const owners = [...((game as any).users ?? [])].filter((u: any) => !u.isGM && userOwns(u, to)).map((u: any) => u.id);
-  const f = esc(from?.name ?? ''), t = esc(to?.name ?? ''), w = esc(what);
+  const f = escName(from?.name ?? ''), t = escName(to?.name ?? ''), w = escName(what);
   await ChatMessage.create({
     speaker: { alias: String(from?.name ?? '') },
     content: `<p class="sr2e-trade942-line"><i class="fa-solid fa-hand-holding-hand"></i> ${r.kind === 'loot' ? tx('SR2E.Trade.chatLoot', { from: f, to: t, what: w }) : r.kind === 'stash' ? tx('SR2E.Trade.chatStash', { from: f, to: t, what: w }) : tx('SR2E.Trade.chatGive', { from: f, to: t, what: w })}</p>`,
@@ -243,7 +243,7 @@ export async function applyTransferAsGm(raw: unknown, user: any, via: 'card' | '
 async function postTransferCard(r: TransferRequest, from: any, to: any): Promise<void> {
   const item = r.itemId !== undefined ? from?.items?.get?.(r.itemId) : null;
   const what = whatText(r, from);
-  const f = esc(from?.name ?? ''), t = esc(to?.name ?? ''), w = esc(what);
+  const f = escName(from?.name ?? ''), t = escName(to?.name ?? ''), w = escName(what);
   const me = (game as any).user?.id;
   await ChatMessage.create({
     speaker: (ChatMessage as any).getSpeaker?.({ actor: r.kind === 'loot' ? to : from }) ?? {},

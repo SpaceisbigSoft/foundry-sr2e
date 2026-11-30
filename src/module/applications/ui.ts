@@ -29,7 +29,7 @@ import { envRegions, regionHas, tokenPoint } from './regions.ts';
 import { exportTemplatesToCompendium, promptImportTemplates } from './qol.ts';
 import { SR2NewEntry } from './newentry.ts';
 import { pendingRequests, approveRequest, declineRequest, queueOn, requestsOf, describeRequestData, requestProblems, filerLabel } from './approvals.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { bindLower } from './lower.ts';
 import { underwayRows, projectAction } from './projects.ts';
 import { setupContext, SETUP_ACTIONS, bindSetupTab, setSetupRefresh } from './setup.ts';
@@ -851,7 +851,7 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!choice) return;
     await cls.updateMagicGroup(g.id, (x: any) => ({ ...x, breaches: [...x.breaches.filter((b: any) => b.uuid !== choice.who), { uuid: choice.who, strictureId: choice.st, at: sysNow() }] }));
     const text = g.strictures.find((s: any) => s.id === choice.st)?.text ?? '';
-    await ChatMessage.create({ speaker: { alias: g.name }, content: `<p><strong>${escHtml(fromUuidSync(choice.who)?.name ?? tx('SR2E.Card.Ui.aMember'))}</strong> ${tx('SR2E.Card.Ui.hasBrokenSStricture', { name: escHtml(g.name) })} <em>${escHtml(text)}</em>${tx('SR2E.Card.Ui.noSharedResourcesOrGroupInitiation')}</p>` });
+    await ChatMessage.create({ speaker: { alias: g.name }, content: `<p><strong>${escName(fromUuidSync(choice.who)?.name ?? tx('SR2E.Card.Ui.aMember'))}</strong> ${tx('SR2E.Card.Ui.hasBrokenSStricture', { name: escName(g.name) })} <em>${escName(text)}</em>${tx('SR2E.Card.Ui.noSharedResourcesOrGroupInitiation')}</p>` });
     SR2GmPanel.refresh();
   }
 

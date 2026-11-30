@@ -10,7 +10,7 @@ import {
 } from '../rules/inlinetest.ts';
 import { successTest, noticeTest, guessSkillAttribute, type TargetNumberModifier, type SuccessTestResult } from '../rules/index.ts';
 import { withRollMode } from '../documents/index.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
 import { SYSTEM_ID } from '../config/system.ts';
 import { onEveryDocument } from '../helpers/docs.ts';
@@ -107,8 +107,11 @@ async function plainTest(actor: any | null, label: string, dice: number, tn: num
   // v0.70.0: a bare number's "pool N" is extra dice, not a dice pool: rolled as ordinary dice (before, the card counted
   // them as pool dice that no pool paid for). Attribute and skill tests spend the real Combat Pool through the actor.
   const r = await successTest({ dice: dice + Math.max(0, Math.floor(Number(extra) || 0)), poolDice: 0, targetNumber: tn, modifiers, roll: foundryDice(rolls) });
-  const mods = esc(r.modifiers.map((m) => `${m.label} ${signedText(m.value)}`).join(', '));
-  const breakdown = tx('SR2E.Card.Inline.base', { baseTargetNumber: r.baseTargetNumber, part: mods ? `; ${mods}` : '', part2: r.targetNumberClamped ? tx('SR2E.Card.Inline.tnMinimum2') : '' });
+  const modsText = r.modifiers.map((m) => `${m.label} ${signedText(m.value)}`).join(', ');
+  // Audit 0.99.7 (SEC-B-3): the rows (labels can carry names) as escName text in the card, escHtml in the title.
+  const breakdownOf = (mods: string): string => tx('SR2E.Card.Inline.base', { baseTargetNumber: r.baseTargetNumber, part: mods ? `; ${mods}` : '', part2: r.targetNumberClamped ? tx('SR2E.Card.Inline.tnMinimum2') : '' });
+  const mods = escName(modsText);
+  const breakdown = breakdownOf(mods);
   const faces = r.dice.map((d) => `<span class="sr2e-die ${d.success ? 'hit' : 'miss'}">${esc(d.faces.join('+'))}${d.faces.length > 1 ? `=${d.total}` : ''}</span>`).join(' ');
   const outcome = r.botch ? `<strong class="sr2e-botch">${tx('SR2E.Card.Inline.disasterEveryDieIsA1')}</strong>` : `<strong>${tCount(r.successes, 'SR2E.Card.Inline.successes')}</strong>`;
   const banner = r.botch ? `<div class="sr2e-banner sr2e-banner-disaster">${tx('SR2E.Card.Inline.disaster')}</div>`
@@ -119,9 +122,9 @@ async function plainTest(actor: any | null, label: string, dice: number, tn: num
     // v0.94.1 (review): the actor's uuid, so a secret test finds its arming and an NPC's numbers can be hidden.
     flags: { [SYSTEM_ID]: { privacyKind: 'plain', actorUuid: String(actor?.uuid ?? '') } },
     content: `${banner}<div class="sr2e-roll">
-      <h3>${esc(label)}</h3>
+      <h3>${escName(label)}</h3>
       ${r.botch ? `<div class="sr2e-count sr2e-count-botch"><b>✕</b><span>${tx('SR2E.Card.Inline.disaster2')}</span></div>` : `<div class="sr2e-count"><b>${r.successes}</b><span>${tCount(r.successes, 'SR2E.Card.Inline.successes2')}</span></div>`}
-      <details class="sr2e-fold"><summary title="${tx('SR2E.Card.Inline.tn', { breakdown })}">${tx('SR2E.Card.Inline.diceVsTn', { totalDice: r.totalDice })} <strong>${r.targetNumber}</strong><span class="sr2e-sum-out"> · ${outcome}</span></summary>
+      <details class="sr2e-fold"><summary title="${tx('SR2E.Card.Inline.tn', { breakdown: breakdownOf(esc(modsText)) })}">${tx('SR2E.Card.Inline.diceVsTn', { totalDice: r.totalDice })} <strong>${r.targetNumber}</strong><span class="sr2e-sum-out"> · ${outcome}</span></summary>
       ${mods || r.targetNumberClamped ? `<p class="sr2e-breakdown"><em>${breakdown}</em></p>` : ''}
       <p class="sr2e-dice">${faces || `<em>${tx('SR2E.Card.Inline.noDice')}</em>`}</p></details>
     </div>`,

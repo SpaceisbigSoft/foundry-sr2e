@@ -13,7 +13,7 @@
 import { SYSTEM_ID } from '../config/system.ts';
 import { rollInfoFlag } from '../rules/rollinfo.ts';
 import { RULES } from '../rules/config.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { clearFlag } from '../helpers/flags.ts';
 import { storedXY } from '../helpers/tokenpos.ts';
@@ -34,7 +34,8 @@ const post = (content: string, extra: Record<string, unknown> = {}): Promise<any
 const speaker = (actor: any): any => { try { return (globalThis as any).ChatMessage.getSpeaker({ actor }); } catch { return {}; } };
 const gmIds = (): string[] => [...(G()?.users ?? [])].filter((u: any) => u.isGM).map((u: any) => String(u.id));
 const ownerIds = (a: any): string[] => [...(G()?.users ?? [])].filter((u: any) => u.isGM || a?.testUserPermission?.(u, 'OWNER')).map((u: any) => String(u.id));
-const name = (a: any): string => escHtml(String(a?.name ?? ''));
+/** Audit 0.99.7 (SEC-B-3): a name in chat-card text (escName). */
+const cardName = (a: any): string => escName(String(a?.name ?? ''));
 const whole = (v: unknown): number => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; };
 const uuidOk = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length < 400;
 
@@ -94,7 +95,7 @@ export async function psycheTick(a: any, time: number): Promise<boolean> {
     const r = { due: n };
     const k = String(e.kind ?? '');
     const hint = k === 'cyberphobia' ? tx('SR2E.MxLife97.Psyche.hintPhobia') : k === 'judas' ? tx('SR2E.MxLife97.Psyche.hintJudas') : k === 'conditioning' ? tx('SR2E.MxLife97.Psyche.hintConditioning') : tx('SR2E.MxLife97.Psyche.hint');
-    await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${tx('SR2E.MxLife97.Psyche.due', { name: name(a), label: escHtml(labelOf(k)), icName: escHtml(String(e.icName ?? '')), rating: whole(e.rating), n: r.due })}</p><p class="hint">${hint}</p><p><button type="button" data-sr2e-action="mxl97Recover">${tx('SR2E.MxLife97.Psyche.roll')}</button></p>`,
+    await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${tx('SR2E.MxLife97.Psyche.due', { name: cardName(a), label: escHtml(labelOf(k)), icName: escName(String(e.icName ?? '')), rating: whole(e.rating), n: r.due })}</p><p class="hint">${hint}</p><p><button type="button" data-sr2e-action="mxl97Recover">${tx('SR2E.MxLife97.Psyche.roll')}</button></p>`,
       { whisper: gmIds(), speaker: speaker(a), flags: { [SYSTEM_ID]: { mxl97Recover: { actorUuid: String(a.uuid ?? ''), key, tests: r.due } } } });
   }
   return due.length > 0;
@@ -142,7 +143,7 @@ export async function rollRecovery(actor: any, key: string, tests: number, o: { 
   let won = false;
   for (let i = 0; i < n && !won; i++) { const s = await successes(dice, tn, rolls); results.push(s); won = s > 0; }
   const label = escHtml(labelOf(kind));
-  const icName = escHtml(String(e.icName ?? ''));
+  const icName = escName(String(e.icName ?? ''));
   const shown = escHtml(results.join(', '));
   if (won) {
     const left = [...(actor.system?.matrix?.psyche ?? [])].filter((x: any) => !(M.recovers(x) && M.psycheKey(x) === key));
@@ -150,7 +151,7 @@ export async function rollRecovery(actor: any, key: string, tests: number, o: { 
     const sched: unknown = actor.getFlag?.(SYSTEM_ID, PSY_FLAG);
     if (Array.isArray(sched)) await actor.setFlag(SYSTEM_ID, PSY_FLAG, sched.filter((x: any) => x?.key !== key));
   }
-  const line = won ? tx('SR2E.MxLife97.Psyche.recovers', { name: name(actor), label, icName, dice, tn, results: shown }) : tx('SR2E.MxLife97.Psyche.stays', { name: name(actor), label, icName, dice, tn, results: shown });
+  const line = won ? tx('SR2E.MxLife97.Psyche.recovers', { name: cardName(actor), label, icName, dice, tn, results: shown }) : tx('SR2E.MxLife97.Psyche.stays', { name: cardName(actor), label, icName, dice, tn, results: shown });
   await post(`<p>${line}</p>`, { speaker: speaker(actor), rolls });
   return true;
 }
@@ -197,7 +198,7 @@ export async function paydataTick(a: any, time: number): Promise<number> {
       });
       await d.update({ 'system.files': files });
     }
-    await post(`<p>${tx('SR2E.MxLife97.Paydata.stale', { name: name(a), n: r.lost, files: escHtml(names.join(', ')), left: points.length - r.lost })}</p>`, { whisper: ownerIds(a), speaker: speaker(a) });
+    await post(`<p>${tx('SR2E.MxLife97.Paydata.stale', { name: cardName(a), n: r.lost, files: escName(names.join(', ')), left: points.length - r.lost })}</p>`, { whisper: ownerIds(a), speaker: speaker(a) });
   }
   if (r.since === null) { if (raw != null) await clearFlag(a, PAYDATA_FLAG); }
   else if (since !== r.since) await a.setFlag(SYSTEM_ID, PAYDATA_FLAG, r.since);
@@ -288,7 +289,7 @@ export async function cookInstall(c: any, actor: any = null): Promise<{ days: nu
   const tnMod = Math.floor(Number(c.cook97.tnMod) || 0);
   const { rolled, lines, sink } = await rollTasks(tasks, dice, tnMod);
   c.cook97.rolled = rolled;
-  await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${escHtml(String(c.name ?? ''))}: ${escHtml(lines.join(' '))}</p>`, { whisper: gmIds(), flags: { [SYSTEM_ID]: rollInfoFlag(sink) } }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card
+  await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${escName(String(c.name ?? ''))}: ${escHtml(lines.join(' '))}</p>`, { whisper: gmIds(), flags: { [SYSTEM_ID]: rollInfoFlag(sink) } }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card
   return { days: rolled.days, ok: rolled.ok, text: publicLine(rolled) };
 }
 
@@ -371,7 +372,7 @@ async function rollCookJob(actor: any, jobKey: string, pid: string, project: any
   const own = actor.cookDice97?.() ?? { dice: 0, tnMod: 0 };
   const { rolled, lines, sink } = await rollTasks(tasks, whole(own.dice), Math.floor(Number(own.tnMod) || 0));
   const extra = project ? ` ${rolled.ok ? tx('SR2E.MxLife97.Cook.gmAdded', { days: rolled.days }) : tx('SR2E.MxLife97.Cook.gmDropped')}` : rolled.ok ? '' : ` ${tx('SR2E.MxLife97.Cook.gmDoneAlready')}`;
-  await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${name(actor)} · ${escHtml(partName)}: ${escHtml(lines.join(' '))}${escHtml(extra)}</p>`, { whisper: gmIds(), flags: { [SYSTEM_ID]: { cook97Job: jobKey, ...rollInfoFlag(sink) } } }); // SEC-A-1: no rolls (the dice are in the text)
+  await post(`<p><em>${tx('SR2E.MxLife97.gmOnly')}</em> ${cardName(actor)} · ${escName(partName)}: ${escHtml(lines.join(' '))}${escHtml(extra)}</p>`, { whisper: gmIds(), flags: { [SYSTEM_ID]: { cook97Job: jobKey, ...rollInfoFlag(sink) } } }); // SEC-A-1: no rolls (the dice are in the text)
   if (project && rolled.ok) {
     const hours = rolled.days * 24;
     await actor.retimeProject?.(pid, Number(project.hours ?? 0) + hours);
@@ -379,7 +380,7 @@ async function rollCookJob(actor: any, jobKey: string, pid: string, project: any
     await actor.setFlag?.(SYSTEM_ID, COOK_HOURS_FLAG, { ...(m && typeof m === 'object' ? m : {}), [pid]: hours });
   } else if (project) {
     await actor.cancelProject?.(pid);
-    await post(`<p>${name(actor)} · ${escHtml(partName)}: ${escHtml(publicLine(rolled))}</p>`, { whisper: ownerIds(actor), speaker: speaker(actor) });
+    await post(`<p>${cardName(actor)} · ${escName(partName)}: ${escHtml(publicLine(rolled))}</p>`, { whisper: ownerIds(actor), speaker: speaker(actor) });
   }
   return { ok: true };
 }
@@ -428,16 +429,16 @@ export async function complexFormTask(actor: any, o: { name: string; kind: strin
   const at = actor?.system?.attributes ?? {};
   const bonus = M.otakuTaskBonus(Number(at.intelligence?.total ?? 0), Number(at.charisma?.total ?? 0));
   const task = M.complexFormTask({ kind: o.kind, rating: o.rating, bonus, successes: s, waste2d6: s > 0 ? 7 : await twoD6(sink) });
-  const form = escHtml(o.name);
-  if (!task.done) { await post(`<p>${tx('SR2E.MxLife97.Form.failed', { name: name(actor), form, tn: task.tn, days: task.days, base: task.base })}</p>`, { speaker: speaker(actor), rolls: sink }); return false; }
+  const form = escName(o.name);
+  if (!task.done) { await post(`<p>${tx('SR2E.MxLife97.Form.failed', { name: cardName(actor), form, tn: task.tn, days: task.days, base: task.base })}</p>`, { speaker: speaker(actor), rolls: sink }); return false; }
   const data = { name: o.name, type: 'program', system: { kind: o.kind, rating: o.rating, size: 0, loaded: true, erased: false, damageLevel: o.damageLevel || 'M', complexForm: true } };
   if (actor.waitsFor?.('matrix')) {
     await actor.startProject({ kind: 'code', area: 'matrix', label: tx('SR2E.MxLife97.Form.project', { form: o.name }), hours: task.days * 24, effect: { creates: [data] } });
-    await post(`<p>${tx('SR2E.MxLife97.Form.underWay', { name: name(actor), form, size: task.size, base: task.base, tn: task.tn, s, bonus, days: task.days })}</p>`, { speaker: speaker(actor), rolls: sink });
+    await post(`<p>${tx('SR2E.MxLife97.Form.underWay', { name: cardName(actor), form, size: task.size, base: task.base, tn: task.tn, s, bonus, days: task.days })}</p>`, { speaker: speaker(actor), rolls: sink });
     return true;
   }
   await actor.createEmbeddedDocuments('Item', [data], { sr2eComplexForm: true });
-  await post(`<p>${tx('SR2E.MxLife97.Form.done', { name: name(actor), form, size: task.size, base: task.base, tn: task.tn, s, bonus, days: task.days })}</p>`, { speaker: speaker(actor), rolls: sink });
+  await post(`<p>${tx('SR2E.MxLife97.Form.done', { name: cardName(actor), form, size: task.size, base: task.base, tn: task.tn, s, bonus, days: task.days })}</p>`, { speaker: speaker(actor), rolls: sink });
   return true;
 }
 

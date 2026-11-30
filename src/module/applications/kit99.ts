@@ -5,7 +5,7 @@
  * which rolls the officer's test on the GM's client (Shadowtech p. 103). Nothing here writes a document: the police
  * check only posts a card whispered to the GMs.
  */
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tKey, tCount } from '../helpers/i18n.ts';
 import { successTest, type SuccessTestResult, type TargetNumberModifier } from '../rules/dice.ts';
 import { searchTargets, searchFinds, type SearchTarget } from '../rules/armory.ts';
@@ -208,13 +208,13 @@ export async function policeCheck(subject: any, o: { dice: number; enforcement: 
     const outcome = K.policeOutcome(r.successes);
     const catNote = i.catalogue === null ? '' : SPACE + tx('SR2E.Kit99.Police.catalogue', { n: i.catalogue });
     results.push({ name: i.name, tn, successes: r.successes, outcome });
-    lines.push(`${LI_OPEN}${tx('SR2E.Kit99.Police.row', { name: escHtml(i.name), code: escHtml(K.legalityText(i.code, i.category)), tn, dice: escHtml(diceText(r) || '-'), successes: tCount(r.successes, 'SR2E.Card.Actor.successes') })}${catNote} <strong>${escHtml(tKey(`SR2E.Kit99.Police.${outcome}`))}</strong>${LI_CLOSE}`);
+    lines.push(`${LI_OPEN}${tx('SR2E.Kit99.Police.row', { name: escName(i.name), code: escHtml(K.legalityText(i.code, i.category)), tn, dice: escHtml(diceText(r) || '-'), successes: tCount(r.successes, 'SR2E.Card.Actor.successes') })}${catNote} <strong>${escHtml(tKey(`SR2E.Kit99.Police.${outcome}`))}</strong>${LI_CLOSE}`);
   }
   const legal: string[] = subject.legalNotes?.(results.filter((x) => x.outcome === 'press').map((x) => x.name)) ?? [];
-  const head = tx('SR2E.Kit99.Police.head', { subject: escHtml(String(subject.name ?? '')), officer: escHtml(o.officer || tx('SR2E.Kit99.Police.anOfficer')), dice, enforcement: int(o.enforcement, -3, 3, 0) });
+  const head = tx('SR2E.Kit99.Police.head', { subject: escName(String(subject.name ?? '')), officer: escName(o.officer || tx('SR2E.Kit99.Police.anOfficer')), dice, enforcement: int(o.enforcement, -3, 3, 0) });
   const empty = o.all ? tx('SR2E.Kit99.Police.nothing') : tx('SR2E.Kit99.Police.nothingShown');
   const body = items.length ? `<ul>${lines.join('')}</ul>` : `<p>${empty}</p>`;
-  const notes = legal.length ? `<ul class="sr2e-legal">${legal.map((x) => LI_OPEN + escHtml(x) + LI_CLOSE).join('')}</ul>` : '';
+  const notes = legal.length ? `<ul class="sr2e-legal">${legal.map((x) => LI_OPEN + escName(x) + LI_CLOSE).join('')}</ul>` : '';
   // v0.99.1 (live run): no rolls on the GM-only card: Foundry sends a message's roll data to every client (a player's
   // console showed the items, TNs and results) and Dice So Nice would show them; the dice are in the card's text.
   await (globalThis as any).ChatMessage.create({ content: `<p><em>${tx('SR2E.Kit99.gmOnly')}</em> ${head}</p>${body}${notes}<p class="hint">${tx('SR2E.Kit99.Police.hint')}</p>`, whisper: gmIds(), blind: true });

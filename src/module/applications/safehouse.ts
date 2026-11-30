@@ -15,7 +15,7 @@ import {
   searchTarget, searchDays, safehouseHostData, siteDevicesFor, lifestyleOf,
 } from '../rules/index.ts';
 import { SR2Actor } from '../documents/index.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -256,7 +256,7 @@ export class SR2SafehouseSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     if (!payer) return;
     if (!(await payer.adjustNuyen(-choice.amount, `Building ${h.name}`))) return;
     await h.update({ 'system.buildPaid': Number(h.system.buildPaid ?? 0) + choice.amount });
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: payer }), content: `<p><strong>${esc(payer.name)}</strong> ${tx('SR2E.Card.Safehouse.paysTowardsBuilding', { yen: yen(choice.amount) })} <strong>${esc(h.name)}</strong>${choice.amount >= owed ? tx('SR2E.Card.Safehouse.nowPaidFor') : tx('SR2E.Card.Safehouse.stillOwed', { yen: yen(owed - choice.amount) })}.</p>` });
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: payer }), content: `<p><strong>${escName(payer.name)}</strong> ${tx('SR2E.Card.Safehouse.paysTowardsBuilding', { yen: yen(choice.amount) })} <strong>${escName(h.name)}</strong>${choice.amount >= owed ? tx('SR2E.Card.Safehouse.nowPaidFor') : tx('SR2E.Card.Safehouse.stillOwed', { yen: yen(owed - choice.amount) })}.</p>` });
   }
 
   static async #onPayUpkeep(this: SR2SafehouseSheet) {
@@ -281,7 +281,7 @@ export class SR2SafehouseSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       if (!(await payer.adjustNuyen(-p.cost, tCount(Number(choice.months), 'SR2E.App.Safehouse.upkeepMonthS', { name: h.name })))) return;
     }
     await h.update({ 'system.paidUntil': p.paidUntil });
-    await ChatMessage.create({ speaker: payer ? ChatMessage.getSpeaker({ actor: payer }) : { alias: h.name }, content: `<p>${tx('SR2E.Card.Safehouse.monthSOfUpkeepOn', { part: payer ? `<strong>${esc(payer.name)}</strong> ${tx('SR2E.Card.Safehouse.pays')}` : tx('SR2E.Card.Safehouse.paid'), yen: yen(p.cost), choiceMonths: esc(choice.months) })} <strong>${esc(h.name)}</strong>.</p>` });
+    await ChatMessage.create({ speaker: payer ? ChatMessage.getSpeaker({ actor: payer }) : { alias: h.name }, content: `<p>${tx('SR2E.Card.Safehouse.monthSOfUpkeepOn', { part: payer ? `<strong>${escName(payer.name)}</strong> ${tx('SR2E.Card.Safehouse.pays')}` : tx('SR2E.Card.Safehouse.paid'), yen: yen(p.cost), choiceMonths: esc(choice.months) })} <strong>${escName(h.name)}</strong>.</p>` });
   }
 
   // ---------------------------------------------------------------- Linked actors
@@ -413,16 +413,16 @@ export class SR2SafehouseSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     const r = await (SR2Actor as any).gmRoll({ dice: choice.dice, targetNumber: t.tn, modifiers: t.modifiers, label: who ? tx('SR2E.App.Safehouse.searchesFor', { who: who.name, name: h.name }) : tx('SR2E.App.Safehouse.searchingFor', { name: h.name }) });
     const days = searchDays(r.successes);
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-    await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Safehouse.gm') }, whisper: gms, content: `<p><em>${tx('SR2E.Card.Safehouse.gmOnly')}</em> · ${days == null ? `<strong>${esc(h.name)}</strong> ${tx('SR2E.Card.Safehouse.isNotFound')}` : `<strong>${esc(h.name)}</strong> ${tx('SR2E.Card.Safehouse.isFoundIn')} <strong>${tx('SR2E.Card.Safehouse.dayS', { days })}</strong> ${tx('SR2E.Card.Safehouse.ofLooking')}`}</p>` });
+    await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Safehouse.gm') }, whisper: gms, content: `<p><em>${tx('SR2E.Card.Safehouse.gmOnly')}</em> · ${days == null ? `<strong>${escName(h.name)}</strong> ${tx('SR2E.Card.Safehouse.isNotFound')}` : `<strong>${escName(h.name)}</strong> ${tx('SR2E.Card.Safehouse.isFoundIn')} <strong>${tx('SR2E.Card.Safehouse.dayS', { days })}</strong> ${tx('SR2E.Card.Safehouse.ofLooking')}`}</p>` });
   }
 
   static async #onPostSummary(this: SR2SafehouseSheet) {
     const h: any = this.document;
     const d = h.system.derived;
-    const lines = (d.lines as any[]).filter((l) => !l.duplicate).map((l) => `${esc(l.label)}${l.rated ? ` ${esc(l.rating)}` : ''}`);
+    const lines = (d.lines as any[]).filter((l) => !l.duplicate).map((l) => `${escName(l.label)}${l.rated ? ` ${esc(l.rating)}` : ''}`);
     await ChatMessage.create({
       speaker: { alias: h.name },
-      content: `<h3>${esc(h.name)}</h3><p>${esc(d.size.label)} · ${esc(d.location.label)}${h.system.address ? ` · ${esc(h.system.address)}` : ''}</p>
+      content: `<h3>${escName(h.name)}</h3><p>${esc(d.size.label)} · ${esc(d.location.label)}${h.system.address ? ` · ${escName(h.system.address)}` : ''}</p>
         <p>${tx('SR2E.Card.Safehouse.comfortSecurityConcealmentBarrier', { lifeLabel: esc(lifeLabel(d.comfort)), security: esc(d.security), concealment: esc(d.concealment), barrier: esc(d.barrier), part: d.ward ? tx('SR2E.Card.Safehouse.ward', { ward: esc(d.ward) }) : '' })}</p>
         <p>${tx('SR2E.Card.Safehouse.builtForUpkeepMonthSpace', { yen: yen(d.buildCost), yen2: yen(d.upkeep), spaceUsed: esc(d.spaceUsed), space: esc(d.space) })}</p>
         ${lines.length ? `<p>${lines.join(', ')}</p>` : ''}`,
