@@ -233,14 +233,14 @@ export function failedForSize(e: unknown): boolean {
  */
 function readFailNotice(e: unknown, tooLarge = false): void {
   console.error('sr2e | import a file: the files could not be read', e);
-  ui.notifications.error(tx(tooLarge || failedForSize(e) ? 'SR2E.App.ImportFile.tooLarge' : 'SR2E.App.ImportFile.couldNotRead'), { permanent: true });
+  ui.notifications.error(tooLarge || failedForSize(e) ? tx('SR2E.App.ImportFile.tooLarge') : tx('SR2E.App.ImportFile.couldNotRead'), { permanent: true });
 }
 
 /** The summary, or a short note when reading the tables failed ("too large" only when that is why). */
 function safeSummary(s: Session): string {
   try { return summaryHtml(s); } catch (e) {
     console.error('sr2e | import a file: the summary could not be built', e);
-    return `<p class="sr2e-warn">${esc(tx(s.routed.tooLarge || failedForSize(e) ? 'SR2E.App.ImportFile.tooLarge' : 'SR2E.App.ImportFile.couldNotRead'))}</p>`;
+    return `<p class="sr2e-warn">${esc(s.routed.tooLarge || failedForSize(e) ? tx('SR2E.App.ImportFile.tooLarge') : tx('SR2E.App.ImportFile.couldNotRead'))}</p>`;
   }
 }
 
