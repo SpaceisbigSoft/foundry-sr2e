@@ -157,11 +157,6 @@ export function riggerDeckingPenalty(o: { vcr: number; datajacks: number }): { t
   return { tn: 1, pool: whole(o.vcr) };
 }
 
-/** How many datajacks a list of installed cyberware names holds (a datajack's name contains "datajack"). */
-export function datajackCount(names: readonly string[]): number {
-  return (names ?? []).filter((n) => /datajack/i.test(String(n ?? ''))).length;
-}
-
 /**
  * How many datajacks a list of installed ware items holds (v0.98.0 fix P10): an item of the datajack kind
  * (`system.kind`, as the ware lists and the cyberware rules elsewhere count it) or with "datajack" in its name.
@@ -239,12 +234,6 @@ export function deviceRating98(d: { kind: string; lockType?: string }, levels: R
 /** The site's CCSS rating by its surveillance level (CSH p. 100), 0 below level 3. */
 export function ccssRating98(levels: Record<string, number>, high = false): number {
   return TECH_RATINGS_98.ccss[Math.min(4, whole(levels?.surveillance))]![high ? 1 : 0];
-}
-
-/** Equipment first available at a lower level than the one chosen rates twice the chosen level (CSH p. 94). */
-export function lowerLevelRating(chosen: number, firstAvailable: number): number {
-  const c = Math.min(4, whole(chosen));
-  return whole(firstAvailable) < c ? c * 2 : c;
 }
 
 // ---------------------------------------------------------------- Repair parts (Rigger 2 p. 26)

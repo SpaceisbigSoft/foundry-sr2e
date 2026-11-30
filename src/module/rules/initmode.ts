@@ -164,7 +164,8 @@ export interface OrderedAction { id: string; score: number; pass: number }
 /**
  * The whole Combat Turn's actions in order, from the rolled totals: who acts, at what score, in which pass (0-based).
  * Eligible entries with a score act; `compare` breaks ties (default: score, then `ties`, as compareInitiative), then
- * the id. Bounded: at most 100 passes.
+ * the id. Bounded: at most 100 passes. Not called in play (SR2Combat orders turn by turn with passFloor and
+ * passEndScores): it is the tests' model of a whole turn, built from those same pieces (v0.99.7 audit DEAD-3).
  */
 export function initiativeOrder(entries: readonly InitEntry[], mode: InitiativeMode, opts: { step?: number; compare?: (a: InitEntry, b: InitEntry) => number } = {}): OrderedAction[] {
   const step = Math.max(1, Math.floor(Number(opts.step ?? 10)) || 10);

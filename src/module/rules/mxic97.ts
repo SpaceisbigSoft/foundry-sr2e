@@ -85,17 +85,6 @@ export function improvisedLevel(successes: number): DamageLevel | null {
   return s >= 4 ? 'D' : s === 3 ? 'S' : s === 2 ? 'M' : s === 1 ? 'L' : null;
 }
 
-/** An improvised attack waiting to be used, as stored on the decker. */
-export interface Improvised { power: number; level: DamageLevel | ''; evasion: number; bod: number; hostUuid: string }
-
-/** The stored improvised attack (null when none or malformed). */
-export function improvisedOf(raw: unknown): Improvised | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const r: any = raw;
-  const level = ['L', 'M', 'S', 'D'].includes(r.level) ? r.level as DamageLevel : '';
-  return { power: Math.min(30, whole(r.power)), level, evasion: Math.min(30, whole(r.evasion)), bod: Math.min(30, whole(r.bod)), hostUuid: str(r.hostUuid) };
-}
-
 /** The persona's crippled points after giving back an improvised attack's points (never below 0). */
 export function giveBack(crippled: Record<string, number>, imp: { evasion: number; bod: number }): Record<string, number> {
   const c = { bod: 0, evasion: 0, masking: 0, sensors: 0, ...(crippled ?? {}) };
@@ -150,12 +139,6 @@ export function maneuverAfter(raw: unknown, o: { kind: 'position' | 'parry' | 'e
     st.evade = [...st.evade, { vs: o.vs, tallyAt: whole(o.tally), hostUuid: o.hostUuid }].slice(-LIST_CAP);
   }
   return { state: st, entryId, who: w.who, net: w.net };
-}
-
-/** The best entry of a list against `vs` in this host that the opponent has not used up yet (`used`: their ids). */
-export function bestEntry(list: readonly MxEntry[], vs: string, hostUuid: string, used: readonly string[] = []): MxEntry | null {
-  return list.filter((e) => e.vs === vs && e.hostUuid === hostUuid && e.net > 0 && !used.includes(e.id))
-    .reduce<MxEntry | null>((b, e) => (!b || e.net > b.net ? e : b), null);
 }
 
 /** An attacker's used-up entry ids after this attack (newest kept). */
@@ -244,11 +227,6 @@ export function poisonTest(rating: number, computer: number): { dice: number; tn
 }
 
 // ---------------------------------------------------------------- Data bombs and Defuse (VR2 pp. 41, 96)
-
-/** The subsystem whose rating is the defuse test's TN (VR2 p. 41): the file's (Files) or the bomb's own. */
-export function defuseSubsystem(o: { fileBomb: boolean; bombSubsystem?: string | null }): string {
-  return o.fileBomb ? 'files' : String(o.bombSubsystem || 'files');
-}
 
 /** Whether a failed defuse sets the bomb off (VR2 p. 41: all the dice came up 1). */
 export function defuseBlows(dice: ReadonlyArray<{ total?: number; result?: number }>): boolean {

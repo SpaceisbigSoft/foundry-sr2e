@@ -158,7 +158,6 @@ describe('the rigger\'s decking penalty (Rigger 2 p. 16)', () => {
     assert.deepEqual(X.riggerDeckingPenalty({ vcr: 2, datajacks: 1 }), { tn: 1, pool: 2 });
     assert.deepEqual(X.riggerDeckingPenalty({ vcr: 2, datajacks: 2 }), { tn: 0, pool: 0 });
     assert.deepEqual(X.riggerDeckingPenalty({ vcr: 0, datajacks: 0 }), { tn: 0, pool: 0 });
-    assert.equal(X.datajackCount(['Datajack', 'Control rig', 'Rigger datajack']), 2);
   });
   test('v971: no penalty', (t) => {
     t.after(oldWay({ 'VSEC_V98.riggerDecking': 'v971' }));
@@ -209,8 +208,6 @@ describe('the security ratings (CSH pp. 94–100)', () => {
     assert.equal(X.deviceRating98({ kind: 'gas' }, levels), null);
     assert.equal(X.ccssRating98(levels), 3);
     assert.equal(X.ccssRating98({ surveillance: 2 }), 0);
-    assert.equal(X.lowerLevelRating(3, 1), 6);
-    assert.equal(X.lowerLevelRating(3, 3), 3);
   });
   test('v971: not built', (t) => {
     t.after(oldWay({ 'VSEC_V98.ratings': 'v971' }));
@@ -298,7 +295,6 @@ describe('vehicle design (Rigger 2 pp. 108–114, 170–171)', () => {
 describe('review fixes (v0.98.0 fix vsec): datajacks, modification prices, the Install dialog', () => {
   test('P10: a datajack counts by its kind or its name', () => {
     assert.equal(X.datajackCountOf([{ name: 'Rigger jack', system: { kind: 'datajack' } }, { name: 'Data-jack (alpha)' }, { name: 'Smartlink', system: { kind: 'smartlink' } }]), 2);
-    assert.equal(X.datajackCount(['Rigger jack']), 0, 'the names alone miss it');
   });
   test('C8a: an installed table modification with no cost is priced at the level it reached, not one more', (t) => {
     const sys = { body: 3, sensor: 3, cost: 40000 };
