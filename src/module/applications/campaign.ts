@@ -38,9 +38,24 @@ export const CAMPAIGN_STEPS: SR2Step[] = CAMPAIGN_STEP_DEFS.map((d) => {
 
 // ---------------------------------------------------------------- The journal
 
-/** A document this system made for the campaign setup (a duplicate or an import keeps the flag and is left alone). */
-export const isCampaignDoc = (d: any): boolean => Boolean(d?.flags?.[SYSTEM.id]?.[CAMPAIGN_FLAG] ?? d?.getFlag?.(SYSTEM.id, CAMPAIGN_FLAG))
-  && !d?._stats?.duplicateSource && !d?._stats?.compendiumSource;
+/** The ids of the journal and folder this system made (a GM-only world setting). */
+function madeIds(): { journal: string; folder: string } {
+  try {
+    const v: any = (game as any).settings.get(SYSTEM.id, 'campaignJournal') ?? {};
+    return { journal: typeof v.journal === 'string' ? v.journal : '', folder: typeof v.folder === 'string' ? v.folder : '' };
+  } catch { return { journal: '', folder: '' }; }
+}
+
+/**
+ * A document this system made for the campaign setup: the flag AND its id in the GM-written setting (review M1: a
+ * player who owns a journal can set the flag, but can't write a world setting). A duplicate or an import is left alone.
+ */
+export const isCampaignDoc = (d: any): boolean => {
+  if (!(d?.flags?.[SYSTEM.id]?.[CAMPAIGN_FLAG] ?? d?.getFlag?.(SYSTEM.id, CAMPAIGN_FLAG))) return false;
+  if (d?._stats?.duplicateSource || d?._stats?.compendiumSource) return false;
+  const ids = madeIds();
+  return Boolean(d?.id) && (d.id === ids.journal || d.id === ids.folder);
+};
 
 /** The campaign journal and its folders in this world. */
 export function campaignDocuments(): { journal: any[]; folders: any[] } {
@@ -71,6 +86,7 @@ export async function createCampaignJournal(): Promise<any> {
       const J: any = (globalThis as any).JournalEntry;
       entry = await J.create({ name: tx('SR2E.Campaign.journalName'), folder: folder?.id ?? null, flags: FLAG, ownership: { default: 0 },
         pages: campaignPages(tRaw, campaignTicks()) });
+      await (game as any).settings.set(SYSTEM.id, 'campaignJournal', { journal: entry?.id ?? '', folder: folder?.id ?? '' });
     }
     try { entry?.sheet?.render?.({ force: true }); } catch { /* no sheet */ }
     return entry;
@@ -135,10 +151,9 @@ async function tool(id: string): Promise<void> {
 export const CAMPAIGN_ACTIONS: Record<CampaignAct, () => Promise<unknown>> = {
   tour: async () => { const { startTour } = await import('./tours.ts'); return startTour('campaign-setup'); },
   demo: async () => {
-    const { createDemo } = await import('./demo.ts');
-    ui.notifications?.info?.(tx('SR2E.Notify.Setup.creatingTheDemo'));
-    const msg = await createDemo();
-    if (msg) ui.notifications?.info?.(escHtml(msg));
+    // The GM panel's own button (review: it refreshes an open Setup view, and asks nothing because it only adds).
+    const { SETUP_ACTIONS } = await import('./setup.ts');
+    return (SETUP_ACTIONS as any).demoCreate?.call(null, new Event('click'), document.body);
   },
   rules: () => setupAt('.sr2e-rules-source'),
   houseRules: () => tool('houseRules'),

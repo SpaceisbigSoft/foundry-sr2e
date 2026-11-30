@@ -87,7 +87,7 @@ export class SR2System {
     });
     Hooks.once("ready", () => {
       // 0.99.7 (tours, H1): a new world gets the welcome instead of the updates' report.
-      void runMigrations().then((isNew) => { if (isNew) void showWelcome(); });
+      void runMigrations().then((isNew) => { if (isNew) void showWelcome(); }).catch((err) => console.warn('sr2e | migrations', err));
       // Macros and other modules: game.sr2e.useItem(uuid) opens an item's dialog (v0.36.0).
       (game as any).sr2e = {
         useItem, runSheetAction, syncTokenVision, gmPanel: (tab?: string) => SR2GmPanel.open(tab), undo: () => SR2Undo.undoLast(), undoLog: SR2Undo, npcGenerator: (kind?: any) => SR2NpcGenerator.open(kind), postItem: postItemToChat,

@@ -28,6 +28,8 @@ export function initiativeModeChanged(): void {
   try {
     for (const c of ((game as any).combats?.contents ?? [])) (c as any).setupTurns?.();
     (ui as any).combat?.render?.();
+    // 0.99.7 (tours review): the Setup view's Initiative select follows a change made elsewhere.
+    void import('./ui.ts').then((m: any) => m.SR2GmPanel?.refresh?.()).catch(() => { /* no panel */ });
   } catch (err) { console.warn('sr2e | initiative mode', err); }
 }
 

@@ -74,7 +74,7 @@ const ADD_STEPS: SR2Step[] = [
   { id: 'search', title: () => tx('SR2E.App.Tours.findAndTick'), body: () => `<p>${tx('SR2E.App.Tours.searchBody')}</p>`, target: '.sr2e-add-search' },
   { id: 'pay', title: () => tx('SR2E.App.Tours.howToPay'), body: () => `<p>${tx('SR2E.App.Tours.payBody', { pay: L('SR2E.UI.pay2'), upkeep: L('SR2E.App.Sheets.upkeep'), underWay: L('SR2E.App.Tours.underWay') })}</p>`, target: '.sr2e-add-payment' },
   { id: 'find', title: () => tx('SR2E.App.Tours.findTitle'), body: () => `<p>${tx('SR2E.App.Tours.findBody', { findBuy: L('SR2E.App.Shop.findAndBuy'), findTicked: L('SR2E.UI.findTicked') })}</p>`, target: '.sr2e-add-go' },
-  { id: 'haggle', title: () => tx('SR2E.App.Tours.haggleTitle'), body: () => `<p>${tx('SR2E.App.Tours.haggleBody', { buy: L('SR2E.App.Tours.buyLabel'), haggle: L('SR2E.Card.Actor.haggle') })}</p>`, target: '.sr2e-add-note, .sr2e-add-foot' },
+  { id: 'haggle', title: () => tx('SR2E.App.Tours.haggleTitle'), body: () => `<p>${tx('SR2E.App.Tours.haggleBody', { buy: L('SR2E.App.Tours.buyLabel'), haggle: L('SR2E.Card.Actor.haggle') })}</p>`, target: '.sr2e-add-payment, .sr2e-add-foot' },
   { id: 'approval', title: () => tx('SR2E.App.Tours.approvalTitle'), body: () => `<p>${tx('SR2E.App.Tours.approvalBody', { requests: L('SR2E.App.Ui.tabRequests') })}</p>`, target: '.sr2e-approval-note, .sr2e-add-foot' },
   { id: 'kits', title: () => tx('SR2E.App.Tours.kitsTabTitle'), body: () => `<p>${tx('SR2E.App.Tours.kitsTabBody', { kits: L('SR2E.App.Tours.kitsTab') })}</p>`, target: '.sr2e-add-tab[data-type="kit"], .sr2e-add-tabs' },
 ];
@@ -245,9 +245,13 @@ function tourClass(): any {
         ...(def.tab ? [`section.sr2e-tab[data-tab="${def.tab}"]`] : [])];
       let sel = '';
       let el: Element | null = null;
+      // The first VISIBLE match (hidden copies, such as an inactive sidebar tab's buttons, come first in the DOM):
+      // it is marked so Foundry's Tour, which takes the first match of the selector, finds the same element.
+      for (const m of document.querySelectorAll('[data-sr2e-tour-target]')) m.removeAttribute('data-sr2e-tour-target');
       for (const t of tries) {
-        const found = root.querySelector(t);
-        if (shown(found)) { sel = `${scope} ${t}`; el = found; break; }
+        let found: Element | null = null;
+        try { found = [...root.querySelectorAll(t)].find((e) => shown(e)) ?? null; } catch { found = null; }
+        if (found) { found.setAttribute('data-sr2e-tour-target', ''); sel = '[data-sr2e-tour-target]'; el = found; break; }
       }
       if (!el) { sel = scope; el = root; }
       step.selector = sel;

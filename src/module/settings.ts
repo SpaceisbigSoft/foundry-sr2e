@@ -1882,6 +1882,9 @@ export function registerSettings(): void {
   game.settings.register(SYSTEM.id, "tokenSetup", { scope: "world", config: false, type: Object, default: {} });
   // 0.99.7 (tours): the "Set up your campaign" journal's Done ticks (step id → true; applications/campaign.ts).
   game.settings.register(SYSTEM.id, "campaignSetup", { scope: "world", config: false, type: Object, default: {} });
+  // 0.99.7 (tours review M1): the ids of the journal and folder this system made (world settings are GM-written,
+  // so a journal a player flags by hand is never taken for it).
+  game.settings.register(SYSTEM.id, "campaignJournal", { scope: "world", config: false, type: Object, default: {} });
   // v0.66.0: Item Piles and Health Estimate support (on by default when those modules are active).
   game.settings.register(SYSTEM.id, "moduleSupport", {
     name: "SR2E.Settings.moduleSupport.Name",

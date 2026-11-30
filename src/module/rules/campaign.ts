@@ -15,6 +15,7 @@ export const CAMPAIGN_FLAG = 'campaignSetup';
 /** The world setting with the journal's "Done" ticks (step id → true). */
 export const CAMPAIGN_SETTING = 'campaignSetup';
 /** The enricher's pattern: `@SR2Campaign[act]` or `@SR2Campaign[tick:step]`, with an optional `{label}`. */
+// The third group ({label}) is read by nothing on purpose: a link's label always comes from its action's lang key.
 export const CAMPAIGN_PATTERN = /@SR2Campaign\[([A-Za-z]+)(?::([A-Za-z]+))?\](?:\{([^}]*)\})?/g;
 /** The enricher's name, read from its pattern (one place to change it). */
 export const CAMPAIGN_ENRICHER = CAMPAIGN_PATTERN.source.slice(1, CAMPAIGN_PATTERN.source.indexOf('\\['));
@@ -25,8 +26,6 @@ export const CAMPAIGN_ACTS = [
   'players', 'tokens', 'sceneBuilder', 'npcGenerator', 'combat', 'demoFight', 'checklist', 'remove',
 ] as const;
 export type CampaignAct = typeof CAMPAIGN_ACTS[number];
-/** The acts that write to the world (the demo, removing this journal); ticking a step writes the setting too. */
-export const CAMPAIGN_WRITING_ACTS: readonly CampaignAct[] = ['demo', 'remove'];
 
 export type CampaignWindow = 'gm' | 'sheet' | 'add' | 'sidebar';
 
@@ -52,12 +51,12 @@ export const CAMPAIGN_STEP_DEFS: readonly CampaignStepDef[] = [
   { id: 'rules', gmTab: 'setup', target: '.sr2e-rules-source', acts: ['rules'],
     labels: { book: 'SR2E.Settings.rulesSource.Choices.book', revamp: 'SR2E.Settings.rulesSource.Choices.urr', rules: 'SR2E.UI.rulesSource', setup: SETUP } },
   { id: 'houseRules', gmTab: 'setup', target: '.sr2e-house-rules-open', acts: ['houseRules'],
-    labels: { edit: 'SR2E.Settings.houseRulesMenu.Label' } },
+    labels: { edit: 'SR2E.UI.editHouseRules' } },
   { id: 'initiative', gmTab: 'setup', target: '.sr2e-initiative-mode', acts: ['initiative'],
     labels: { sr2: 'SR2E.App.InitMode.sr2', sr3: 'SR2E.App.InitMode.sr3', sr1: 'SR2E.App.InitMode.sr1', initiative: 'SR2E.App.InitMode.label', setup: SETUP } },
   { id: 'catalogue', gmTab: 'setup', target: '.sr2e-catalogue [data-action="catImportFile"]', acts: ['catalogue'],
     labels: { import: 'SR2E.ImportFile997.button', catalogue: 'SR2E.UI.itemCatalogue', setup: SETUP } },
-  { id: 'characters', window: 'sidebar', sidebarTab: 'actors', target: 'button[data-action="createEntry"]', acts: ['createActor', 'permissions', 'sheetTour'],
+  { id: 'characters', window: 'sidebar', sidebarTab: 'actors', target: '#actors button[data-action="createEntry"], button[data-action="createEntry"]', acts: ['createActor', 'permissions', 'sheetTour'],
     labels: { wizard: 'SR2E.UI.createCharacter', creation: 'SR2E.App.Sheets.creation' } },
   { id: 'players', gmTab: 'setup', target: '.sr2e-assign', acts: ['players'],
     labels: { players: 'SR2E.UI.playersAndCharacters', save: 'SR2E.UI.saveWhoPlaysWhom', setup: SETUP } },

@@ -145,17 +145,33 @@ describe('campaign setup: the tour and the journal in a world', () => {
     assert.equal(data.name, en('SR2E.Campaign.journalName'));
     assert.equal(data.pages.length, CAMPAIGN_STEP_IDS.length + 1);
     assert.ok(entry);
-    assert.deepEqual(writes, ['Folder.create', 'JournalEntry.create']);
+    assert.deepEqual(writes, ['Folder.create', 'JournalEntry.create', 'settings.set']);
+    const ids = made.find((m) => m.what === 'settings.set')!.args;
+    assert.equal(ids[1], 'campaignJournal');
+    assert.equal(ids[2].journal, entry.id);
   });
 
   test('the journal is found again, not made twice; a player makes nothing', async () => {
     const { createCampaignJournal } = await import('../../applications/campaign.ts');
     const g: any = globalThis;
     g.game.journal = [{ id: 'j1', flags: { shadowrun2e_unified: { [CAMPAIGN_FLAG]: true } } }];
+    g.game.settings.get = (_ns: string, key: string) => (key === 'campaignJournal' ? { journal: 'j1', folder: '' } : {});
     assert.equal((await createCampaignJournal()).id, 'j1');
     g.game.journal = [];
     g.game.user.isGM = false;
     assert.equal(await createCampaignJournal(), null);
+    assert.deepEqual(writes, []);
+  });
+
+  test('review M1: a journal a player flagged by hand is not the campaign journal (its id is not in the GM setting)', async () => {
+    const { isCampaignDoc, campaignDocuments, removeCampaignJournal } = await import('../../applications/campaign.ts');
+    const g: any = globalThis;
+    const forged = { id: 'p1', flags: { shadowrun2e_unified: { [CAMPAIGN_FLAG]: true } } };
+    g.game.journal = [forged];
+    g.game.settings.get = (_ns: string, key: string) => (key === 'campaignJournal' ? { journal: 'j1', folder: 'f1' } : {});
+    assert.equal(isCampaignDoc(forged), false);
+    assert.deepEqual(campaignDocuments().journal, []);
+    assert.equal(await removeCampaignJournal({ confirm: false }), false);
     assert.deepEqual(writes, []);
   });
 });
