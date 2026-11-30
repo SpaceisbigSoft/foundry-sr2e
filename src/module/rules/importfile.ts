@@ -90,7 +90,7 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
     for (const t of list) {
       if (!t.rows.length) { out.emptyTables++; continue; }
       // One column with no name in its header: a tab of notes (a workbook's "Read me"), not a list of things.
-      if (t.headers.length < 2 && !NAME_HEADER_WORDS.has(String(t.headers[0] ?? '').toLowerCase().replace(/[^a-z]/g, ''))) { out.ignored.push(`${t.source}${t.sheet ? ` (${t.sheet})` : ''}`); continue; }
+      if (t.headers.length < 2 && !NAME_HEADER_WORDS.has(String(t.headers[0] ?? '').toLowerCase().replace(/[^a-z]/g, ''))) { if (out.ignored.length < 200) out.ignored.push(`${t.source}${t.sheet ? ` (${t.sheet})` : ''}`); continue; }
       const n = t.rows.length * Math.max(1, t.headers.length);
       if (n > cellsLeft) {
         if (!budgetTold) { budgetTold = true; out.errors.push(`More than ${IMPORT_MAX_CELLS.toLocaleString('en')} cells in all; ${t.source}${t.sheet ? ` (${t.sheet})` : ''} and the tables after it were not read.`); }
@@ -156,7 +156,11 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
     }
     if (e === 'html' || e === 'htm') {
       // A web page's tables (Google Sheets' "Web page" download: one page per tab, named by the tab).
-      const r = htmlTables(text(bytes), path, { sheet: (path.split('/').pop() ?? path).replace(/\.html?$/i, '') });
+      // The page's own names (a caption, the heading above) first; one unnamed table takes the page's name (each tab
+      // of Google's export is one page named after it).
+      const r = htmlTables(text(bytes), path);
+      const page = (path.split('/').pop() ?? path).replace(/\.html?$/i, '');
+      for (const t of r.tables) { t.fromHtml = true; if (!t.sheet && r.tables.length === 1) t.sheet = page; }
       addTables(r.tables);
       out.errors.push(...r.errors);
       return;
@@ -178,7 +182,7 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
       out.noteSeq.push(seq);
       return;
     }
-    out.ignored.push(path);
+    if (out.ignored.length < 200) out.ignored.push(path);
   };
   for (const f of files) {
     if (total + f.bytes.length > IMPORT_MAX_BYTES) { out.errors.push(`Only the first ${IMPORT_MAX_BYTES / 1024 / 1024} MB of files were read.`); break; }

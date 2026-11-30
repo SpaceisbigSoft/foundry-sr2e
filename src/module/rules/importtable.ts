@@ -21,6 +21,8 @@ export interface ImportTable {
   hidden?: boolean;
   /** v0.99.7: the place of its file in the import (rules/importfile.ts), so a later file's entry wins a duplicate. */
   seq?: number;
+  /** From a web page: its cells are text already (the HTML reader decoded their entities). */
+  fromHtml?: boolean;
 }
 
 /** Header words that name things, in the languages people write their sheets in (compared without case or accents). */

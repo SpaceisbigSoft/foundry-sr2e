@@ -76,8 +76,10 @@ export function isWeaponClass(text: string): boolean {
 function kindWordFor(t: Pick<ImportTable, 'source' | 'sheet'>): string | null {
   const base = (t.source.split('/').pop() ?? t.source).replace(/\.[a-z0-9]+$/i, '');
   for (const w of [t.sheet, base]) {
-    if (!w) continue;
-    for (const part of [w, ...w.split(/[\s_\-/&+,]+/)]) for (const v of [part, part.replace(/s$/i, ''), part.replace(/es$/i, '')]) if (v && noteKindOf(v)) return v;
+    const nw = nameWords(w);
+    if (!nw) continue;
+    const parts = [nw.whole, ...(nw.last && !MODIFIER_WORDS.has(bare(nw.last)) ? [nw.last] : [])];
+    for (const part of parts) for (const v of [part, part.replace(/s$/i, ''), part.replace(/es$/i, '')]) if (v && noteKindOf(v)) return v;
   }
   return null;
 }
@@ -88,13 +90,30 @@ const CURRENCY_HEADER = /^\s*[$€£¥￥]\s*$/;
 /** The kind a table's own name suggests: the sheet's tab ("Weapons"), else the file name ("cyberware.csv"). */
 export function defaultKindFor(t: Pick<ImportTable, 'source' | 'sheet'>): ImportKind | null {
   const base = (t.source.split('/').pop() ?? t.source).replace(/\.[a-z0-9]+$/i, '');
-  // The whole name, then its words ("Biowear-Genetech", "SR2 Master - Weapons"), the sheet's before the file's.
+  // The whole name, then its last word ("Biowear-Genetech", "SR2 Master - Weapons", "Vehicle Weapons", "Spell
+  // Focus"), the sheet's before the file's. A name ending in a word like Mods, Upgrades or Accessories ("Drone
+  // Upgrades") names no kind: its rows are something for that kind, not the kind itself.
   for (const w of [t.sheet, base]) {
-    if (!w) continue;
-    const k = kindOfCell(w) ?? w.split(/[\s_\-/&+,]+/).map((x) => kindOfCell(x)).find(Boolean);
+    const v = nameWords(w);
+    if (!v) continue;
+    const k = kindOfCell(v.whole) ?? (v.last && !MODIFIER_WORDS.has(bare(v.last)) ? kindOfCell(v.last) : null);
     if (k) return k;
   }
   return null;
+}
+
+/** Words that, last in a tab's or file's name, make it a list of add-ons rather than of the kind before them. */
+const MODIFIER_WORDS = new Set(['mods', 'mod', 'modifications', 'upgrades', 'upgrade', 'accessories', 'accessory', 'supplies', 'parts', 'options', 'extras', 'addons', 'addon', 'kits', 'prices', 'list', 'lists', 'notes', 'rules', 'house']);
+
+/** A name's whole text and its last word (without a trailing "(…)"), or null for an empty one. */
+function nameWords(w: string): { whole: string; last: string } | null {
+  const whole = String(w ?? '').replace(/\([^)]*\)\s*$/, '').trim();
+  if (!whole) return null;
+  const words = whole.split(/[\s_\-/&+,]+/).filter(Boolean);
+  let last = words[words.length - 1] ?? '';
+  // "Weapons v2", "Vehicle R2", "Gear 2026", "Spells 2e": skip a trailing version, edition or number.
+  if (/^[a-z]{0,3}\d+[a-z]{0,2}$/i.test(last) && words.length > 1) last = words[words.length - 2]!;
+  return { whole, last };
 }
 
 /** One choice of the column menu: the header a column is read as, and its label. */
@@ -320,7 +339,8 @@ export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; reme
       const k = nk ? (nk.kind === 'item' ? nk.type : nk.kind) : null;
       if (!k || TYPE_WORDS.has(norms[i]!)) continue;
       const cells = t.rows.map((r) => r.cells[i] ?? '').filter(Boolean);
-      if (cells.length && cells.filter((c) => kindOfCell(c)).length < cells.length / 2 && nameLike(t, i) > 0) { nameColumn = i; headerKind = k; }
+      // Mostly text, not kinds (names may repeat: a rating per row).
+      if (cells.length && cells.filter((c) => kindOfCell(c)).length < cells.length / 2 && textLike(t, i)) { nameColumn = i; headerKind = k; }
     }
   }
   // v0.99.7 (the owner's master tables): no header says "name", so the column that reads most like names: text,
@@ -387,7 +407,18 @@ export function nameLike(t: ImportTable, i: number): number {
   if (unique < 0.8) return 0;
   const avg = cells.reduce((a, c) => a + c.length, 0) / cells.length;
   if (avg < 3 || avg > 80) return 0;
-  return unique + texty / cells.length;
+  // Codes ("SKU-001", "W12") aren't names; long sentences (notes, descriptions) are less likely to be.
+  if (cells.filter((c) => /^[a-z]{1,5}[-_ ]?\d+[a-z]?$/i.test(c)).length >= cells.length / 2) return 0;
+  const words = cells.reduce((a, c) => a + c.split(/\s+/).length, 0) / cells.length;
+  const sentence = avg > 40 || words > 6 ? 0.5 : 1;
+  return (unique + texty / cells.length) * sentence;
+}
+
+/** Is a column mostly text (not numbers or codes) in most rows? Names may repeat. */
+function textLike(t: ImportTable, i: number): boolean {
+  const cells = t.rows.map((r) => (r.cells[i] ?? '').trim()).filter(Boolean);
+  if (cells.length < Math.max(1, t.rows.length * 0.6)) return false;
+  return cells.filter((c) => /[a-z]{3}/i.test(c) && !/^[-+]?[\d.,\s/()%¥]+[a-z]{0,3}$/i.test(c)).length >= cells.length * 0.8;
 }
 
 function validKind(k: string | undefined): ImportKind | typeof SKIP | '' {
@@ -482,6 +513,8 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     return key;
   });
   // The other Type-like columns (a Category beside the kind column), whose words can set a field ("MELEE WEAPONS").
+  // The damage columns, for telling a melee weapon by its Strength-based damage.
+  const damageCols = t.headers.map((_h, i) => i).filter((i) => /damage|dmg|schaden|dano|danno/i.test(t.headers[i] ?? ''));
   const typeCols = t.headers.map((_h, i) => i).filter((i) => i !== p.kindColumn && i !== p.nameColumn && (TYPE_WORDS.has(normHeader(t.headers[i] ?? '')) || TYPE_WORDS.has(bare(t.headers[i] ?? ''))));
   for (const r of t.rows) {
     const path = `${rowLabel(t, r.row)}.md`;
@@ -504,7 +537,12 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     if (!(noteKindOf(kindWord) as any)?.preset) {
       for (const i of typeCols) { const w = knownWord(r.cells[i] ?? ''); if (w && kindOfCell(w) === kind && noteKindOf(w)?.kind === 'item' && (noteKindOf(w) as any).preset) { kindWord = w; break; } }
     }
-    const melee = (noteKindOf(kindWord) as any)?.preset?.melee === true || r.cells.some((v) => /\(\s*STR\b/i.test(v ?? ''));
+    // Melee: its kind word ("Melee weapon"), its weapon class (Clubs, Stun Baton, Whips), or Strength-based damage in
+    // the damage column itself (a rifle's note "min (STR 4)" doesn't count).
+    const classCell = [cell, ...typeCols.map((i) => r.cells[i] ?? '')].find((x) => x && isWeaponClass(x));
+    const melee = (noteKindOf(kindWord) as any)?.preset?.melee === true || (classCell ? weaponClassSkill(classCell)?.melee === true : false)
+      || weaponClassSkill(name)?.melee === true
+      || damageCols.some((i) => /^\s*\(\s*STR\b/i.test(r.cells[i] ?? ''));
     const lines = ['---', `${KIND_KEY}: ${yamlString(kindWord)}`, `name: ${yamlString(name)}`];
     const used = new Set<string>([normHeader(KIND_KEY), 'name']);
     // A kind cell that isn't a kind (a spell's "M", a gun's "Heavy Pistol") on a row of the default kind is that kind's
@@ -513,38 +551,54 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     if (ownType) { lines.push(`${yamlString(ownType)}: ${yamlString(cell)}`); used.add(normHeader(ownType)); }
     // A weapon's class as its kind cell ("Heavy Pistol") gives its skill, as a weapon_class property does.
     if (kind === 'weapon' && cell && !noteKindOf(cell) && isWeaponClass(cell)) { lines.push(`weapon_class: ${yamlString(cell)}`); used.add('weaponclass'); }
+    // Each column as one or two [field, value] pairs: a "Speed/Accel" column of "90/7" gives both fields their half.
+    const pairs: Array<[number, string, string]> = [];
     keys.forEach((k0, i) => {
       if (!k0) return;
-      let k: string;
-      if (typeof k0 === 'string') k = k0;
-      else if ('split' in k0 && k0.split) {
-        const v0 = (r.cells[i] ?? '').trim();
+      const v0 = (r.cells[i] ?? '').trim();
+      if (!v0) return;
+      if (typeof k0 === 'string') { pairs.push([i, k0, v0]); return; }
+      if ('split' in k0 && k0.split) {
         const [a, b] = k0.split;
         // A header the kind knows whole ("B/I" for armor) is read whole.
-        if (headerTarget(kind, k0.header)) k = k0.header; else {
-        const pick = (part: string) => !!headerTarget(kind, part);
-        const reachAmmo = [a, b].map((x) => normHeader(x));
-        if (reachAmmo.includes('reach') && reachAmmo.includes('ammo')) k = /\(/.test(v0) || !melee ? (reachAmmo[0] === 'ammo' ? a : b) : (reachAmmo[0] === 'reach' ? a : b);
-        else k = pick(a) ? a : pick(b) ? b : '';
+        if (headerTarget(kind, k0.header)) { pairs.push([i, k0.header, v0]); return; }
+        const na = normHeader(a);
+        const nb = normHeader(b);
+        if ((na === 'reach' && nb === 'ammo') || (na === 'ammo' && nb === 'reach')) {
+          // Reach on a melee weapon, ammo on the rest (a "(c)" is always ammo).
+          const reach = !/\(/.test(v0) && melee;
+          pairs.push([i, reach ? (na === 'reach' ? a : b) : (na === 'ammo' ? a : b), v0]);
+          return;
         }
-      } else k = (TYPE_COLUMN_FALLBACK as Record<string, string>)[kind as string] ?? '';
-      if (!k) return;
-      const v = r.cells[i] ?? '';
-      if (!v) return;
+        const ka = headerTarget(kind, a);
+        const kb = headerTarget(kind, b);
+        const halves = v0.split('/');
+        if (ka && kb && halves.length === 2) { pairs.push([i, a, halves[0]!.trim()], [i, b, halves[1]!.trim()]); return; }
+        const one = ka ? a : kb ? b : '';
+        if (one) pairs.push([i, one, v0]);
+        return;
+      }
+      const f = (TYPE_COLUMN_FALLBACK as Record<string, string>)[kind as string];
+      if (f) pairs.push([i, f, v0]);
+    });
+    for (const [, k, v] of pairs) {
+      if (!v) continue;
       const n = normHeader(k);
-      if (used.has(n)) return; // the first column read as a field wins
+      if (used.has(n)) continue; // the first column read as a field wins
       used.add(n);
-      // A date in any field but the description is a spreadsheet's doing (Handling 4/8, Concealability 2/9 typed into
-      // Excel): read back as month/day. Only a whole-date cell ("2025-02-09", or Excel's "9-Feb" in a CSV).
-      const fixed = n !== 'description' && n !== 'desc' && (/^\d{4}-\d{2}-\d{2}$|^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v.trim()) || (kind === 'vehicle' && headerTarget('vehicle', k)?.startsWith('handling'))) ? dateAsFraction(v) : null;
+      // A date in a number or fraction field is a spreadsheet's doing (Handling 4/8, Concealability 2/9 typed into
+      // Excel): read back as month/day. Only a whole-date cell ("2025-02-09", Google's "2/9/2025", or Excel's "9-Feb"
+      // text in a vehicle's Handling). A text field (a date column, Availability) keeps its date.
+      const wholeDate = /^\d{4}-\d{2}-\d{2}$|^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v.trim());
+      const fixed = (wholeDate && numericField(kind, k)) || (kind === 'vehicle' && headerTarget('vehicle', k)?.startsWith('handling')) ? dateAsFraction(v) : null;
       if (fixed) out.restored.push(`${rowLabel(t, r.row)}: ${k}: the date ${v} read back as ${fixed}.`);
       // A tick written as the header's initial or word ("D" or "Drone" under "Drone?") in a yes/no column is a yes.
-      const mark = !fixed && isYesNoColumn(kind, k) && markFor(k, v) ? 'yes' : null;
-      if (mark) { lines.push(`${yamlString(k)}: "yes"`); return; }
-      // A description written as HTML (another tool's export) is read as its text, not shown with its tags.
-      const text = !fixed && (n === 'description' || n === 'desc') && /<\/?[a-z][^>]*>/i.test(v) ? htmlToText(v) : null;
+      if (!fixed && isYesNoColumn(kind, k) && markFor(k, v)) { lines.push(`${yamlString(k)}: "yes"`); continue; }
+      // A description written as HTML (another tool's export) is read as its text, not shown with its tags; a web
+      // page's cells are text already (their entities decoded once by the HTML reader).
+      const text = !fixed && !t.fromHtml && (n === 'description' || n === 'desc') && /<\/?[a-z][^>]*>/i.test(v) ? htmlToText(v) : null;
       lines.push(`${yamlString(k)}: ${yamlString(fixed ?? text ?? v)}`);
-    });
+    }
     lines.push('---', '');
     out.notes.push({ path, text: lines.join('\n') });
   }
@@ -559,6 +613,20 @@ function knownWord(w: string): string | null {
   return null;
 }
 
+/** Does this header fill a number or fraction field for the kind (a column, or a shorthand like Handling)? */
+function numericField(kind: string, header: string): boolean {
+  const n = normHeader(header);
+  if (kind === 'vehicle') {
+    if (VEHICLE_SHORTHANDS.some((sh) => sh.aliases.some((a) => normHeader(a) === n))) return true;
+    const c = VEHICLE_COLUMNS.find((x) => normHeader(x.path) === n) ?? VEHICLE_COLUMNS.find((x) => x.aliases.some((a) => normHeader(a) === n));
+    return !!c && (c.kind === 'number' || c.kind === 'integer');
+  }
+  if (!(CATALOGUE_COLUMNS as Record<string, unknown>)[kind]) return false;
+  if ((CATALOGUE_SHORTHANDS[kind as CatalogueType] ?? []).some((sh) => sh.aliases.some((a) => normHeader(a) === n))) return true;
+  const c = resolveColumn(kind as CatalogueType, header);
+  return !!c && (c.kind === 'number' || c.kind === 'integer');
+}
+
 /** Does this header fill a yes/no field for the kind? */
 function isYesNoColumn(kind: string, header: string): boolean {
   const n = normHeader(header);
@@ -571,7 +639,8 @@ function isYesNoColumn(kind: string, header: string): boolean {
 function markFor(header: string, cell: string): boolean {
   const h = normHeader(header);
   const c = normHeader(cell);
-  return !!h && !!c && (c === h || (c.length === 1 && h.startsWith(c)));
+  // A lone Y or N is yes or no itself (the yes/no reader takes it), never an initial.
+  return !!h && !!c && (c === h || (c.length === 1 && c !== 'y' && c !== 'n' && h.startsWith(c)));
 }
 
 /** HTML from another tool as plain text: paragraphs and breaks as new lines, tags dropped, entities decoded. */

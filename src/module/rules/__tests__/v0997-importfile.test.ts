@@ -449,8 +449,37 @@ describe('v0.99.7 Import a file: the live-test plan\'s findings', () => {
     const p = planTable(t);
     p.unknownKinds[0]!.choice = 'gear';
     setColumnRole(t, p, 1, null);
-    assert.deepEqual(p.unknownKinds, []);
+    assert.equal(p.unknownKinds.length, 0);
     setColumnRole(t, p, 1, 'kind');
     assert.equal(p.unknownKinds[0]!.choice, 'gear');
+  });
+});
+
+describe('v0.99.7 Import a file: the third review', () => {
+  const run = (src: string, csv: string, sheet = '') => { const t = { ...csvTable(csv, src), sheet }; return tablesToCatalogue([{ table: t, plan: planTable(t) }], { makeId }).parsed; };
+  test('H2: a list headed by its kind keeps its rows when names repeat', () => {
+    assert.deepEqual(run('ware.csv', 'Cyberware,Rating,Essence,Cost\nZZ Wires,1,2,100\nZZ Wires,2,3,200\nZZ Link,,0.5,50').templates.map((x) => x.name), ['ZZ Wires', 'ZZ Link']);
+  });
+  test('M1: a tab\'s kind from its last word; add-on lists name no kind', () => {
+    const k = (s: string) => defaultKindFor({ source: 'x.xlsx', sheet: s });
+    assert.deepEqual(['Vehicle Weapons', 'Spell Focus', 'Pistol Ammo', 'Drone Upgrades', 'Vehicle Mods', 'Melee Accessories', 'Bioware Supplies', 'Vehicle R2', 'Biowear-Genetech'].map(k),
+      ['weapon', 'focus', 'gear', null, null, null, null, 'vehicle', 'cyberware']);
+  });
+  test('M3: a lone Y or N is yes or no, not an initial', () => {
+    assert.deepEqual(run('skills.csv', 'Name,Type,Native\nZZ English,Language,Y\nZZ Japanese,Language,N').templates.map((x: any) => x.system.native), [true, false]);
+  });
+  test('M4: a two-field column gives each field its half', () => {
+    assert.deepEqual(run('v.csv', 'Name,Speed/Accel,Body/Armor\nZZ Van,90/7,3/0', 'Vehicles').actors[0]!.system, { speed: 90, accel: 7, body: 3, armor: 0 });
+  });
+  test('M5: Reach/Ammo by the weapon: a baton\'s reach, a rifle\'s ammo despite a STR note', () => {
+    const w = run('w.csv', 'Name,Type,Damage,Reach/Ammo\nZZ Stun Baton,Weapon,6S Stun,1\nZZ Rifle,Weapon,8M (min (STR 4)),30', 'Weapons').templates as any[];
+    assert.deepEqual(w.map((x) => [x.system.reach, x.system.ammoMax]), [[1, undefined], [undefined, 30]]);
+  });
+  test('L1: a date in a text field stays a date', () => {
+    const g = run('g.csv', 'Name,Availability,Cost\nZZ Thing,2025-04-08,2025-02-09', 'Gear').templates[0]!.system as any;
+    assert.equal(g.availability, '2025-04-08');
+    // A number field's date is read back (2/9), its leading number taken, the rest kept as a note.
+    assert.equal(g.cost, 2);
+    assert.match(String(g.description), /Cost: 2\/9/);
   });
 });
