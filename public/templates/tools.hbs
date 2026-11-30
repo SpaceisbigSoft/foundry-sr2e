@@ -1,20 +1,31 @@
-{{!-- v0.89.8: every SR2e tool in one place (applications/tools.ts; the list is rules/tools.ts). --}}
+{{!-- v0.89.8: every SR2e tool in one place (applications/tools.ts; the list is rules/tools.ts).
+     0.99.7 (the owner, 30 Nov 2026): grouped by what you are doing, a search, one-line rows (the line on what a tool
+     does is its tooltip), and for a GM a switch between the GM's tools and everyone's, the GM's first. --}}
 <div class="sr2e-tools">
-  {{#each sections}}
-  <section class="sr2e-tools-section" data-tools-section="{{id}}">
-    <h2 data-help="tools">{{label}}</h2>
+  <div class="sr2e-tools-top">
+    {{#if sides.length}}
+    <div class="sr2e-tools-sides" role="group" aria-label="{{sr2eT "SR2E.ToolsWindow.sides"}}">
+      {{#each sides}}<button type="button" class="sr2e-tools-side{{#if active}} active{{/if}}" data-action="toolsSide" data-side="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>{{/each}}
+    </div>
+    {{/if}}
+    <label class="sr2e-tools-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" value="{{query}}" placeholder="{{sr2eT "SR2E.ToolsWindow.search"}}" aria-label="{{sr2eT "SR2E.ToolsWindow.search"}}"></label>
+  </div>
+  {{#each groups}}
+  <details class="sr2e-tools-group" data-group="{{id}}"{{#if open}} open{{/if}}>
+    <summary><h2 data-help="tools">{{label}}</h2></summary>
     <ul class="sr2e-tools-list">
       {{#each tools}}
-      <li>
-        <button type="button" class="sr2e-tools-tool" data-action="runTool" data-tool="{{id}}">
+      <li data-search="{{search}}">
+        <button type="button" class="sr2e-tools-tool" data-action="runTool" data-tool="{{id}}" data-tooltip="{{hint}}" aria-description="{{hint}}">
           <i class="{{icon}}" aria-hidden="true"></i>
-          <span class="sr2e-tools-text"><span class="sr2e-tools-name">{{label}}</span><span class="sr2e-tools-hint">{{hint}}</span></span>
+          <span class="sr2e-tools-name">{{label}}</span>
           {{#if hotkey}}<kbd class="sr2e-tools-key">{{hotkey}}</kbd>{{/if}}
         </button>
       </li>
       {{/each}}
     </ul>
-  </section>
+  </details>
   {{/each}}
+  <p class="sr2e-tools-none" hidden>{{sr2eT "SR2E.ToolsWindow.none"}}</p>
   <p class="sr2e-tools-note">{{sr2eT "SR2E.UI.toolsWhereElse"}}</p>
 </div>

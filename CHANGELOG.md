@@ -25,6 +25,8 @@ This is the history of the unofficial Shadowrun 2nd Edition system for Foundry V
 - **Setup:** a *Getting started* section first, an **Edit house rules…** button and an **Initiative** choice beside the rules source, a note that a player making their own character needs Foundry's *Create New Actors* permission, and a note that a new world has nothing to buy until you import your data. A character with no creation record shows **Create character…** first in its setup notes.
 - **Guide:** *Start here* is five topics, with a new *Your first session*; the rules-change topics moved to a new *What changed* at the end; the GM panel's tabs and views, **Armory**, **Import a file…**, Undo of a player's step and Resist off the card's scene described as they are now. README *First steps* and TROUBLESHOOTING (a player can't see or create their character) updated.
 - **Guide:** the GM's topics are a section of their own, **For the GM**, after the players' categories and before *What changed*, in the guide window (the GM only) and in `docs/PLAYER-GUIDE.md` (its own top-level part and contents entry). *Using Item Piles instead* moved there (it is world setup). The GM panel's button now reads *SR2e guide*.
+- **Fixed:** deleting an attack or damage card closes its open "Defend now?" or "Resist now?" question.
+- **SR2e tools window:** grouped by what you are doing (In a fight, Your character, Help, Your settings; for the GM: Run the session, Prepare, Book rules), with a search box, one line per tool (hover for what it does) and folding groups it remembers. A GM opens it on the GM's tools, with a **GM / Players** switch; the three tours are one **Tours** row.
 - API changes: none.
 
 ## v0.99.6 — Area colours, finished (29 Nov 2026)

@@ -197,7 +197,7 @@ describe('0.99.7 the ways in (M3, M4) and the welcome (H1)', () => {
   test('the guide has a Tours button; the tools window has Set up your campaign (GM)', () => {
     assert.match(src('help.ts'), /sr2e-help-tours/);
     assert.match(src('help.ts'), /chooseTour\(\)/);
-    assert.match(read('src', 'module', 'rules', 'tools.ts'), /\{ id: 'campaignStart', icon: '[^']+', who: 'gm', toolbar: false \}/);
+    assert.match(read('src', 'module', 'rules', 'tools.ts'), /\{ id: 'campaignStart', icon: '[^']+', who: 'gm', toolbar: false, group: 'gmPrep' \}/);
     assert.match(src('tools.ts'), /campaignStart: \(\) => \{ if \(isGm\(\)\) void startCampaignSetup\(\); \}/);
     assert.ok(flat['SR2E.Tools.campaignStart.label'] && flat['SR2E.Tools.campaignStart.hint']);
   });

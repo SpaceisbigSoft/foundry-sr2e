@@ -18348,7 +18348,7 @@
         },
         "tools": {
           "title": "All the tools",
-          "b1": "Every SR2e tool is in one window, <strong>SR2e tools</strong>. For everyone: the guide, your sheet, Defend, Resist, rolling initiative, ending your turn, the newest chat card, roll privacy, your look and settings, the tours and Report a bug. For the GM also: the GM panel and its parts (the calculator, undo and its history, requests, setup), the NPC generator, awards, the house rules, the Skill Web, the macros and the GM panel tour. Each tool has a line on what it does, and its hotkey if it has one.",
+          "b1": "Every SR2e tool is in one window, <strong>SR2e tools</strong>, grouped by what you are doing: <strong>In a fight</strong> (Defend, Resist, rolling initiative, ending your turn, the newest chat card), <strong>Your character</strong> (your sheet, the shop, the catalogue, the party view, loot, Team Karma, a new entry), <strong>Help</strong> (this guide, the tours, the rules interpretations, Report a bug) and <strong>Your settings</strong>. The GM has a second side, opened first: <strong>Run the session</strong> (the GM panel, awards, the calculator, Undo and History, requests), <strong>Prepare</strong> (Set up your campaign, the Scene builder, the NPC generator, Setup, the house rules and more) and <strong>Book rules</strong>; the <strong>GM</strong> / <strong>Players</strong> switch at the top changes side. Type in <strong>Find a tool…</strong> to filter by name or by what a tool does. Each row shows the tool's hotkey if it has one; hover a row for a line on what it does. A heading folds its group, and the window remembers the folds and the side.",
           "b2": "Open it with <kbd>Alt</kbd>+<kbd>T</kbd>, the <strong>SR2e tools</strong> button at the bottom of the <strong>Actors</strong> sidebar, the <strong>SR2e tools</strong> button at the top of this guide's topic list, or the toolbox in Foundry's toolbar on the left (shown while a scene is on the canvas). The toolbox group also has the most used tools as buttons of their own; its first tool selects tokens as usual.",
           "b3": "The guide itself opens with <kbd>Alt</kbd>+<kbd>H</kbd>, the book icon in the title bar of every SR2e sheet, or the small <strong>?</strong> beside a heading (that part's topic). <a href=\"#shortcuts\">Shortcuts, hotkeys and token actions</a> lists every hotkey."
         },
@@ -19252,6 +19252,22 @@
         }
       }
     },
+    "ToolsWindow": {
+      "sides": "Whose tools",
+      "sideGm": "GM",
+      "sidePlayers": "Players",
+      "search": "Find a tool…",
+      "none": "No tool matches.",
+      "group": {
+        "fight": "In a fight",
+        "character": "Your character",
+        "help": "Help",
+        "settings": "Your settings",
+        "gmRun": "Run the session",
+        "gmPrep": "Prepare",
+        "gmBook": "Book rules"
+      }
+    },
     "Tools": {
       "title": "SR2e tools",
       "allTools": "All SR2e tools",
@@ -19292,6 +19308,10 @@
       "settings": {
         "label": "Your look and settings",
         "hint": "Theme, colours, text size, sheet layout, sounds and the other choices that are yours alone (Configure Settings)."
+      },
+      "tours": {
+        "label": "Tours",
+        "hint": "Guided walks through the character sheet, the Add window and, for the GM, the GM panel and setting up a campaign."
       },
       "tourSheet": {
         "label": "Tour: your character sheet",
