@@ -37,8 +37,9 @@ describe('v0.95.0 fire: laser sight in bad air (Core p. 90)', () => {
   });
   test('off: never by itself; the Revamp source changes nothing', (t) => {
     const undo = urrMode();
-    assert.equal(R95.laserCancelled({ weather: 'fog' }), 'weather');
-    undo();
+    try {
+      assert.equal(R95.laserCancelled({ weather: 'fog' }), 'weather');
+    } finally { undo(); }
     t.after(oldWay({ 'FIRE_V95.laser': 'off' }));
     assert.equal(R95.laserCancelled({ weather: 'fog', smoke: true }), '');
   });
@@ -156,12 +157,14 @@ describe('v0.95.0 fire: blast in a confined space (Core p. 98)', () => {
   });
   test('the passes are bounded; the old way and the confined switch give null', (t) => {
     const undo = block();
-    const r = R95.reboundPower({ power: 100, perMetre: 0, metres: 1, ahead: { metres: 2, rating: 8 }, behind: { metres: 2, rating: 8 } })!;
-    assert.equal(r.passes.length, RULES.FIRE_V95.reboundPasses);
-    undo();
+    try {
+      const r = R95.reboundPower({ power: 100, perMetre: 0, metres: 1, ahead: { metres: 2, rating: 8 }, behind: { metres: 2, rating: 8 } })!;
+      assert.equal(r.passes.length, RULES.FIRE_V95.reboundPasses);
+    } finally { undo(); }
     const off = oldWay({ 'COMBAT.confined.enabled': false });
-    assert.equal(R95.reboundPower({ power: 10, perMetre: 1, metres: 4, ahead: { metres: 6, rating: 99 } }), null);
-    off();
+    try {
+      assert.equal(R95.reboundPower({ power: 10, perMetre: 1, metres: 4, ahead: { metres: 6, rating: 99 } }), null);
+    } finally { off(); }
     t.after(oldWay({ 'FIRE_V95.rebound': 'nearest' }));
     assert.equal(R95.reboundBook(), false);
     assert.equal(R95.reboundPower({ power: 10, perMetre: 1, metres: 4, ahead: { metres: 6, rating: 99 } }), null);

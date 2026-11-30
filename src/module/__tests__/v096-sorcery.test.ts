@@ -102,8 +102,9 @@ describe('v0.96.0 sorcery: foci, the Armor spell, wards', () => {
     assert.equal(S.fociLimit(3, 4), null);
     assert.deepEqual(S.fociLimit(4, 4), { refuse: true, why: 'SR2E.Sorcery96.Why.fociLimit' });
     const back = oldWay({ 'SORCERY_V96.fociLimit': 'warn' });
-    assert.equal(S.fociLimit(4, 4)!.refuse, false);
-    back();
+    try {
+      assert.equal(S.fociLimit(4, 4)!.refuse, false);
+    } finally { back(); }
     t.after(oldWay({ 'SORCERY_V96.fociLimit': 'off' }));
     assert.equal(S.fociLimit(9, 4), null);
   });
@@ -120,8 +121,9 @@ describe('v0.96.0 sorcery: foci, the Armor spell, wards', () => {
     assert.deepEqual(S.wardFalls(5000, 4999), { fall: false, lower: false });
     assert.deepEqual(S.wardFalls(5000, 5000), { fall: true, lower: true });
     const back = oldWay({ 'SORCERY_V96.wardExpiry': 'card' });
-    assert.deepEqual(S.wardFalls(5000, 6000), { fall: true, lower: false });
-    back();
+    try {
+      assert.deepEqual(S.wardFalls(5000, 6000), { fall: true, lower: false });
+    } finally { back(); }
     t.after(oldWay({ 'SORCERY_V96.wardExpiry': 'off' }));
     assert.equal(S.wardEndsAt(1000, 3), 0);
     assert.deepEqual(S.wardFalls(5000, 6000), { fall: false, lower: false });
@@ -226,8 +228,9 @@ describe('v0.96.0 sorcery: drain codes, dispelled effects, Grade 0', () => {
     assert.equal(S.showGradeZero(0), true);
     assert.equal(S.showGradeZero(1), false);
     const back = oldWay({ 'SORCERY_V923.initiation': 'v922' });
-    assert.equal(S.showGradeZero(0), false);
-    back();
+    try {
+      assert.equal(S.showGradeZero(0), false);
+    } finally { back(); }
     t.after(oldWay({ 'SORCERY_V96.gradeZero': 'off' }));
     assert.equal(S.showGradeZero(0), false);
   });
