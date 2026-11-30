@@ -3029,7 +3029,7 @@ Switches in `RULES.MAGIC_V920` (`rules/config92.ts`); the first choice is the ne
 
 ## v0.93.3 default Skill Web
 
-`DEFAULT_SKILL_WEB` (`rules/skillweb-default.ts`), the world setting's default: the SR2 Core p. 69 diagram read from the page scan (26 Nov 2026), each line a pair of names the diagram's lines join and the circles between them (`scripts/skillweb-core69.py` holds the transcription and does the counting). **Check against the diagram:**
+`DEFAULT_SKILL_WEB` (`rules/skillweb-default.ts`), the world setting's default: the SR2 Core p. 69 diagram read from the page scan (26 Nov 2026), each line a pair of names the diagram's lines join and the circles between them (the transcription that did the counting, `scripts/skillweb-core69.py`, was removed in v0.99.7; `git show 02a7e82:scripts/skillweb-core69.py` shows it). **Check against the diagram:**
 
 | What | The default's reading | Source |
 |---|---|---|
