@@ -1,0 +1,108 @@
+{
+  "weapons": [
+    {
+      "name": "Pike & Lantern Carbine",
+      "damage_code": "8M",
+      "conceal": 3,
+      "ammo": "30 (c)",
+      "fire_modes": "SA/BF",
+      "range_bands": "0-20/21-60/61-150/151-300",
+      "weight_kg": 3,
+      "availability": "4/48 hrs",
+      "street_index": 1.5,
+      "cost_nuyen": 1100
+    },
+    {
+      "name": "Osprey Needler",
+      "damage_code": "5L",
+      "conceal": 7,
+      "ammo": "20 (c)",
+      "fire_modes": "SA",
+      "range_bands": "0-5/6-15/16-30/31-50",
+      "weight_kg": 0.5,
+      "availability": "3/24 hrs",
+      "street_index": 1,
+      "cost_nuyen": 260
+    },
+    {
+      "name": "Pike & Lantern Carbine",
+      "damage_code": "8M",
+      "conceal": 3,
+      "ammo": "30 (c)",
+      "fire_modes": "SA/BF/FA",
+      "range_bands": "0-20/21-60/61-150/151-300",
+      "weight_kg": 3,
+      "availability": "4/48 hrs",
+      "street_index": 1.5,
+      "cost_nuyen": 1150,
+      "notes": "Re-entered after the price change; this row is the current one."
+    }
+  ],
+  "armour": [
+    {
+      "name": "Drover Longcoat",
+      "ballistic": 4,
+      "impact": 2,
+      "conceal": 6,
+      "weight_kg": 2,
+      "availability": "2/36 hrs",
+      "street_index": 0.75,
+      "cost_nuyen": 650
+    },
+    {
+      "name": "Slate Helm",
+      "ballistic": 1,
+      "impact": 1,
+      "stacks": true,
+      "weight_kg": 1,
+      "cost_nuyen": 200
+    }
+  ],
+  "spells": [
+    {
+      "name": "Hollow Voice",
+      "category": "illusion",
+      "spell_type": "M",
+      "duration": "sustained",
+      "target": 4,
+      "drain_code": "[(F/2)-1]L"
+    },
+    {
+      "name": "Marrow Knit",
+      "category": "health",
+      "spell_type": "M",
+      "duration": "permanent",
+      "drain_code": "[(F/2)+1]M",
+      "heals": true
+    }
+  ],
+  "drones": [
+    {
+      "name": "Moth Sentry",
+      "handling": "4/6",
+      "speed": 40,
+      "body": 1,
+      "armor": 0,
+      "sig": 6,
+      "pilot": 2,
+      "sensor": 2,
+      "cost_nuyen": 3500
+    }
+  ],
+  "vehicles": [
+    {
+      "name": "Corrie Flatbed",
+      "vehicle_class": "Truck",
+      "handling": "4/8",
+      "speed": 95,
+      "accel": 6,
+      "body": 4,
+      "armor": 0,
+      "sig": 2,
+      "autonav": 1,
+      "sensor": 1,
+      "seating": "1+2",
+      "cost_nuyen": 29500
+    }
+  ]
+}

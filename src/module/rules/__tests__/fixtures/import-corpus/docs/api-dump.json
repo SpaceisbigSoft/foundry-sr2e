@@ -1,0 +1,203 @@
+{
+  "status": "ok",
+  "generated": "2026-02-02T09:00:00Z",
+  "page": 1,
+  "data": {
+    "items": [
+      {
+        "id": "itm_0101",
+        "title": "Saltreed Heavy Pistol",
+        "kind": "weapon",
+        "subtype": "Heavy Pistol",
+        "damage": {
+          "power": 9,
+          "level": "M",
+          "type": "physical"
+        },
+        "stats": {
+          "concealability": 5,
+          "ammo": {
+            "capacity": 12,
+            "feed": "clip"
+          },
+          "weight": 2
+        },
+        "price": {
+          "amount": 575,
+          "currency": "NUY"
+        },
+        "availability": "3/36 hrs",
+        "street_index": 1.0,
+        "tags": [
+          "sidearm",
+          "common"
+        ],
+        "created_at": "2025-11-02T18:22:10Z"
+      },
+      {
+        "id": "itm_0102",
+        "title": "Gallowglass SMG",
+        "kind": "weapon",
+        "subtype": "SMG",
+        "damage": {
+          "power": 6,
+          "level": "M",
+          "type": "physical"
+        },
+        "stats": {
+          "concealability": 4,
+          "ammo": {
+            "capacity": 32,
+            "feed": "clip"
+          },
+          "weight": 3
+        },
+        "price": {
+          "amount": 900,
+          "currency": "NUY"
+        },
+        "availability": "4/48 hrs",
+        "street_index": 1.5,
+        "tags": [
+          "automatic"
+        ],
+        "created_at": "2025-11-02T18:25:41Z"
+      },
+      {
+        "id": "itm_0103",
+        "title": "Shock Prod",
+        "kind": "weapon",
+        "subtype": "Club",
+        "damage": {
+          "power": 7,
+          "level": "S",
+          "type": "stun"
+        },
+        "stats": {
+          "concealability": 4,
+          "ammo": null,
+          "weight": 1
+        },
+        "price": {
+          "amount": 450,
+          "currency": "NUY"
+        },
+        "availability": "2/24 hrs",
+        "street_index": 1.0,
+        "tags": [],
+        "created_at": "2025-11-03T07:01:00Z"
+      },
+      {
+        "id": "itm_0201",
+        "title": "Quiltweave Jacket",
+        "kind": "armor",
+        "subtype": "Jacket",
+        "armor": {
+          "ballistic": 4,
+          "impact": 2
+        },
+        "stats": {
+          "concealability": 7,
+          "weight": 2
+        },
+        "price": {
+          "amount": 800,
+          "currency": "NUY"
+        },
+        "availability": "3/36 hrs",
+        "street_index": 0.9,
+        "tags": [
+          "clothing"
+        ],
+        "created_at": "2025-11-04T10:10:10Z"
+      },
+      {
+        "id": "itm_0202",
+        "title": "Ridgeplate Vest",
+        "kind": "armor",
+        "subtype": "Vest",
+        "armor": {
+          "ballistic": 5,
+          "impact": 3
+        },
+        "stats": {
+          "concealability": 3,
+          "weight": 4
+        },
+        "price": {
+          "amount": 1600,
+          "currency": "NUY"
+        },
+        "availability": "6/72 hrs",
+        "street_index": 1.25,
+        "tags": [],
+        "created_at": "2025-11-04T10:12:00Z"
+      },
+      {
+        "id": "itm_0301",
+        "title": "Fieldpatch Kit",
+        "kind": "gear",
+        "subtype": "Medkit",
+        "stats": {
+          "rating": 2,
+          "weight": 1
+        },
+        "price": {
+          "amount": 200,
+          "currency": "NUY"
+        },
+        "availability": "2/12 hrs",
+        "street_index": 1.0,
+        "tags": [
+          "medical"
+        ],
+        "created_at": "2025-11-05T12:00:00Z"
+      },
+      {
+        "id": "itm_0302",
+        "title": "Lamplighter Goggles",
+        "kind": "gear",
+        "subtype": "Vision",
+        "stats": {
+          "weight": 0.5
+        },
+        "price": {
+          "amount": 1500,
+          "currency": "NUY"
+        },
+        "availability": "4/36 hrs",
+        "street_index": 1.0,
+        "tags": [
+          "optics"
+        ],
+        "created_at": "2025-11-05T12:05:00Z"
+      },
+      {
+        "id": "itm_0401",
+        "title": "Brindle Dermal Lattice",
+        "kind": "cyberware",
+        "subtype": "Dermal",
+        "essence": 0.5,
+        "armor": {
+          "ballistic": 1,
+          "impact": 1
+        },
+        "price": {
+          "amount": 6000,
+          "currency": "NUY"
+        },
+        "availability": "4/12 days",
+        "street_index": 1.5,
+        "tags": [
+          "implant"
+        ],
+        "created_at": "2025-11-06T08:30:00Z"
+      }
+    ],
+    "total": 8
+  },
+  "meta": {
+    "api": "v3",
+    "next": null
+  }
+}

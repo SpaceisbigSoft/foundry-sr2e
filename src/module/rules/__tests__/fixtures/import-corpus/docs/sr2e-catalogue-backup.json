@@ -1,0 +1,95 @@
+{
+  "format": "sr2e-catalogue",
+  "version": 2,
+  "systemVersion": "0.99.6",
+  "exportedAt": "2026-01-18T21:40:00.000Z",
+  "templates": [
+    {
+      "id": "tplWeap0001aaaa",
+      "type": "weapon",
+      "name": "Marlin Service Pistol",
+      "shop": true,
+      "system": {
+        "skill": "Firearms",
+        "specialization": "Heavy Pistols",
+        "damagePower": 9,
+        "damageLevel": "M",
+        "damageType": "physical",
+        "ammoMax": 14,
+        "feed": "clip",
+        "modes": "SA",
+        "concealability": 5,
+        "cost": 600,
+        "availability": "3/36 hrs",
+        "streetIndex": 1
+      }
+    },
+    {
+      "id": "tplGear0001bbbb",
+      "type": "gear",
+      "name": "Ropecaster Kit",
+      "system": {
+        "weight": 2,
+        "cost": 350,
+        "availability": "3/24 hrs",
+        "streetIndex": 1,
+        "quantity": 1
+      }
+    },
+    {
+      "id": "tplSpel0001cccc",
+      "type": "spell",
+      "name": "Kindling Touch",
+      "system": {
+        "category": "combat",
+        "spellType": "physical",
+        "range": "touch",
+        "duration": "instant",
+        "damageLevel": "S",
+        "damageType": "physical",
+        "drainModifier": 0,
+        "drainLevel": "M"
+      }
+    },
+    {
+      "id": "tplProg0001dddd",
+      "type": "program",
+      "name": "Mirror Veil",
+      "system": {
+        "kind": "mirrors",
+        "rating": 3,
+        "size": 27,
+        "cost": 2700
+      }
+    }
+  ],
+  "kits": [],
+  "actors": [
+    {
+      "type": "vehicle",
+      "name": "Heronwing Skiff",
+      "system": {
+        "category": "boat",
+        "handling": 3,
+        "speed": 50,
+        "accel": 5,
+        "body": 3,
+        "armor": 0,
+        "signature": 3,
+        "autonav": 1,
+        "sensor": 1,
+        "seating": "4",
+        "cost": 21000
+      },
+      "items": []
+    },
+    {
+      "type": "npc",
+      "name": "Gravel Shrike",
+      "critter": true,
+      "system": {},
+      "statBlock": "B Q S C I W E R\n3 6x3 2 1 2/4 3 6 5",
+      "items": []
+    }
+  ]
+}

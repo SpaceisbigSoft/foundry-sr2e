@@ -1,0 +1,1024 @@
+{
+  "group": "docs",
+  "about": "JSON, JSON Lines, Markdown and zip files written the way other tools and people write them. Regenerate the files with make.py; this file is written by hand.",
+  "files": [
+    {
+      "file": "gm-tidy-list.json",
+      "about": "A tidy GM's plain JSON list using the system's exact field names (camelCase paths, nested range object), one of every item kind.",
+      "expect": {
+        "counts": {
+          "weapon": 2,
+          "armor": 1,
+          "gear": 1,
+          "cyberware": 1,
+          "spell": 1,
+          "focus": 1,
+          "program": 1,
+          "adeptpower": 1,
+          "cyberdeck": 1,
+          "skill": 1,
+          "power": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Wrenfield Compact",
+            "fields": {
+              "damagePower": 6,
+              "damageLevel": "L",
+              "ammoMax": 10,
+              "feed": "clip",
+              "range.short": 5,
+              "range.extreme": 50,
+              "concealability": 6,
+              "streetIndex": 0.9,
+              "cost": 325
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Halvard Breaker",
+            "fields": {
+              "shotgun": true,
+              "feed": "internal",
+              "damagePower": 10,
+              "damageLevel": "S"
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Pellucid Eyes",
+            "fields": {
+              "essenceCost": 0.3,
+              "lowLight": true,
+              "thermographic": true,
+              "grade": "standard",
+              "cost": 4200
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Cinder Bolt",
+            "fields": {
+              "category": "combat",
+              "spellType": "physical",
+              "range": "los",
+              "drainModifier": 1,
+              "drainLevel": "S",
+              "damageLevel": "M"
+            }
+          },
+          {
+            "kind": "focus",
+            "name": "Stillwater Token",
+            "fields": {
+              "focusType": "spell",
+              "rating": 2,
+              "category": "health",
+              "cost": 30000
+            }
+          },
+          {
+            "kind": "program",
+            "name": "Trace Hound",
+            "fields": {
+              "kind": "track",
+              "rating": 4,
+              "size": 48
+            }
+          },
+          {
+            "kind": "adeptpower",
+            "name": "Ironbark Skin",
+            "fields": {
+              "cost": 1,
+              "level": 2,
+              "ballistic": 1,
+              "impact": 1
+            }
+          },
+          {
+            "kind": "cyberdeck",
+            "name": "Kitedeck Mk II",
+            "fields": {
+              "mpcp": 4,
+              "bod": 2,
+              "activeMemory": 50,
+              "storageMemory": 200,
+              "ioSpeed": 30,
+              "cost": 12000
+            }
+          },
+          {
+            "kind": "skill",
+            "name": "Trail Reading",
+            "fields": {
+              "kind": "active",
+              "attribute": "intelligence",
+              "rating": 1
+            }
+          },
+          {
+            "kind": "power",
+            "name": "Thornhide",
+            "fields": {
+              "active": false
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Every key is a field path or the type id itself, so no mapping at all should be needed. 'level' (adept power) and 'range' (spell 'los' vs weapon's nested range.*) share a table with other kinds and must still go to the right field per row."
+      }
+    },
+    {
+      "file": "by-kind-snake.json",
+      "about": "An object keyed by kind (weapons/armour/spells/drones/vehicles) with snake_case keys, British 'armour', and the same weapon entered twice.",
+      "tables": {
+        "by-kind-snake.json|weapons": {
+          "defaultKind": "weapon",
+          "columns": {
+            "fire_modes": "modes",
+            "weight_kg": "weight"
+          }
+        },
+        "by-kind-snake.json|armour": {
+          "defaultKind": "armor",
+          "columns": {
+            "weight_kg": "weight"
+          }
+        },
+        "by-kind-snake.json|spells": {
+          "defaultKind": "spell"
+        },
+        "by-kind-snake.json|drones": {
+          "defaultKind": "vehicle"
+        },
+        "by-kind-snake.json|vehicles": {
+          "defaultKind": "vehicle"
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 2,
+          "armor": 2,
+          "spell": 2,
+          "vehicle": 2
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Pike & Lantern Carbine",
+            "fields": {
+              "cost": 1150,
+              "modes": "SA/BF/FA",
+              "damagePower": 8,
+              "damageLevel": "M",
+              "ammoMax": 30,
+              "feed": "clip",
+              "range.short": 20,
+              "range.extreme": 300,
+              "weight": 3,
+              "concealability": 3,
+              "streetIndex": 1.5
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Osprey Needler",
+            "fields": {
+              "damagePower": 5,
+              "damageLevel": "L",
+              "concealability": 7,
+              "cost": 260,
+              "weight": 0.5
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Slate Helm",
+            "fields": {
+              "ballistic": 1,
+              "impact": 1,
+              "adds": true,
+              "cost": 200
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Drover Longcoat",
+            "fields": {
+              "ballistic": 4,
+              "impact": 2,
+              "concealability": 6,
+              "weight": 2,
+              "streetIndex": 0.75
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Hollow Voice",
+            "fields": {
+              "spellType": "mana",
+              "targetNumber": 4,
+              "drainModifier": -1,
+              "drainLevel": "L",
+              "duration": "sustained"
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Marrow Knit",
+            "fields": {
+              "heals": true,
+              "drainModifier": 1,
+              "drainLevel": "M",
+              "category": "health"
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Moth Sentry",
+            "fields": {
+              "drone": true,
+              "handling": 4,
+              "handlingOffroad": 6,
+              "speed": 40,
+              "signature": 6,
+              "pilot": 2
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Corrie Flatbed",
+            "fields": {
+              "category": "truck",
+              "handling": 4,
+              "handlingOffroad": 8,
+              "speed": 95,
+              "seating": "1+2",
+              "cost": 29500
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Pike & Lantern Carbine appears twice in the weapons list: one item, the later row (1,150, SA/BF/FA) wins. Every entry of a list keyed 'drones' is a drone: Moth Sentry should come out with drone: true even though the row itself doesn't say so. 'armour' is the British spelling of armor."
+      }
+    },
+    {
+      "file": "api-dump.json",
+      "about": "A web tool's API dump: {status, data: {items: [...]}, meta}, with nested damage/stats/price/armor objects, a 'title' name key and a 'kind' key.",
+      "tables": {
+        "api-dump.json|items": {
+          "columns": {
+            "stats.concealability": "concealability",
+            "stats.ammo.capacity": "ammo",
+            "stats.ammo.feed": "feed",
+            "stats.weight": "weight",
+            "price.amount": "cost",
+            "armor.ballistic": "ballistic",
+            "armor.impact": "impact",
+            "stats.rating": "medkitRating"
+          },
+          "roles": {
+            "name": "title",
+            "kind": "kind"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 3,
+          "armor": 2,
+          "gear": 2,
+          "cyberware": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Saltreed Heavy Pistol",
+            "fields": {
+              "damagePower": 9,
+              "damageLevel": "M",
+              "damageType": "physical",
+              "concealability": 5,
+              "ammoMax": 12,
+              "feed": "clip",
+              "weight": 2,
+              "cost": 575,
+              "availability": "3/36 hrs",
+              "streetIndex": 1
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Shock Prod",
+            "fields": {
+              "damagePower": 7,
+              "damageLevel": "S",
+              "damageType": "stun",
+              "cost": 450
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Ridgeplate Vest",
+            "fields": {
+              "ballistic": 5,
+              "impact": 3,
+              "concealability": 3,
+              "cost": 1600,
+              "streetIndex": 1.25
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Fieldpatch Kit",
+            "fields": {
+              "medkitRating": 2,
+              "cost": 200,
+              "weight": 1
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Brindle Dermal Lattice",
+            "fields": {
+              "essenceCost": 0.5,
+              "armorBallistic": 1,
+              "armorImpact": 1,
+              "cost": 6000
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "The wrapper keys status/generated/page/meta and data.total are not records. damage.power/level/type map by themselves. One column mapping serves the whole mixed table: 'ballistic'/'impact' should land on armor's ballistic/impact and on cyberware's armorBallistic/armorImpact. id, subtype, tags, price.currency and created_at are left unused. The table's sheet name 'items' is not a kind: rows take their kind from the 'kind' key."
+      }
+    },
+    {
+      "file": "foundry-items-export.json",
+      "about": "A list of Foundry item documents exported from this system (_id, img, system{...}, flags, _stats), including a bioware and a melee weapon with a ~7,000-character description.",
+      "expect": {
+        "counts": {
+          "weapon": 2,
+          "armor": 1,
+          "spell": 1,
+          "cyberware": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Quillon Sabre",
+            "fields": {
+              "melee": true,
+              "strengthPower": true,
+              "damagePower": 3,
+              "damageLevel": "M",
+              "reach": 1,
+              "skill": "Edged Weapons",
+              "cost": 450
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Tallow Revolver",
+            "fields": {
+              "feed": "cylinder",
+              "ammoMax": 6,
+              "modes": "SS",
+              "range.long": 40,
+              "specialization": "Heavy Pistols",
+              "streetIndex": 1.1
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Weatherline Poncho",
+            "fields": {
+              "ballistic": 2,
+              "impact": 1,
+              "concealability": 8,
+              "cost": 220
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Gutterlight Flare",
+            "fields": {
+              "area": true,
+              "resist": "intelligence",
+              "duration": "sustained",
+              "drainLevel": "M"
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Fennel Glands",
+            "fields": {
+              "bioware": true,
+              "bodyIndex": 0.4,
+              "cultured": true,
+              "cost": 18000
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "system.* columns are this system's own paths and should be written as they are; _id, img, effects, folder, sort, ownership, flags.* and _stats.* are Foundry bookkeeping and should be ignored without any mapping. Quillon Sabre's long description should be kept whole (not cut off)."
+      }
+    },
+    {
+      "file": "fvtt-Item-thornback-scattergun-Xr4tY7uI9oP2aS3d.json",
+      "about": "One item (a single object, not a list) exported from a different Foundry game system: its system.* paths are that system's (damage.value, conceal.value, price.value…).",
+      "tables": {
+        "fvtt-Item-thornback-scattergun-Xr4tY7uI9oP2aS3d.json|": {
+          "columns": {
+            "system.damage.value": "damage",
+            "system.conceal.value": "concealability",
+            "system.ammo.max": "ammo",
+            "system.ammo.type": "feed",
+            "system.price.value": "cost",
+            "system.availability.value": "availability",
+            "system.streetIndex.value": "streetIndex",
+            "system.weight.value": "weight",
+            "system.description.value": "description",
+            "system.description.chat": "@skip",
+            "system.category": "@skip",
+            "system.damage.type": "@skip",
+            "system.ammo.value": "@skip",
+            "system.modes.ss": "@skip",
+            "system.modes.sa": "@skip",
+            "system.modes.bf": "@skip",
+            "system.modes.fa": "@skip",
+            "system.equipped": "@skip"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Thornback Scattergun",
+            "fields": {
+              "damagePower": 10,
+              "damageLevel": "S",
+              "concealability": 4,
+              "ammoMax": 8,
+              "feed": "internal",
+              "cost": 950,
+              "availability": "4/48 hrs",
+              "streetIndex": 1.25,
+              "weight": 3.75
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "'@skip' = the window's 'Don't use this column'. Without any mapping, a careful human would NOT expect another system's paths (system.damage.value, system.conceal.value, system.description as an object {value, chat}) to be written into this system's item as they are: they mean nothing here and system.description would become an object instead of text. They should show as 'not used by itself' so they can be mapped. The mapped description is HTML ('<p>A pump gun…</p>') and should stay HTML, not be shown with its tags escaped as text. A human might also hope the modes booleans (ss/sa) became 'SS/SA', but wouldn't expect it."
+      }
+    },
+    {
+      "file": "player-export.jsonl",
+      "about": "JSON Lines from a player's note app: camelCase keys (itemName, itemType, damageCode, priceNuyen…), units in values ('90¥', '1,050 nuyen', '~150'), a name with a line break, a blank line, 'n/a'.",
+      "tables": {
+        "player-export.jsonl|": {
+          "columns": {
+            "ammoCount": "ammo",
+            "streetIdx": "streetIndex",
+            "availabilityCode": "availability"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 2,
+          "armor": 1,
+          "cyberware": 1,
+          "gear": 2
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Gutter Razor",
+            "fields": {
+              "melee": true,
+              "strengthPower": true,
+              "damagePower": 1,
+              "damageLevel": "L",
+              "concealability": 8,
+              "cost": 90,
+              "availability": "2/6 hrs"
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Larkspur Hold-out",
+            "fields": {
+              "damagePower": 4,
+              "damageLevel": "L",
+              "ammoMax": 4,
+              "feed": "clip",
+              "concealability": 9,
+              "cost": 1050,
+              "streetIndex": 1.25
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Ashcloak Liner",
+            "fields": {
+              "ballistic": 2,
+              "impact": 1,
+              "cost": 300
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Tidewater Lungs",
+            "fields": {
+              "bioware": true,
+              "bodyIndex": 0.6,
+              "cost": 25000,
+              "streetIndex": 2
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Glimmerdust",
+            "fields": {
+              "toxin.addiction": 4,
+              "cost": 75
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Brass Compass Chip",
+            "fields": {
+              "cost": 150
+            }
+          }
+        ],
+        "errors": false,
+        "notes": ".jsonl is the usual extension for JSON Lines, and the docs say JSON Lines are read: the file should be read, not skipped. 'Gutter\\nRazor' is one name, 'Gutter Razor'. Item types 'Melee Weapon', 'Bioware' and 'Drug' are kinds by themselves. Brass Compass Chip: '~150' means about 150, so cost 150 (keeping the '~150' in the description is fine); its availability 'n/a' is empty."
+      }
+    },
+    {
+      "file": "sr2e-catalogue-backup.json",
+      "about": "The system's own catalogue file (format sr2e-catalogue, version 2) with four templates (one marked for the shop), a vehicle actor and a critter NPC.",
+      "expect": {
+        "counts": {
+          "weapon": 1,
+          "gear": 1,
+          "spell": 1,
+          "program": 1,
+          "vehicle": 1,
+          "critter": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Marlin Service Pistol",
+            "fields": {
+              "damagePower": 9,
+              "damageLevel": "M",
+              "ammoMax": 14,
+              "cost": 600
+            }
+          },
+          {
+            "kind": "spell",
+            "name": "Kindling Touch",
+            "fields": {
+              "range": "touch",
+              "damageLevel": "S",
+              "drainLevel": "M"
+            }
+          },
+          {
+            "kind": "program",
+            "name": "Mirror Veil",
+            "fields": {
+              "kind": "mirrors",
+              "size": 27,
+              "rating": 3
+            }
+          },
+          {
+            "kind": "vehicle",
+            "name": "Heronwing Skiff",
+            "fields": {
+              "category": "boat",
+              "handling": 3,
+              "speed": 50,
+              "signature": 3
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Loaded as it is, with no column step. Marlin Service Pistol keeps its 'shop' mark. Gravel Shrike is an NPC marked critter, built from its stat block (Q '6x3' reads as 6, I '2/4' as 2)."
+      }
+    },
+    {
+      "file": "Vashti Longrifle.md",
+      "about": "An Obsidian note, snake_case properties: quoted and unquoted values, a wiki-link value, lists of aliases and tags, 'N/A', a range written as bands, legality 'Restricted', status: done.",
+      "expect": {
+        "counts": {
+          "weapon": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Vashti Longrifle",
+            "fields": {
+              "skill": "Firearms",
+              "damagePower": 14,
+              "damageLevel": "S",
+              "ammoMax": 6,
+              "feed": "internal",
+              "modes": "SA",
+              "range.short": 50,
+              "range.medium": 350,
+              "range.long": 800,
+              "range.extreme": 1300,
+              "weight": 7.5,
+              "availability": "8/14 days",
+              "streetIndex": 1.75,
+              "cost": 8200,
+              "legality": "restricted"
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Name from the '# Vashti Longrifle' heading. 'concealability: N/A' leaves the field empty. manufacturer ('[[Harrow & Vale]]') has no field; a human would be happy to see it in the description as 'Manufacturer: Harrow & Vale'. Unsure: weapon_class 'Sniper Rifle' gives the specialization 'Rifles'; a player might expect 'Sniper Rifles'. aliases/tags/sources/status are bookkeeping."
+      }
+    },
+    {
+      "file": "Copperline Reflex Wiring.md",
+      "about": "An Obsidian note with Title Case property names containing spaces ('Essence Cost', 'Initiative Dice', 'Street Index'), unquoted '55,000 ¥', a flow list of tags and a date.",
+      "expect": {
+        "counts": {
+          "cyberware": 1
+        },
+        "items": [
+          {
+            "kind": "cyberware",
+            "name": "Copperline Reflex Wiring",
+            "fields": {
+              "essenceCost": 2,
+              "rating": 1,
+              "initiativeDice": 1,
+              "reaction": 2,
+              "grade": "standard",
+              "availability": "6/8 days",
+              "streetIndex": 1.5,
+              "cost": 55000
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Name from the file name (no name property, no heading). 'Created' is bookkeeping and should not cause a warning."
+      }
+    },
+    {
+      "file": "Saltmarsh Prowler.md",
+      "about": "A critter note that uses sr2e_type because its 'type' property is an Obsidian category link; Title Case attributes, '4 x 3', '2/4', and YAML block lists for powers and weaknesses.",
+      "expect": {
+        "counts": {
+          "critter": 1
+        },
+        "items": [],
+        "errors": false,
+        "notes": "sr2e_type: critter wins over type: \"[[Bestiary]]\". Attributes B 6, Q 4, S 7, C 1, I 2, W 3, Essence 6, Reaction 3. Powers and weaknesses as YAML lists: four critter-power items, Dual Natured, Enhanced Senses (Smell), Concealment and Allergy (Salt, Mild), the link brackets dropped. Attacks and habitat go into the biography."
+      }
+    },
+    {
+      "file": "Ember Lance.md",
+      "about": "A spell note with Title Case properties ('Spell Type: P', 'Range: LOS'), a quoted drain code, a nested tag in a flow list and inline #tags in the text.",
+      "expect": {
+        "counts": {
+          "spell": 1
+        },
+        "items": [
+          {
+            "kind": "spell",
+            "name": "Ember Lance",
+            "fields": {
+              "category": "combat",
+              "spellType": "physical",
+              "range": "los",
+              "duration": "instant",
+              "damageLevel": "M",
+              "drainModifier": 1,
+              "drainLevel": "M"
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Unsure: inline '#spell #elemental-ish' tags are left in the description now; a human would probably rather not see them there, but it is harmless."
+      }
+    },
+    {
+      "file": "Burrow Wasp.md",
+      "about": "A plain note (no properties) whose stats sit in a '| Stat | Value |' table under a '# Burrow Wasp' heading, Type Drone, Handling '4/6', cost '7,500¥', with prose before and after the table.",
+      "expect": {
+        "counts": {
+          "vehicle": 1
+        },
+        "items": [
+          {
+            "kind": "vehicle",
+            "name": "Burrow Wasp",
+            "fields": {
+              "drone": true,
+              "handling": 4,
+              "handlingOffroad": 6,
+              "speed": 45,
+              "accel": 5,
+              "body": 1,
+              "armor": 0,
+              "signature": 5,
+              "pilot": 3,
+              "sensor": 2,
+              "availability": "6/5 days",
+              "cost": 7500
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "The note's own text ('A palm-sized surveillance drone…', 'Usually bought in pairs.') is its description: a human would expect it in the vehicle's notes, as a note with properties gets its text as the description."
+      }
+    },
+    {
+      "file": "Armory Ledger.md",
+      "about": "One note listing many items in tables under headings (## Pistols, ## Rifles, ## Armour) with abbreviations (Dmg, Conc), '¥' costs, '—', a wiki-link with an alias and **bold** names, plus a '## House notes' bullet list.",
+      "tables": {
+        "Armory Ledger.md|Pistols": {
+          "defaultKind": "weapon"
+        },
+        "Armory Ledger.md|Rifles": {
+          "defaultKind": "weapon"
+        },
+        "Armory Ledger.md|Armour": {
+          "defaultKind": "armor",
+          "columns": {
+            "Rating": "armor"
+          }
+        }
+      },
+      "expect": {
+        "counts": {
+          "weapon": 5,
+          "armor": 2
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Mk3 Pocket",
+            "fields": {
+              "damagePower": 4,
+              "damageLevel": "L",
+              "concealability": 8,
+              "ammoMax": 6,
+              "feed": "clip",
+              "modes": "SA",
+              "cost": 180
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Cobble Snub",
+            "fields": {
+              "damagePower": 9,
+              "damageLevel": "M",
+              "ammoMax": 5,
+              "feed": "cylinder",
+              "modes": "SS",
+              "cost": 420
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Saltreed Heavy Pistol",
+            "fields": {
+              "cost": 600,
+              "ammoMax": 12
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Fernhollow Hunting Rifle",
+            "fields": {
+              "damagePower": 11,
+              "damageLevel": "S",
+              "ammoMax": 5,
+              "feed": "internal",
+              "cost": 1400
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Gantry Assault Rifle",
+            "fields": {
+              "modes": "SA/BF/FA",
+              "ammoMax": 38,
+              "concealability": 2,
+              "cost": 1850
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Canvas Duster",
+            "fields": {
+              "ballistic": 3,
+              "impact": 1,
+              "concealability": 7,
+              "cost": 500
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Gantry Plate Vest",
+            "fields": {
+              "ballistic": 6,
+              "impact": 4,
+              "concealability": 2,
+              "cost": 2300
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Headings 'Pistols' and 'Rifles' plainly mean weapons, so a human would expect those tables to get the weapon kind by themselves, as a tab called 'Spells' does; 'Armour' already does. '[[Harrow Vale Mk3\\|Mk3 Pocket]]' shows as 'Mk3 Pocket', so that is the name. The Notes column is the description. Fernhollow's Conc '—' is empty. The House notes list and the note's own properties make nothing."
+      }
+    },
+    {
+      "file": "Session 14 - The Saltmarsh Job.md",
+      "about": "A GM's session plan (properties date/players/tags, no type) with a schedule table and a loot table whose 'Item' column names existing items: should not import.",
+      "expect": {
+        "counts": {},
+        "items": [],
+        "errors": false,
+        "notes": "Nothing should be made. A human would not choose a kind for these tables. It is acceptable for the window to list the two tables (rows left out: no name / no kind), but nothing should come out without the user picking a kind, and the loot table must not silently become gear."
+      }
+    },
+    {
+      "file": "obsidian-vault.zip",
+      "about": "An Obsidian vault zipped on a Mac: .obsidian/ config (incl. a plugin data.json with an 'items' list), __MACOSX/ AppleDouble files, .DS_Store, .trash/, a Templates/ note with empty properties, a README, a rule note, a draft, a nested zip, and a csv + json under Gear/data/ that repeat a note's item.",
+      "expect": {
+        "counts": {
+          "weapon": 1,
+          "gear": 1,
+          "armor": 1,
+          "cyberware": 1,
+          "adeptpower": 1,
+          "critter": 1
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Rustgate Heavy Pistol",
+            "fields": {
+              "cost": 625,
+              "damagePower": 9,
+              "damageLevel": "M",
+              "ammoMax": 12
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Canal Waders",
+            "fields": {
+              "cost": 120,
+              "availability": "1/12 hrs"
+            }
+          },
+          {
+            "kind": "armor",
+            "name": "Tarpaulin Greatcoat",
+            "fields": {
+              "ballistic": 4,
+              "impact": 2,
+              "concealability": 6,
+              "cost": 700
+            }
+          },
+          {
+            "kind": "cyberware",
+            "name": "Hollowbone Marrow",
+            "fields": {
+              "bioware": true,
+              "bodyIndex": 0.3,
+              "cost": 12000,
+              "streetIndex": 1.5
+            }
+          },
+          {
+            "kind": "adeptpower",
+            "name": "Featherfall Stride",
+            "fields": {
+              "cost": 0.5,
+              "level": 1
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Rustgate Heavy Pistol is in three files: Gear/Rustgate Heavy Pistol.md (600), Gear/data/shop.csv (650) and Gear/data/shop-update.json (625). The last of them in the zip (and the one its note calls the later update) is shop-update.json, so a human expects cost 625. Nothing from .obsidian/ (the recent-files plugin's data.json holds an 'items' list with type weapon), __MACOSX/, .DS_Store, .trash/Deleted Pistol.md, Templates/Item.md or the nested Archive/old-backup.zip ('Lost Pistol'). README.md, Rules/Called Shots.md (type rule) and Drafts/Mirelight Ring.md (status draft) are left out and listed. The nested zip is listed as skipped, which is fine."
+      }
+    },
+    {
+      "file": "gear-share.zip",
+      "about": "A shared folder zipped on a Mac mixing a README.txt, a catalogue-file backup, a semicolon csv, a by-kind json, a .jsonl, a stat-table note, an empty json and a png, with duplicates across files.",
+      "expect": {
+        "counts": {
+          "weapon": 3,
+          "gear": 4
+        },
+        "items": [
+          {
+            "kind": "weapon",
+            "name": "Brackwater Knife",
+            "fields": {
+              "cost": 95,
+              "strengthPower": true,
+              "damageLevel": "L",
+              "concealability": 9
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Spindle Crossbow",
+            "fields": {
+              "cost": 425,
+              "damagePower": 6,
+              "damageLevel": "M",
+              "concealability": 2
+            }
+          },
+          {
+            "kind": "weapon",
+            "name": "Tarn Grenade",
+            "fields": {
+              "blast": true,
+              "damagePower": 10,
+              "damageLevel": "M",
+              "cost": 40
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Lanyard Light",
+            "fields": {
+              "cost": 30,
+              "weight": 0.2
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Signal Mirror",
+            "fields": {
+              "cost": 15
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Bellwether Radio",
+            "fields": {
+              "radio.rating": 4,
+              "radio.encryption": 2,
+              "cost": 650
+            }
+          },
+          {
+            "kind": "gear",
+            "name": "Quickstep Booster",
+            "fields": {
+              "toxin.addiction": 3,
+              "cost": 60
+            }
+          }
+        ],
+        "errors": false,
+        "notes": "Duplicates, by order in the zip: Brackwater Knife quick.csv (80) then lists/by-kind.json (95) -> 95; Lanyard Light catalogue-backup.json (20) then quick.csv (25) then by-kind.json (30) -> 30; Spindle Crossbow by-kind.json (400) then incoming/Spindle Crossbow.md (425) -> 425. A human expects the later file to win whatever its format, including over the catalogue-file backup. incoming/new.jsonl (Quickstep Booster, Tarn Grenade) should be read, not dropped. README.txt is prose, not a table: ideally it isn't offered as a table at all. A quiet notice that incoming/empty.json has no records is fine; it should not count as the zip failing. cover.png and __MACOSX/ are ignored."
+      }
+    },
+    {
+      "file": "empty-lists.json",
+      "about": "A JSON file someone set up but never filled: {\"weapons\": [], \"armor\": [], \"notes\": \"...\"}.",
+      "expect": {
+        "counts": {},
+        "items": [],
+        "errors": true,
+        "notes": "A human expects a clear message that the file has no records to import, not a silent nothing. Ideally it says the lists 'weapons' and 'armor' are empty."
+      }
+    },
+    {
+      "file": "hand-edited.json",
+      "about": "Hand-edited JSON with trailing commas after the last item and the last list, as people type it.",
+      "expect": {
+        "counts": {},
+        "items": [],
+        "errors": true,
+        "notes": "Strict JSON forbids trailing commas, so an error naming the line (3) is the minimum a human expects. Unsure what the system SHOULD do: a lenient reader that accepts trailing commas would give 2 weapons (Kettle Flechette Pistol 7L, Conc 6, 15 (c), 480; Rookery Shotgun 9S, Conc 3, 6 (m), 650), which a human would welcome."
+      }
+    }
+  ]
+}

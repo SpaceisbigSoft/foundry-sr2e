@@ -1,0 +1,6 @@
+{
+  "weapons": [
+    { "name": "Kettle Flechette Pistol", "damage": "7L", "conc": 6, "ammo": "15 (c)", "cost": 480, },
+    { "name": "Rookery Shotgun", "damage": "9S", "conc": 3, "ammo": "6 (m)", "cost": 650 },
+  ],
+}

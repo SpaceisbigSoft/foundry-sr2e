@@ -1,0 +1,195 @@
+[
+  {
+    "_id": "Qn4mT8vR2cXw1LpZ",
+    "name": "Quillon Sabre",
+    "type": "weapon",
+    "img": "icons/weapons/swords/sword-guard.webp",
+    "system": {
+      "skill": "Edged Weapons",
+      "melee": true,
+      "reach": 1,
+      "damagePower": 3,
+      "damageLevel": "M",
+      "strengthPower": true,
+      "damageType": "physical",
+      "concealability": 4,
+      "weight": 1.5,
+      "availability": "3/24 hrs",
+      "streetIndex": 1,
+      "cost": 450,
+      "description": "The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground. The Quillon Sabre came out of a small workshop that made theatre props before it made anything sharp. Its guard is a loop of blackened wire, its grip is wrapped in waxed cord, and its blade carries a faint ripple from the folding the smith insists on even though nobody can see it once the edge is ground."
+    },
+    "effects": [],
+    "folder": null,
+    "sort": 0,
+    "ownership": {
+      "default": 0
+    },
+    "flags": {
+      "core": {
+        "sourceId": "Compendium.world.gear.Item.Qn4mT8vR2cXw1LpZ"
+      }
+    },
+    "_stats": {
+      "coreVersion": "12.331",
+      "systemId": "sr2e",
+      "systemVersion": "0.99.6",
+      "createdTime": 1767225600000,
+      "modifiedTime": 1767312000000,
+      "lastModifiedBy": "aB3dE5fG7hJ9kL1m"
+    }
+  },
+  {
+    "_id": "Hs7bK2pQ9mVn3XcY",
+    "name": "Tallow Revolver",
+    "type": "weapon",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "skill": "Firearms",
+      "specialization": "Heavy Pistols",
+      "damagePower": 10,
+      "damageLevel": "M",
+      "damageType": "physical",
+      "ammoMax": 6,
+      "ammo": 6,
+      "feed": "cylinder",
+      "modes": "SS",
+      "range": {
+        "short": 5,
+        "medium": 20,
+        "long": 40,
+        "extreme": 60
+      },
+      "concealability": 5,
+      "weight": 2.25,
+      "availability": "3/36 hrs",
+      "streetIndex": 1.1,
+      "cost": 640,
+      "description": "<p>Six chambers, a long trigger pull.</p>"
+    },
+    "effects": [],
+    "folder": null,
+    "sort": 0,
+    "ownership": {
+      "default": 0
+    },
+    "flags": {
+      "core": {
+        "sourceId": "Compendium.world.gear.Item.Hs7bK2pQ9mVn3XcY"
+      }
+    },
+    "_stats": {
+      "coreVersion": "12.331",
+      "systemId": "sr2e",
+      "systemVersion": "0.99.6",
+      "createdTime": 1767225600000,
+      "modifiedTime": 1767312000000,
+      "lastModifiedBy": "aB3dE5fG7hJ9kL1m"
+    }
+  },
+  {
+    "_id": "Lm2nB4vC6xZ8aS0d",
+    "name": "Weatherline Poncho",
+    "type": "armor",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "ballistic": 2,
+      "impact": 1,
+      "concealability": 8,
+      "weight": 1,
+      "availability": "2/24 hrs",
+      "streetIndex": 0.75,
+      "cost": 220,
+      "worn": false
+    },
+    "effects": [],
+    "folder": null,
+    "sort": 0,
+    "ownership": {
+      "default": 0
+    },
+    "flags": {
+      "core": {
+        "sourceId": "Compendium.world.gear.Item.Lm2nB4vC6xZ8aS0d"
+      }
+    },
+    "_stats": {
+      "coreVersion": "12.331",
+      "systemId": "sr2e",
+      "systemVersion": "0.99.6",
+      "createdTime": 1767225600000,
+      "modifiedTime": 1767312000000,
+      "lastModifiedBy": "aB3dE5fG7hJ9kL1m"
+    }
+  },
+  {
+    "_id": "Pp0oI9uY8tR7eW6q",
+    "name": "Gutterlight Flare",
+    "type": "spell",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "category": "illusion",
+      "spellType": "physical",
+      "range": "los",
+      "area": true,
+      "duration": "sustained",
+      "drainModifier": 0,
+      "drainLevel": "M",
+      "resist": "intelligence"
+    },
+    "effects": [],
+    "folder": null,
+    "sort": 0,
+    "ownership": {
+      "default": 0
+    },
+    "flags": {
+      "core": {
+        "sourceId": "Compendium.world.gear.Item.Pp0oI9uY8tR7eW6q"
+      }
+    },
+    "_stats": {
+      "coreVersion": "12.331",
+      "systemId": "sr2e",
+      "systemVersion": "0.99.6",
+      "createdTime": 1767225600000,
+      "modifiedTime": 1767312000000,
+      "lastModifiedBy": "aB3dE5fG7hJ9kL1m"
+    }
+  },
+  {
+    "_id": "Zx1cV2bN3mA4sD5f",
+    "name": "Fennel Glands",
+    "type": "cyberware",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "bioware": true,
+      "bodyIndex": 0.4,
+      "essenceCost": 0,
+      "availability": "6/10 days",
+      "streetIndex": 2,
+      "cost": 18000,
+      "description": "<p>Cultured glands that clear toxins faster.</p>",
+      "cultured": true
+    },
+    "effects": [],
+    "folder": null,
+    "sort": 0,
+    "ownership": {
+      "default": 0
+    },
+    "flags": {
+      "core": {
+        "sourceId": "Compendium.world.gear.Item.Zx1cV2bN3mA4sD5f"
+      }
+    },
+    "_stats": {
+      "coreVersion": "12.331",
+      "systemId": "sr2e",
+      "systemVersion": "0.99.6",
+      "createdTime": 1767225600000,
+      "modifiedTime": 1767312000000,
+      "lastModifiedBy": "aB3dE5fG7hJ9kL1m"
+    }
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "name": "Thornback Scattergun",
+  "type": "weapon",
+  "img": "systems/othersys/icons/shotgun.webp",
+  "system": {
+    "description": {
+      "value": "<p>A pump gun with a cut-down stock, favoured by dock crews.</p>",
+      "chat": ""
+    },
+    "category": "shotgun",
+    "damage": {
+      "value": "10S",
+      "type": "physical"
+    },
+    "conceal": {
+      "value": 4
+    },
+    "ammo": {
+      "value": 8,
+      "max": 8,
+      "type": "internal"
+    },
+    "modes": {
+      "ss": true,
+      "sa": true,
+      "bf": false,
+      "fa": false
+    },
+    "price": {
+      "value": 950
+    },
+    "availability": {
+      "value": "4/48 hrs"
+    },
+    "streetIndex": {
+      "value": 1.25
+    },
+    "weight": {
+      "value": 3.75
+    },
+    "equipped": false
+  },
+  "effects": [],
+  "flags": {
+    "othersys": {
+      "version": 3
+    }
+  },
+  "_stats": {
+    "coreVersion": "12.331",
+    "systemId": "othersys",
+    "systemVersion": "4.2.0",
+    "createdTime": 1767225600000,
+    "modifiedTime": 1767225600000,
+    "lastModifiedBy": "Qw1Er2Ty3Ui4Op5A"
+  }
+}

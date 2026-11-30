@@ -1,0 +1,145 @@
+[
+  {
+    "name": "Wrenfield Compact",
+    "type": "weapon",
+    "skill": "Firearms",
+    "specialization": "Light Pistols",
+    "damagePower": 6,
+    "damageLevel": "L",
+    "damageType": "physical",
+    "ammoMax": 10,
+    "feed": "clip",
+    "modes": "SA",
+    "range": {
+      "short": 5,
+      "medium": 15,
+      "long": 30,
+      "extreme": 50
+    },
+    "concealability": 6,
+    "weight": 1,
+    "availability": "2/12 hrs",
+    "streetIndex": 0.9,
+    "cost": 325,
+    "description": "A flat little pistol that rides in a jacket pocket."
+  },
+  {
+    "name": "Halvard Breaker",
+    "type": "weapon",
+    "skill": "Firearms",
+    "specialization": "Shotguns",
+    "shotgun": true,
+    "damagePower": 10,
+    "damageLevel": "S",
+    "ammoMax": 8,
+    "feed": "internal",
+    "modes": "SA",
+    "range": {
+      "short": 10,
+      "medium": 20,
+      "long": 50,
+      "extreme": 100
+    },
+    "concealability": 3,
+    "weight": 3.5,
+    "availability": "3/48 hrs",
+    "streetIndex": 1,
+    "cost": 700
+  },
+  {
+    "name": "Lattice Vest",
+    "type": "armor",
+    "ballistic": 3,
+    "impact": 1,
+    "concealability": 9,
+    "weight": 1.5,
+    "availability": "3/36 hrs",
+    "streetIndex": 0.8,
+    "cost": 450
+  },
+  {
+    "name": "Mosswood Medkit",
+    "type": "gear",
+    "medkitRating": 3,
+    "quantity": 1,
+    "weight": 1.5,
+    "availability": "2/24 hrs",
+    "streetIndex": 1,
+    "cost": 300
+  },
+  {
+    "name": "Pellucid Eyes",
+    "type": "cyberware",
+    "essenceCost": 0.3,
+    "lowLight": true,
+    "thermographic": true,
+    "grade": "standard",
+    "availability": "5/4 days",
+    "streetIndex": 1.25,
+    "cost": 4200
+  },
+  {
+    "name": "Cinder Bolt",
+    "type": "spell",
+    "category": "combat",
+    "spellType": "physical",
+    "range": "los",
+    "duration": "instant",
+    "damageLevel": "M",
+    "damageType": "physical",
+    "drainModifier": 1,
+    "drainLevel": "S"
+  },
+  {
+    "name": "Stillwater Token",
+    "type": "focus",
+    "focusType": "spell",
+    "rating": 2,
+    "category": "health",
+    "availability": "6/10 days",
+    "cost": 30000
+  },
+  {
+    "name": "Trace Hound",
+    "type": "program",
+    "kind": "track",
+    "rating": 4,
+    "size": 48,
+    "cost": 4800
+  },
+  {
+    "name": "Ironbark Skin",
+    "type": "adeptpower",
+    "cost": 1,
+    "level": 2,
+    "ballistic": 1,
+    "impact": 1
+  },
+  {
+    "name": "Kitedeck Mk II",
+    "type": "cyberdeck",
+    "mpcp": 4,
+    "bod": 2,
+    "evasion": 2,
+    "masking": 2,
+    "sensors": 2,
+    "activeMemory": 50,
+    "storageMemory": 200,
+    "ioSpeed": 30,
+    "responseIncrease": 0,
+    "cost": 12000
+  },
+  {
+    "name": "Trail Reading",
+    "type": "skill",
+    "kind": "active",
+    "attribute": "intelligence",
+    "rating": 1
+  },
+  {
+    "name": "Thornhide",
+    "type": "power",
+    "active": false,
+    "description": "The critter's hide is studded with spines."
+  }
+]

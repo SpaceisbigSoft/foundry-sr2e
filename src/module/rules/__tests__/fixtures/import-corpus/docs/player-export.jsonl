@@ -1,0 +1,7 @@
+{"itemName": "Gutter\nRazor", "itemType": "Melee Weapon", "damageCode": "(STR+1)L", "reach": 0, "conceal": 8, "priceNuyen": "90¥", "availabilityCode": "2/6 hrs", "notes": "Folds into the handle."}
+{"itemName": "Larkspur Hold-out", "itemType": "Weapon", "damageCode": "4L", "ammoCount": "4 (c)", "conceal": 9, "priceNuyen": "1,050 nuyen", "streetIdx": 1.25, "availabilityCode": "3/12 hrs"}
+{"itemName": "Ashcloak Liner", "itemType": "Armor", "armorRating": "2/1", "conceal": 12, "priceNuyen": "300¥", "availabilityCode": "2/24 hrs"}
+
+{"itemName": "Tidewater Lungs", "itemType": "Bioware", "bodyIndexCost": 0.6, "priceNuyen": "25,000¥", "availabilityCode": "8/14 days", "streetIdx": 2}
+{"itemName": "Glimmerdust", "itemType": "Drug", "addiction": 4, "priceNuyen": "75¥", "availabilityCode": "4/48 hrs", "notes": "Street name only; nobody admits to making it."}
+{"itemName": "Brass Compass Chip", "itemType": "Gear", "priceNuyen": "~150", "availabilityCode": "n/a", "notes": "see p. 12 of the house booklet"}
