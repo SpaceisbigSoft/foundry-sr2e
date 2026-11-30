@@ -54,6 +54,7 @@ import { kits, giveKit, setUpTokens, tokenOptions } from "./applications/setup.t
 import { registerHelp, openHelp } from "./applications/help.ts";
 import { isLeadGm, isPromptWindow, otherWindows } from "./applications/leader.ts";
 import { registerTours, startTour } from "./applications/tours.ts";
+import { registerCampaign } from "./applications/campaign.ts";
 import { registerTools, openTools, runTool } from "./applications/tools.ts";
 import { registerTeamKarma, SR2TeamKarma } from './applications/teamkarma.ts';
 import { registerSpirits96 } from './applications/spirits96.ts';
@@ -240,6 +241,8 @@ export class SR2System {
     // v0.92.1: the reference pane's book button on character and NPC sheets.
     registerReference();
     registerTours();
+    // 0.99.7 (tours): the "Set up your campaign" journal's buttons (the @SR2Campaign enricher).
+    registerCampaign();
     // v0.67.0: the look (themes, presets, fonts, chat cards) and portraits found by name.
     registerLookSettings();
     registerLook();
