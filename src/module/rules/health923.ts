@@ -7,6 +7,7 @@
  */
 import { RULES, type DamageLevel } from './config.ts';
 import { fallenRise, restTn, bothIntervalHours } from './health96.ts';
+import { woundModFor } from './wounds.ts';
 
 const U = () => RULES.URR_V80;
 const H = () => RULES.HEALTH_V923;
@@ -334,9 +335,8 @@ export function bookDose(a: BookAddiction, now: number, inWithdrawal: boolean): 
 
 /** The Stun track's own wound modifier (the highest band its boxes reach). */
 export function stunTrackTn(stun: number): number {
-  const b = Math.max(0, Math.floor(Number(stun) || 0));
-  for (const [min, mod] of RULES.WOUND_MODIFIERS) if (b >= min) return mod;
-  return 0;
+  // Audit 0.99.7 (PRAC-7): the one wound-modifier function (any order of the table).
+  return woundModFor(Math.max(0, Math.floor(Number(stun) || 0)));
 }
 
 /** The addict's numbers the book's withdrawal reads, from an actor's system data. */

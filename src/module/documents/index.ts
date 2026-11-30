@@ -1,7 +1,7 @@
 import { guessSpiritKind } from '../rules/spiritkind.ts';
 import { attributeDisplayLabel } from '../rules/customlists.ts';
 import {
-  successTest, tagDice, woundTnModifiers, privacyFor, legacyRollMode, regionBackgroundSources, regionWeather, regionEnvironmentTags,
+  successTest, tagDice, woundTnModifiers, privacyFor, regionBackgroundSources, regionWeather, regionEnvironmentTags,
   resistanceTargetNumber, resolveResistance, applyDamageToMonitor, addStun, parseDamageCode,
   RULES, attackBaseTargetNumber, armorKindFor, resolveAttack,
   spellResistAttribute, drainTargetNumber, drainDamageType, resolveCombatSpell, clampForce,
@@ -60,7 +60,7 @@ import {
   ritualPrepLeft, cleaningSeconds, parseBackgroundSources, backgroundFor, type ElementEffect, type MagicSite, type BackgroundSource, type SiteKind,
   adeptSpecialLevel, killingHandsLevel, allergyTn, allergyContact, allergyWeaponPower, vulnerabilityTo, vulnerableLevel, essenceDrained, essenceLossPeriods, regenerate,
   type AdeptSpecial, type CritterTrait,
-  PSYCHOTROPIC_LABELS, psychotropicKindFromName, psychotropicEffect, psycheModifiers, mirrorsTn, smokeCloud, smokeActive,
+  PSYCHOTROPIC_LABELS, psychotropicKindFromName, psychotropicEffect, psycheModifiers, activePsyche, mirrorsTn, smokeCloud, smokeActive,
   matrixSoakTn, carryLimit, agentDice, agentDetectionFactor, gridHops, travelTurns, type PsycheEffect, type SmokeCloud,
   recentDoses, drugAddictionTest, toleranceLoss, applyTolerance, withdrawalState, withdrawalModifiers, radiationTest, suffocationTn, careCost, homeCareModifier,
   protectionFor, weatherModifier, type Addiction,
@@ -113,7 +113,7 @@ import {
   skillBandAttribute, negotiationAttribute, lifestyleStanding, outrightPurchase, lifestyleLevelChangePatch, creationLifestylePatch, attributeRaiseBase, npcStartingKarmaPool, sameSkillName, attributeMaximumsWith, attributeKarmaCost,
 } from '../rules/index.ts';
 import {
-  skillGearBonus, earsDerived, hearingModifiers, deafeningBlocked, superiorPositionModifiers, armingCheck, stunCharge, selfHitCheck, whipBacklash, poolSuccesses, grenadeSmoke,
+  skillGearBonus, earsDerived, hearingModifiers, canHear, deafeningBlocked, superiorPositionModifiers, armingCheck, stunCharge, selfHitCheck, whipBacklash, poolSuccesses, grenadeSmoke,
   healApplyRoute, damageImmunity, drugImmunity, drugEffectBundle, combineDrugEffects, painEditedMonitor, drugEffectLines, toxinOnset, toxinOnsetDue, toxinOnsetLabel,
   docwagonTier, docwagonStatus, docwagonPay, docwagonCall, docwagonArrivalAt, docwagonShouldCall,
   invisibilityResistTest, invisibilityPerceptionTest, seesThrough, effectiveConcealment, holdEffect, breakFreeTest, HOLD_SPECIALS, exclusiveBlock, totemDrawback, berserkTest, berserkTurns, berserkTriggered, daylightModifier, linkTrackTest, repeatDue, fleshFormAttributes, insectRole, insectForm,
@@ -206,11 +206,13 @@ import {
 } from '../rules/index.ts';
 import { socialOneSided, socialInfluenceOutcome, socialInfluenceLine } from '../rules/index.ts';
 import { modifierIs, modKey, modIn } from '../rules/dice.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { safeInt, safeKey, deepSafeKeys, powerEffectShapeOk, userOwns as trustUserOwns } from '../rules/trust.ts';
 import type { Veh80Hit } from '../rules/urr80-vehicles.ts';
 import { METAMAGIC } from '../rules/arcana.ts';
 import { isLeadGm, madeHere } from '../applications/leader.ts';
+import { moneyWrite, lostWrite, reapplyUpdate, type MoneyWrite } from '../rules/ledger.ts';
+import { sealTrueName, isTrueName } from '../rules/truename.ts';
 import { t as tx, tCount, tKey, tNoun, tList, type CountNoun } from '../helpers/i18n.ts';
 // v0.93.5: the attack card's waiting banner (rules/cards935.ts).
 import { attackWaitKey } from '../rules/cards935.ts';
@@ -254,8 +256,25 @@ function foundryRoller(sink: any[], firstWave?: Array<{ n: number; colorset: str
   };
 }
 
-/** v0.50.0: text for chat HTML (labels carry item and actor names). v0.81.0: the shared `escHtml` (rules/html.ts). */
-const escText = escHtml;
+/**
+ * v0.50.0: text for chat HTML (labels carry item and actor names). v0.81.0: the shared `escHtml` (rules/html.ts).
+ * Audit 0.99.7 (SEC-B-3): `escName`, so a name in a card can't carry enricher syntax (`[[…]]`, `@UUID[…]`); an
+ * attribute value takes `escAttr` (the HTML scanner reports `escText` in an attribute).
+ */
+const escText = escName;
+const escAttr = escHtml;
+
+/**
+ * Audit 0.99.7 (PRAC-10): a game-state write that failed (a flag the rules rely on: a focus's lost Magic, an
+ * essence-loss time, a rejection date…): logged with what and whose, and said on screen (escaped) so the GM can put
+ * it right by hand. Nothing is thrown: the step around it goes on as before.
+ */
+export function notSaved(doc: any, key: string, err: unknown, quiet = false): void {
+  const who = String(doc?.name ?? doc?.id ?? '');
+  console.warn(`sr2e | not saved: ${key} on ${who}`, err);
+  if (quiet) return;
+  try { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.notSaved', { key: escHtml(key), name: escHtml(who) })); } catch { /* no notifications (tests) */ }
+}
 
 /**
  * v0.81.0: text for element content only (a card title): `escHtml`, with the quotes left as they are (they can't
@@ -442,10 +461,10 @@ function describeResult(label: string, r: SuccessTestResult, replacedIn: unknown
   const mods = escText(r.modifiers.map((m) => `${m.label} ${m.value >= 0 ? '+' : ''}${m.value}`).join(', '));
   // v0.94.1 (report item 24): the dice a Karma re-roll replaced on this card, greyed and struck, before the dice now.
   const replaced = D941.cleanDice(replacedIn)
-    .map((d) => { const src = dieSource(d); return `<span class="sr2e-die sr2e-die-replaced${escText(src.cls)}" title="${escText(tx('SR2E.Card.Dice941.replacedDie'))}">${escText(d.faces.join('+'))}${d.faces.length > 1 ? `=${escText(d.total)}` : ''}<span class="sr2e-sr-only"> ${escText(tx('SR2E.Card.Dice941.replaced'))}</span></span>`; })
+    .map((d) => { const src = dieSource(d); return `<span class="sr2e-die sr2e-die-replaced${escAttr(src.cls)}" title="${escAttr(tx('SR2E.Card.Dice941.replacedDie'))}">${escText(d.faces.join('+'))}${d.faces.length > 1 ? `=${escText(d.total)}` : ''}<span class="sr2e-sr-only"> ${escText(tx('SR2E.Card.Dice941.replaced'))}</span></span>`; })
     .join(' ');
   const dice = (replaced ? `${replaced} <span class="sr2e-dice-then" aria-hidden="true">→</span> ` : '') + r.dice
-    .map((d) => { const src = dieSource(d); return `<span class="sr2e-die ${d.success ? 'hit' : 'miss'}${escText(src.cls)}" title="${escText(src.title)}">${escText(d.faces.join('+'))}${d.faces.length > 1 ? `=${d.total}` : ''}</span>`; })
+    .map((d) => { const src = dieSource(d); return `<span class="sr2e-die ${d.success ? 'hit' : 'miss'}${escAttr(src.cls)}" title="${escAttr(src.title)}">${escText(d.faces.join('+'))}${d.faces.length > 1 ? `=${d.total}` : ''}</span>`; })
     .join(' ');
   const outcome = r.botch
     ? `<strong class="sr2e-botch">${tx('SR2E.Card.Actor.disasterEveryDieIsA1')}</strong>`
@@ -526,7 +545,6 @@ export function withRollMode(data: any): any {
   if (takeSecret(String(data?.flags?.[SYSTEM_ID]?.test?.actorUuid ?? data?.flags?.[SYSTEM_ID]?.actorUuid ?? ''))) {
     const d = { ...data }; delete d.whisper;
     if (typeof CMs.applyMode === 'function') return CMs.applyMode(d, 'blind') ?? d;
-    if (typeof CMs.applyRollMode === 'function') return CMs.applyRollMode(d, 'blindroll') ?? d;
     return { ...d, whisper: [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id), blind: true };
   }
   // v0.81.0 (D1-9): also the buttons another player presses (the attacker's whip check on a defender's card, the
@@ -545,21 +563,15 @@ export function withRollMode(data: any): any {
   let coreNow = '';
   try { coreNow = String(game.settings.get('core', 'messageMode') ?? game.settings.get('core', 'rollMode') ?? ''); } catch { /* no setting */ }
   if (isGM && floor && !prefs[privacyGroup(kind)] && (coreNow === '' || coreNow === 'public' || coreNow === 'publicroll' || coreNow === 'ic')) prefs = { ...prefs, [privacyGroup(kind)]: floor };
-  // Foundry v14: core.messageMode (public, gm, blind, self, ic) and ChatMessage.applyMode.
-  if (typeof CM.applyMode === 'function') {
-    let mode = 'public';
-    try { mode = String(game.settings.get('core', 'messageMode') ?? 'public'); } catch { /* no setting */ }
-    mode = flooredMode(privacyFor(kind, prefs, mode), floor, isGM);
-    if (mode === 'public' || mode === 'ic') return data;
-    const d = { ...data };
-    return CM.applyMode(d, mode) ?? d;
-  }
-  let mode = 'publicroll';
-  try { mode = String(game.settings.get('core', 'rollMode') ?? 'publicroll'); } catch { /* no setting */ }
-  const own = flooredMode(privacyFor(kind, prefs, '') || ({ publicroll: 'public', gmroll: 'gm', blindroll: 'blind', selfroll: 'self' } as Record<string, string>)[mode] || '', floor, isGM);
-  if (own) mode = legacyRollMode(own);
-  if (mode === 'publicroll' || typeof CM.applyRollMode !== 'function') return data;
-  return CM.applyRollMode({ ...data }, mode) ?? data;
+  // Foundry v14: core.messageMode (public, gm, blind, self, ic) and ChatMessage.applyMode. Audit 0.99.7 (DEAD-8): the
+  // pre-v14 rollMode / applyRollMode path is gone (system.json: compatibility minimum 14).
+  if (typeof CM.applyMode !== 'function') return data;
+  let mode = 'public';
+  try { mode = String(game.settings.get('core', 'messageMode') ?? 'public'); } catch { /* no setting */ }
+  mode = flooredMode(privacyFor(kind, prefs, mode), floor, isGM);
+  if (mode === 'public' || mode === 'ic') return data;
+  const d = { ...data };
+  return CM.applyMode(d, mode) ?? d;
 }
 
 export type PoolKind = 'combat' | 'spell' | 'hacking' | 'control' | 'task' | 'astral';
@@ -1660,7 +1672,7 @@ const outcomeWord = (id: OutcomeId, strong = true): string => {
 /** v0.89.5: the track a "Takes X …" line is on, for the banner (`data-sr2e-track`). */
 type TakenTrack = 'physical' | 'stun' | 'matrix' | 'vehicle';
 const takenMark = (level: string, track: TakenTrack, inner: string): string =>
-  `<span data-sr2e-taken="${escText(level)}" data-sr2e-track="${track}">${inner}</span>`;
+  `<span data-sr2e-taken="${escAttr(level)}" data-sr2e-track="${track}">${inner}</span>`;
 const TAKEN_BANNER: Record<TakenTrack, string> = {
   physical: 'SR2E.Card.Outcome.takenPhysical', stun: 'SR2E.Card.Outcome.takenStun',
   matrix: 'SR2E.Card.Outcome.takenMatrix', vehicle: 'SR2E.Card.Outcome.takenVehicle',
@@ -2399,7 +2411,7 @@ export class SR2Actor extends Actor {
         const r = await new Roll(`${Math.max(1, Math.min(2, Math.floor(Number(it.system.rating ?? 1))))}d6`).evaluate();
         rolls.push(r);
         const turns = Math.max(1, Number(r.total) || 1);
-        try { await it.setFlag(SYSTEM_ID, 'adrenalTurns', turns); } catch { /* not saved */ }
+        try { await it.setFlag(SYSTEM_ID, 'adrenalTurns', turns); } catch (err) { notSaved(it, 'adrenalTurns', err); }
         turnsNote = ` ${tx('SR2E.Card.Actor.adrenalTurns', { turns })}`;
       }
       await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), ...(rolls.length ? { rolls } : {}), content: `<p><strong>${tx('SR2E.Card.Actor.sKicksIn', { name: escText(this.name), name2: escText(it.name) })}</strong>${turnsNote}</p>` });
@@ -2598,7 +2610,7 @@ export class SR2Actor extends Actor {
     if (cyberBook) {
       const was = Number(opItem.getFlag?.(SYSTEM_ID, 'surgeryEssence'));
       const baseEss = Number.isFinite(was) ? was : Number(opItem.system.essenceCost ?? 0);
-      if (!Number.isFinite(was)) { try { await opItem.setFlag(SYSTEM_ID, 'surgeryEssence', baseEss); } catch { /* not saved */ } }
+      if (!Number.isFinite(was)) { try { await opItem.setFlag(SYSTEM_ID, 'surgeryEssence', baseEss); } catch (err) { notSaved(opItem, 'surgeryEssence', err); } }
       let cost = surgeryEssenceCost(baseEss, safeInt(snap.successes, 0, 40, 0));
       // v0.92.3 review fix (Cybertechnology p. 54): a cost that would leave the patient below 0 Essence aborts there:
       // the patient survives at Essence 0 (the cost is capped at the Essence left, an Essence hole counting as room).
@@ -2742,7 +2754,7 @@ export class SR2Actor extends Actor {
       const tries: Record<string, number> = { ...((this.getFlag?.(SYSTEM_ID, 'maskTries96') as Record<string, number> | undefined) ?? {}) };
       const n = safeInt(tries[key], 0, 9, 0);
       mask96 = n >= 2 ? false : await G96.maskTest(this, target, undefined, n === 1);
-      if (mask96 === false && n < 2) { tries[key] = n + 1; try { await this.setFlag(SYSTEM_ID, 'maskTries96', tries); } catch { /* not saved */ } }
+      if (mask96 === false && n < 2) { tries[key] = n + 1; try { await this.setFlag(SYSTEM_ID, 'maskTries96', tries); } catch (err) { notSaved(this, 'maskTries96', err, true); } }
     }
     const attr = RULES.MAGIC.assensingAttribute as AttributeKey;
     // v0.96.0 (RULES.SPIRITS_V96.assenseRepeat 'book', Grimoire p. 90): each further reading of this aura +2 TN; none
@@ -3108,7 +3120,7 @@ export class SR2Actor extends Actor {
     if (bonus96 > 0 && !result.botch) { result.successes += bonus96; context = { ...context, center96: bonus96 }; }
     // v0.56.0: a centering test is used up by the next magical test.
     if (opts.magical && context.kind !== 'centering' && this.centeredSuccesses() > 0) {
-      try { await clearFlag(this, 'centered'); } catch { /* not saved */ }
+      try { await clearFlag(this, 'centered'); } catch (err) { notSaved(this, 'centered', err); }
     }
     // v0.78.0: the Task Pool refreshes each Combat Turn, so outside combat it isn't used up.
     if (poolDice > 0 && narrowSpend) await this.#spendSpellPool(poolDice, narrowSpend);
@@ -3781,7 +3793,7 @@ export class SR2Actor extends Actor {
         const prev = ctx.after ? Math.max(0, ctx.after.physical - ctx.before.physical) : 0;
         const now = Math.max(0, result.monitor.physical - ctx.before.physical);
         const nr = Number(this.getFlag(SYSTEM_ID, 'noRegen') ?? 0) || 0;
-        try { await this.setFlag(SYSTEM_ID, 'noRegen', Math.max(0, nr - prev + now)); } catch { /* not saved */ }
+        try { await this.setFlag(SYSTEM_ID, 'noRegen', Math.max(0, nr - prev + now)); } catch (err) { notSaved(this, 'noRegen', err); }
       }
     } else {
       note = ` <em>${tx('SR2E.Card.Actor.theConditionMonitorChangedSinceThis', { monitorPhysical: result.monitor.physical, monitorStun: result.monitor.stun })}</em>`;
@@ -3832,10 +3844,10 @@ export class SR2Actor extends Actor {
     }
     // v0.48.0: a bite that broke the skin can pass its disease on (living targets only).
     const inf = ctx.infection && ['character', 'npc'].includes(this.type) && infects(result.boxes, ctx.type)
-      ? `<p><button type="button" data-sr2e-action="infection" title="${escText(ctx.infection.name)}: ${Number(ctx.infection.power) || 0}${escText(ctx.infection.level)} ${escText(ctx.infection.damageType)}">${tx('SR2E.Card.Actor.resistInfection', { infectionName: escText(ctx.infection.name) })}</button></p>` : '';
+      ? `<p><button type="button" data-sr2e-action="infection" title="${escAttr(ctx.infection.name)}: ${Number(ctx.infection.power) || 0}${escAttr(ctx.infection.level)} ${escAttr(ctx.infection.damageType)}">${tx('SR2E.Card.Actor.resistInfection', { infectionName: escText(ctx.infection.name) })}</button></p>` : '';
     // v0.55.0: a weapon's toxin (a dart or a poisoned blade): on any hit, or only when it wounds.
     const tox = ctx.toxinHit && ['character', 'npc', 'spirit'].includes(this.type) && (!ctx.toxinHit.needsWound || result.boxes > 0)
-      ? `<p><button type="button" data-sr2e-action="toxinHit" title="${escText(ctx.toxinHit.name)}: ${Number(ctx.toxinHit.power) || 0}${escText(ctx.toxinHit.level)} ${escText(ctx.toxinHit.damageType)}">${tx('SR2E.Card.Actor.resist5', { toxinHitName: escText(ctx.toxinHit.name) })}</button></p>` : '';
+      ? `<p><button type="button" data-sr2e-action="toxinHit" title="${escAttr(ctx.toxinHit.name)}: ${Number(ctx.toxinHit.power) || 0}${escAttr(ctx.toxinHit.level)} ${escAttr(ctx.toxinHit.damageType)}">${tx('SR2E.Card.Actor.resist5', { toxinHitName: escText(ctx.toxinHit.name) })}</button></p>` : '';
     // v0.92.3 (RULES.HEALTH_V923.permanentDamage 'test', Core p. 114): reaching a Deadly wound may harm an organ, limb or
     // system for good: the Body (4) test, to roll now or once a trauma patch is on (+2).
     const perm = !['spirit', 'vehicle', 'ic'].includes(String(this.type)) && Boolean(this.sys.attributes?.body) && H923.permanentDamageTn(false) !== null && !reachedDeadly(Number(ctx.before?.physical ?? 0)) && reachedDeadly(result.monitor.physical)
@@ -4203,7 +4215,7 @@ export class SR2Actor extends Actor {
       const actor: any = await fromUuid(snap.actorUuid);
       if (!actor || !isActorDoc(actor)) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.theActorWhoRolledThisNo')); return null; }
       if (!realGm(author) && !userOwns(author, actor)) {
-        ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatCardNamesAsTheRoller', { actorName: escText(actor.name) }));
+        ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatCardNamesAsTheRoller', { actorName: escHtml(actor.name) }));
         return null;
       }
       const clean: TestSnapshot = { ...snap, rerolls: safeInt(snap.rerolls, 0, 1000, 0), bought: safeInt(snap.bought, 0, MAX_TEST_DICE, 0), retargets: safeInt(snap.retargets, 0, 1000, 0) };
@@ -4667,8 +4679,8 @@ export class SR2Actor extends Actor {
     await ChatMessage.create({
       speaker: { alias: tx('SR2E.Card.Actor.gm') },
       content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.groupRollTn', { what: escText(what), tn })}</h3><table class="sr2e-group"><tr><th>${tx('SR2E.Card.Actor.who')}</th><th>${tx('SR2E.Card.Actor.dice2')}</th><th>${tx('SR2E.Card.Actor.tn2')}</th><th>${tx('SR2E.Card.Actor.successes3')}</th></tr>${rows.map((r) => `<tr><td>${escText(r.name)}${r.note ? ` <em>(${escText(r.note)})</em>` : ''}</td><td>${r.dice}</td><td>${r.tn}</td><td>${r.botch ? `<strong class="sr2e-botch">${tx('SR2E.Card.Actor.disaster2')}</strong>` : `<strong>${r.successes}</strong>`}</td></tr>`).join('')}</table></div>`,
-      rolls,
-      ...(opts.public ? {} : { whisper: gms }),
+      // SEC-A-1 (audit 0.99.7): a GM-only card carries no rolls (a message's rolls reach every client); the dice are in its text.
+      ...(opts.public ? { rolls } : { whisper: gms }),
     });
     return rows.map((r) => ({ name: r.name, successes: r.successes, botch: r.botch }));
   }
@@ -4704,7 +4716,7 @@ export class SR2Actor extends Actor {
     await ChatMessage.create({
       speaker: { alias: tx('SR2E.Card.Actor.gm') },
       content: outcomeBanner({ kind: 'plain', botch: r.botch, successes: r.successes }, html) + html,
-      rolls,
+      ...(o.public ? { rolls } : {}),
       flags: { [SYSTEM_ID]: { gmRoll: { dice: r.totalDice, targetNumber: r.targetNumber, successes: r.successes, botch: r.botch } } },
       ...(o.public ? {} : { whisper: gms }),
     });
@@ -4860,7 +4872,7 @@ export class SR2Actor extends Actor {
   async perceive(targetUuid: string, opts: { modifiers?: TargetNumberModifier[]; whisper?: boolean; exclude?: string[]; excludeTheirs?: string[] } = {}): Promise<{ noticed: boolean; net: number } | null> {
     if (this.#exclusiveBlocks()) return null;
     // v0.81.1 (D1-4): an observer who can't perceive at all (unconscious, dying, held) doesn't roll.
-    if (this.#cannotPerceive()) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.noPerceptionTest', { name: escText(this.name), cannotPerceive: escText(this.#cannotPerceive()) })); return null; }
+    if (this.#cannotPerceive()) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.noPerceptionTest', { name: escHtml(this.name), cannotPerceive: escHtml(this.#cannotPerceive()) })); return null; }
     const target: any = await fromUuid(targetUuid);
     if (!target) return null;
     const p = RULES.PERCEPTION;
@@ -4897,7 +4909,7 @@ export class SR2Actor extends Actor {
       ] };
       await ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }), content: SR2Actor.contestContent(contest),
-        rolls, ...(opts.whisper ? { whisper: gms, blind: true } : {}), flags: { [SYSTEM_ID]: { contest } },
+        ...(opts.whisper ? { whisper: gms, blind: true } : { rolls }), flags: { [SYSTEM_ID]: { contest } },
       });
       return { noticed, net: noticed ? mine.successes : 0 };
     }
@@ -4913,7 +4925,7 @@ export class SR2Actor extends Actor {
     ] };
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }), content: SR2Actor.contestContent(contest),
-      rolls, ...(opts.whisper ? { whisper: gms, blind: true } : {}), flags: { [SYSTEM_ID]: { contest } },
+      ...(opts.whisper ? { whisper: gms, blind: true } : { rolls }), flags: { [SYSTEM_ID]: { contest } },
     });
     return { noticed, net: o.winner === 'initiator' ? o.net : 0 };
   }
@@ -5157,8 +5169,8 @@ export class SR2Actor extends Actor {
     // card's author (as retarget's contest branch does), so the player's data is never vouched for by the GM.
     const keepAuthor = (game as any).user?.isGM && !realGm(SR2Actor.#cardAuthorOf(message)) ? SR2Actor.#sameAuthor(message) : {};
     return ChatMessage.create({
-      speaker: message.speaker, content: `${SR2Actor.contestContent(nc)}<p class="hint">${escText(note)}</p>`, rolls, ...keepAuthor,
-      ...(message.whisper?.length ? { whisper: [...message.whisper], blind: Boolean(message.blind) } : {}),
+      speaker: message.speaker, content: `${SR2Actor.contestContent(nc)}<p class="hint">${escText(note)}</p>`, ...keepAuthor,
+      ...(message.whisper?.length ? { whisper: [...message.whisper], blind: Boolean(message.blind) } : { rolls }),
       flags: { [SYSTEM_ID]: { contest: nc, ...SR2Actor.contestFlags(nc) } },
     }).then(async (m: any) => { await SR2Actor.#findRescored(nc); return m; });
   }
@@ -5284,15 +5296,21 @@ export class SR2Actor extends Actor {
    * v0.58.0: a plain Perception test (no one sneaking): Intelligence (+ enhanced perception) vs TN 4 with
    * the obviousness table; the card says what the successes reveal.
    */
-  async notice(o: { obviousness?: string | string[]; sense?: 'sight' | 'hearing'; what?: string; targetUuid?: string | null; modifiers?: TargetNumberModifier[]; exclude?: string[]; whisper?: boolean; baseTime?: { value: number; unit: string } | null } = {}): Promise<SuccessTestResult | null> {
+  async notice(o: { obviousness?: string | string[]; sense?: 'sight' | 'hearing'; range?: 'normal' | 'high' | 'low'; what?: string; targetUuid?: string | null; modifiers?: TargetNumberModifier[]; exclude?: string[]; whisper?: boolean; baseTime?: { value: number; unit: string } | null } = {}): Promise<SuccessTestResult | null> {
     if (this.#exclusiveBlocks()) return null;
     // v0.81.1 (D1-4): as perceive.
-    if (this.#cannotPerceive()) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.noPerceptionTest', { name: escText(this.name), cannotPerceive: escText(this.#cannotPerceive()) })); return null; }
+    if (this.#cannotPerceive()) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.noPerceptionTest', { name: escHtml(this.name), cannotPerceive: escHtml(this.#cannotPerceive()) })); return null; }
     const p = RULES.PERCEPTION;
     const int = Number(this.sys.attributes?.[p.attribute]?.total ?? 0);
     const enh = this.adeptSpecial('enhancedPerception') * RULES.ADEPT.enhancedPerception.dicePerLevel;
     const n = noticeTest({ intelligence: int, obviousness: o.obviousness ?? 'normal', extra: enh });
     const sense = o.sense === 'hearing' ? 'hearing' : 'sight';
+    // Audit 0.99.7 (DEAD-3): a sound above or below human range is heard only with high or low frequency cyberears
+    // (rules/kit.ts canHear): no test at all without them.
+    if (sense === 'hearing' && !SR2Actor.hearsRange(this.hearingNow(), o.range)) {
+      ui.notifications?.warn?.(o.range === 'high' ? tx('SR2E.Notify.Actor.cantHearHigh', { name: escHtml(this.name) }) : tx('SR2E.Notify.Actor.cantHearLow', { name: escHtml(this.name) }));
+      return null;
+    }
     // v0.71.0 (R12): looking at someone under an invisibility spell: resisted first.
     if (sense === 'sight' && o.targetUuid) { const tt: any = fromUuidSync(o.targetUuid); if (tt) await this.spotInvisible([tt]); }
     const label = tx('SR2E.Card.Actor.perception', { part: sense === 'hearing' ? tx('SR2E.Card.Actor.listening') : tx('SR2E.Card.Actor.looking'), part2: o.what ? `: ${o.what}` : '', attribute: cap(p.attribute), int, part3: enh ? tx('SR2E.Card.Actor.enhancedPerception', { enh }) : '' });
@@ -5631,7 +5649,7 @@ export class SR2Actor extends Actor {
     const jobId = typeof job?.jobId === 'string' ? job.jobId : '';
     const pending: string[] = [...(((a.getFlag?.(SYSTEM_ID, 'vehicleJobsPending') as string[] | undefined) ?? []))];
     if (!jobId || !pending.includes(jobId)) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatJobWasAlreadySettledOr')); return false; }
-    const settle = async <T>(r: T): Promise<T> => { if (r) { try { await a.setFlag(SYSTEM_ID, 'vehicleJobsPending', pending.filter((x) => x !== jobId)); } catch { /* not saved */ } } return r; };
+    const settle = async <T>(r: T): Promise<T> => { if (r) { try { await a.setFlag(SYSTEM_ID, 'vehicleJobsPending', pending.filter((x) => x !== jobId)); } catch (err) { notSaved(a, 'vehicleJobsPending', err, true); } } return r; };
     // Round 2 (V-DOC 13): the vehicle is gone: what was paid up front goes back (once: the card is then done).
     if (m === 'finishModInstall' && (await a.#refundForGoneVehicle(raw))) return settle('refunded' as const);
     const args = await a.#projectCallArgs(m, raw, { vehicleApproved: true });
@@ -5929,7 +5947,7 @@ export class SR2Actor extends Actor {
     }
     if (!rows.length) return [];
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: gms, blind: true, rolls,
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: gms, blind: true,
       content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.whoRecognises', { name: escText(this.name) })}</h3><p>${book ? (pub != null ? tx('SR2E.Card.Core923.recognitionPublic', { tn, rep }) : tx('SR2E.Card.Core923.recognitionPrivate', { tn, rep })) : tx('SR2E.Card.Actor.vsTnPublicAwareness', { attr: escText(cap(attr)), tn, recognitionBaseTn: RULES.CHARACTERS_V58.recognition.baseTn, pa })}</p></div><ul>${rows.join('')}</ul><p>${who.length ? `<strong>${tx('SR2E.Card.Actor.recognised')}</strong> ${tx('SR2E.Card.Actor.by5', { who: who.map(escText).join(', ') })}` : tx('SR2E.Card.Actor.noOneRecognisesThem')}</p>` });
     return who;
   }
@@ -6118,13 +6136,13 @@ export class SR2Actor extends Actor {
       const s = bugSweep({ scannerRating: rating, bugRating: Number(b.system.surveillance.rating ?? 0) });
       const r = await successTest({ dice: s.dice, targetNumber: s.tn, roll: foundryRoller(rolls) });
       const ok = r.successes > 0;
-      if (ok) { found.push(b.name); buttons.push(`<button type="button" data-sr2e-action="removeBug" data-bug-uuid="${escText(b.uuid)}">${tx('SR2E.Card.Actor.takeOff', { name: escText(b.name) })}</button>`); }
+      if (ok) { found.push(b.name); buttons.push(`<button type="button" data-sr2e-action="removeBug" data-bug-uuid="${escAttr(b.uuid)}">${tx('SR2E.Card.Actor.takeOff', { name: escText(b.name) })}</button>`); }
       rows.push(`<li>${tx('SR2E.Card.Actor.ratingTn', { name: escText(b.name), surveillanceRating: escText(b.system.surveillance.rating), tn: s.tn, plural: escText(plural(r.successes, 'success')), part: ok ? ` — <strong>${tx('SR2E.Card.Actor.found3')}</strong>` : tx('SR2E.Card.Actor.missed') })}</li>`);
     }
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: [...new Set([...gms, (game as any).user?.id])],
       content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Actor.sweepsForBugs', { name: escText(this.name), targetName: escText(target.name) })}</h3><p>${tx('SR2E.Card.Actor.rating', { scName: escText(sc.name), rating })}</p></div><p>${found.length ? `<strong>${tx('SR2E.Card.Actor.found')}</strong> ${found.map(escText).join(', ')}.` : `<strong>${tx('SR2E.Card.Actor.nothingFound')}</strong>`}</p>${buttons.length ? `<p>${buttons.join(' ')}</p>` : ''}` });
-    if (rows.length) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: gms, blind: true, rolls, content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> ${tx('SR2E.Card.Actor.theSweepOf', { targetName: escText(target.name) })}</p><ul>${rows.join('')}</ul>` });
+    if (rows.length) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), whisper: gms, blind: true, content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> ${tx('SR2E.Card.Actor.theSweepOf', { targetName: escText(target.name) })}</p><ul>${rows.join('')}</ul>` });
     return found;
   }
 
@@ -6180,7 +6198,7 @@ export class SR2Actor extends Actor {
     // With 'netSuccess' the fake rolls back: its rating vs the checker's rating; the checker needs more.
     const forger = RULES.STREET_V61.identity.spottedOn === 'netSuccess' ? await successTest({ dice: Math.max(0, Number(idn.rating ?? 0)), targetNumber: Math.max(RULES.MIN_TARGET_NUMBER, checkerRating), roll: foundryRoller(rolls) }) : null;
     const o = idCheckOutcome(r.successes, forger?.successes ?? 0);
-    await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Actor.idCheck') }, rolls, whisper: gms, ...(isGmNow() ? {} : { blind: true }),
+    await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Actor.idCheck') }, whisper: gms, ...(isGmNow() ? {} : { blind: true }),
       content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> ${forger ? tCount(r.successes, 'SR2E.Card.Actor.sRatingAgainstARatingCheckerFake', { name: escText(this.name), name2: escText(it.name), idnRating: escText(idn.rating), checkerRating, dice: t.dice, tn: t.tn, forgerSuccesses: forger.successes }) : tCount(r.successes, 'SR2E.Card.Actor.sRatingAgainstARatingChecker', { name: escText(this.name), name2: escText(it.name), idnRating: escText(idn.rating), checkerRating, dice: t.dice, tn: t.tn })} <strong>${escText(o.note)}</strong></p>` });
     return { spotted: o.spotted };
   }
@@ -6250,7 +6268,7 @@ export class SR2Actor extends Actor {
     const list: any[] = group ? group.actors : [this];
     for (const a of list) {
       // v0.73.0 live fix: an unlinked token's actor can't drop a flag key (-= in its delta), so write false instead.
-      try { await a.setFlag(SYSTEM_ID, 'broken', on); } catch { /* not saved */ }
+      try { await a.setFlag(SYSTEM_ID, 'broken', on); } catch (err) { notSaved(a, 'broken', err); }
     }
   }
 
@@ -6306,7 +6324,7 @@ export class SR2Actor extends Actor {
       try {
         if (id) await doc.setFlag(SYSTEM_ID, 'moraleGroup', id);
         else await clearFlag(doc, 'moraleGroup');
-      } catch { /* not saved */ }
+      } catch (err) { notSaved(doc, 'moraleGroup', err, true); }
     }
     return id;
   }
@@ -6465,7 +6483,7 @@ export class SR2Actor extends Actor {
     }
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
     await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this }), rolls, ...(opts.whisper ? { whisper: gms, blind: true } : {}),
+      speaker: ChatMessage.getSpeaker({ actor: this }), ...(opts.whisper ? { whisper: gms, blind: true } : { rolls }),
       content: SR2Actor.contestContent(contest), flags: { [SYSTEM_ID]: { contest } },
     });
     return out;
@@ -6765,7 +6783,7 @@ export class SR2Actor extends Actor {
       const rolls: any[] = [];
       const r = await successTest({ dice: heat, targetNumber: h.traceTn, roll: foundryRoller(rolls) });
       const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-      await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Actor.heat') }, whisper: gms, blind: true, rolls,
+      await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Actor.heat') }, whisper: gms, blind: true,
         content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(tx('SR2E.Card.Actor.sHeatVs', { itemName: item.name, heat, traceTn: h.traceTn }), r)}<p>${r.successes > 0 ? `<strong>${tx('SR2E.Card.Actor.wordGetsAround')}</strong> ${tx('SR2E.Card.Actor.someoneIsAskingWhoSold', { itemName: escText(item.name), plural: escText(plural(r.successes, 'success')) })}` : tx('SR2E.Card.Actor.theSaleGoesUnnoticed')}</p>` });
     }
     const q = Number(item.system.quantity ?? 1);
@@ -6853,8 +6871,44 @@ export class SR2Actor extends Actor {
   /** The ledger with one more entry (newest last, at most RULES.UPKEEP.ledgerMax). */
   #ledgerWith(...entries: Array<{ kind: 'karma' | 'nuyen' | 'pool'; amount: number; reason: string }>): any[] {
     const t = sysNow();
-    const list = [...((this.sys.ledger as any[] | undefined) ?? []), ...entries.map((e) => ({ t, ...e }))];
+    // Audit 0.99.7 (PRAC-4): each new line has an id, so a write another client overwrote is found and made again.
+    const list = [...((this.sys.ledger as any[] | undefined) ?? []), ...entries.map((e) => ({ t, ...e, id: SR2Actor.#ledgerId() }))];
     return list.slice(-RULES.UPKEEP.ledgerMax);
+  }
+
+  static #ledgerId(): string {
+    try { const id = (foundry as any).utils?.randomID?.(); if (id) return String(id); } catch { /* no Foundry (tests) */ }
+    return Math.random().toString(36).slice(2, 12);
+  }
+
+  /** Audit 0.99.7 (PRAC-4): this client's recent money writes, per actor uuid (rules/ledger.ts). */
+  static #moneyWrites = new Map<string, MoneyWrite[]>();
+  /** How long a money write is watched for a concurrent overwrite (ms). */
+  static readonly MONEY_WATCH_MS = 20_000;
+
+  /** A field of this actor's data by its update path ('system.nuyen'). */
+  #at(path: string): unknown {
+    return path.split('.').reduce((o: any, k) => (o == null ? undefined : o[k]), this as any);
+  }
+
+  /**
+   * Audit 0.99.7 (PRAC-4): after an update that changed the ledger, this client's money writes another client's
+   * concurrent write overwrote are made again on top of what is there now (rules/ledger.ts), once each.
+   */
+  async #mendMoneyWrites(): Promise<void> {
+    const key = String((this as any).uuid ?? '');
+    const now = Date.now();
+    const list = (SR2Actor.#moneyWrites.get(key) ?? []).filter((w) => w.until > now);
+    SR2Actor.#moneyWrites.set(key, list);
+    for (const w of [...list]) {
+      const lost = lostWrite(w, (p) => this.#at(p), this.sys.ledger as any[]);
+      if (!lost) continue;
+      // Dropped first: the mending update is a money write of its own (watched in its turn).
+      SR2Actor.#moneyWrites.set(key, (SR2Actor.#moneyWrites.get(key) ?? []).filter((x) => x !== w));
+      console.warn(`sr2e | ${this.name}: a money or Karma change was overwritten by another client's; made again`, lost);
+      await this.update(reapplyUpdate(lost, (p) => this.#at(p), this.sys.ledger as any[], RULES.UPKEEP.ledgerMax));
+    }
+    if (!(SR2Actor.#moneyWrites.get(key) ?? []).length) SR2Actor.#moneyWrites.delete(key);
   }
 
   /** Award Karma: some may go into the Karma Pool (every 10 earned, 20 for metahumans). */
@@ -7658,7 +7712,7 @@ export class SR2Actor extends Actor {
   async #timedStatusOn(a: any, status: 'blind', seconds: number, flashTn = 0): Promise<boolean> {
     if (!notWritableNow(a)) {
       await a.setTimedStatus(status, seconds);
-      if (flashTn > 0) { try { await a.setFlag(SYSTEM_ID, 'flashTn', flashTn); } catch { /* not saved */ } }
+      if (flashTn > 0) { try { await a.setFlag(SYSTEM_ID, 'flashTn', flashTn); } catch (err) { notSaved(a, 'flashTn', err); } }
       return true;
     }
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
@@ -7679,7 +7733,7 @@ export class SR2Actor extends Actor {
     if (!seconds) return false;
     await a.setTimedStatus('blind', seconds);
     const tn = safeInt(v.flashTn, 0, 10, 0);
-    if (tn > 0) { try { await a.setFlag(SYSTEM_ID, 'flashTn', tn); } catch { /* not saved */ } }
+    if (tn > 0) { try { await a.setFlag(SYSTEM_ID, 'flashTn', tn); } catch (err) { notSaved(a, 'flashTn', err); } }
     return true;
   }
 
@@ -7690,7 +7744,7 @@ export class SR2Actor extends Actor {
     const combat: any = (game as any).combat;
     const ends = effectEnds({ round: combat?.started ? Number(combat.round ?? 0) : null, worldTime: sysNow(), seconds, combatId: combat?.started ? String(combat.id ?? '') : null });
     const until = { ...((this.getFlag?.(SYSTEM_ID, 'statusUntil') as Record<string, unknown> | undefined) ?? {}), [id]: ends };
-    try { await this.setFlag(SYSTEM_ID, 'statusUntil', until); } catch { /* not saved */ }
+    try { await this.setFlag(SYSTEM_ID, 'statusUntil', until); } catch (err) { notSaved(this, 'statusUntil', err); }
   }
 
   /** Stand up from prone: an action (RULES.STATUSES.prone.standAction). */
@@ -7859,6 +7913,29 @@ export class SR2Actor extends Actor {
   }
 
   /** v0.61.0: what this actor hears with: working cyberears plus an adept's improved hearing. */
+  /**
+   * Audit 0.99.7 (SEC-A-5): the true names still kept as text on spirits (worlds from before 0.99.7), world actors
+   * and unlinked tokens alike, replaced by their fingerprints. The lead GM's client, once per load.
+   */
+  static async sealTrueNames(): Promise<number> {
+    if (!(game as any).user?.isGM) return 0;
+    const spirits: any[] = [...((game as any).actors ?? [])].filter((a: any) => a?.type === 'spirit');
+    for (const sc of [...((game as any).scenes ?? [])]) for (const t of [...(sc.tokens ?? [])]) if (!t.actorLink && t.actor?.type === 'spirit') spirits.push(t.actor);
+    let n = 0;
+    for (const a of spirits) {
+      const sealed = await sealTrueName(a.system?.trueName);
+      if (!sealed) continue;
+      try { await a.update({ 'system.trueName': '', 'system.trueNameHash': sealed.trueNameHash, 'system.trueNameSalt': sealed.trueNameSalt }); n++; } catch (err) { notSaved(a, 'trueName', err); }
+    }
+    if (n) console.info(`sr2e | ${n} spirit true name(s) kept as fingerprints only`);
+    return n;
+  }
+
+  /** Audit 0.99.7 (DEAD-3): whether these ears hear a sound of this range ('normal', or above or below human range). */
+  static hearsRange(ears: ReturnType<typeof earsDerived> | null, range: unknown): boolean {
+    return canHear({ ears, range: range === 'high' || range === 'low' ? range : 'normal' });
+  }
+
   hearingNow(): ReturnType<typeof earsDerived> {
     const ears = (this.sys.derived?.cyber?.ears ?? earsDerived([])) as ReturnType<typeof earsDerived>;
     return { ...ears, adept: Boolean(this.sys.derived?.vision?.hearing) };
@@ -8609,7 +8686,7 @@ export class SR2Actor extends Actor {
         // v0.73.0 live fix: setFlag merges objects, so an ended status is written as null (a dropped key stayed and
         // repeated the "no longer" line on every later time step). Entries that are null count as ended already.
         const rest = Object.fromEntries(Object.entries(until).map(([k, e]) => [k, due.includes(k) ? null : e]));
-        try { await a.setFlag(SYSTEM_ID, 'statusUntil', rest); } catch { /* not saved */ }
+        try { await a.setFlag(SYSTEM_ID, 'statusUntil', rest); } catch (err) { notSaved(a, 'statusUntil', err); }
         await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p>${tx('SR2E.Card.Actor.isNoLonger', { name: escText(a.name), due: escText(due.join(', ')) })}</p>` });
       } catch (err) {
         console.error('sr2e | timed effects for', (a as any)?.name, err);
@@ -8655,7 +8732,7 @@ export class SR2Actor extends Actor {
       if (d.pending || time < d.nextAt) continue;
       d.pending = true; changed = true;
       // v0.48.0: a contagious carrier can pass it on from the same card.
-      const spread = !contagionProblem(d, time) ? ` <button type="button" data-sr2e-action="spreadDisease" title="${tx('SR2E.Card.Actor.passItOn', { contagious: escText(d.contagious), part: contagionReach(d.contagious) === 'nearby' ? tx('SR2E.Card.Actor.everyoneWithinM', { contagionRadiusMetres: RULES.HEALTH.contagion.radiusMetres }) : tx('SR2E.Card.Actor.thePeopleTargeted') })}">${tx('SR2E.Card.Actor.spread')}</button>` : '';
+      const spread = !contagionProblem(d, time) ? ` <button type="button" data-sr2e-action="spreadDisease" title="${tx('SR2E.Card.Actor.passItOn', { contagious: escAttr(d.contagious), part: contagionReach(d.contagious) === 'nearby' ? tx('SR2E.Card.Actor.everyoneWithinM', { contagionRadiusMetres: RULES.HEALTH.contagion.radiusMetres }) : tx('SR2E.Card.Actor.thePeopleTargeted') })}">${tx('SR2E.Card.Actor.spread')}</button>` : '';
       await ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: a }),
         content: `<p><strong>${escText(d.name)}</strong> ${tx('SR2E.Card.Actor.worksOnOfTowardRecovery', { name: escText(a.name), power: escText(d.power), level: escText(d.level), damageType: escText(d.damageType), recovered: escText(d.recovered), needed: escText(d.needed) })}</p><p><button type="button" data-sr2e-action="diseaseTick">${tx('SR2E.Card.Actor.resist6', { name: escText(d.name) })}</button>${spread}</p>`,
@@ -8679,12 +8756,19 @@ export class SR2Actor extends Actor {
         await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p><strong>${escText(a.name)}</strong> ${tCount(done.length, 'SR2E.Card.Actor.hasRecoveredFromSurgeryNowWork', { done: escText(done.map((r) => r.name).join(', ')) })}</p>` });
       }
     }
+    // Audit 0.99.7 (PRAC-3): a timed psychotropic effect ends on world time too, as a recovery does: the update prepares
+    // the actor again on every client (its Matrix psyche and cyberphobia TN no longer wait for an unrelated change).
+    const psy: any[] = Array.isArray(a.system?.matrix?.psyche) ? [...a.system.matrix.psyche] : [];
+    if (psy.length) {
+      const live = activePsyche(psy, time);
+      if (live.length !== psy.length) await a.update({ 'system.matrix.psyche': live });
+    }
     const bi = a.system?.derived?.bodyIndex;
     if (bi && sensitiveRejectionTn(rejectionTn(Number(bi.used ?? 0), Number(bi.max ?? 0)), Number(bi.used ?? 0), a.system?.derived?.vitals ?? { sensitive: false }) !== null) {
       const at = Number(a.getFlag?.(SYSTEM_ID, 'rejectionAt') ?? NaN);
-      if (!Number.isFinite(at)) { try { await a.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(time)); } catch { /* not saved */ } }
+      if (!Number.isFinite(at)) { try { await a.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(time)); } catch (err) { notSaved(a, 'rejectionAt', err); } }
       else if (time >= at) {
-        try { await a.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(time)); } catch { /* not saved */ }
+        try { await a.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(time)); } catch (err) { notSaved(a, 'rejectionAt', err); }
         await ChatMessage.create({
           speaker: ChatMessage.getSpeaker({ actor: a }),
           content: `<p>${tx('SR2E.Card.Actor.sBodyStrainsAgainstItsBioware', { name: escText(a.name), biUsed: escText(bi.used), biMax: escText(bi.max) })}</p><p><button type="button" data-sr2e-action="rejectionTest">${tx('SR2E.Card.Actor.rejectionTest')}</button></p>`,
@@ -10275,7 +10359,7 @@ export class SR2Actor extends Actor {
    */
   async holdTarget(targetUuid: string): Promise<'held' | 'free' | null> {
     // v0.96.5: only the holder's owner (or the GM) tries it, as the Let go button already asks.
-    if (!this.isOwner) { ui.notifications?.warn?.(tx('SR2E.Melee95.onlyHolder', { name: escText(this.name) })); return null; }
+    if (!this.isOwner) { ui.notifications?.warn?.(tx('SR2E.Melee95.onlyHolder', { name: escHtml(this.name) })); return null; }
     const t: any = targetUuid ? fromUuidSync(targetUuid) : null;
     if (!t?.system?.attributes) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.targetSomeoneToHold')); return null; }
     // v0.95.0 (MELEE_V95.subdueControl 'book', Core p. 103): control of a subdued opponent, and the maintenance test.
@@ -10950,7 +11034,7 @@ export class SR2Actor extends Actor {
           const rr: any[] = [];
           const rt = await successTest({ dice: force, targetNumber: 4, modifiers: this.woundModifiers(), roll: foundryRoller(rr) });
           bookRange = S923.detectionRangeFromTest(rt.successes, Number(this.sys.derived.magic ?? 0)) * Number(dr.factor ?? 1) * (sp.extendedRange ? Number(dr.extendedFactor ?? 1) : 1);
-          try { await this.setFlag(SYSTEM_ID, 'detectRange923', { spellId: spell.id, force, range: bookRange, round: now.round, combatId: now.combatId, worldTime: now.worldTime }); } catch { /* not saved */ }
+          try { await this.setFlag(SYSTEM_ID, 'detectRange923', { spellId: spell.id, force, range: bookRange, round: now.round, combatId: now.combatId, worldTime: now.worldTime }); } catch (err) { notSaved(this, 'detectRange923', err, true); }
           await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), rolls: rr, content: `${describeResult(tx('SR2E.Card.Actor.detectionRangeTest', { spellName: spell.name, force }), rt)}<p>${tx('SR2E.Card.Actor.detectionRangeIs', { metres: bookRange })}</p>` });
         }
       }
@@ -11812,7 +11896,7 @@ export class SR2Actor extends Actor {
         if (s > 0) await this.setFlag(SYSTEM_ID, 'centered', { successes: s, at: fresh ? sysNow() : Number((cur as any)?.at ?? 0), testId: snap.testId ?? '' });
         else await clearFlag(this, 'centered');
       }
-    } catch { /* not saved */ }
+    } catch (err) { notSaved(this, 'centered', err); }
     if (!fresh && !mine) return { html: `<p><em>${tx('SR2E.Card.Actor.thatCenteringWasAlreadyUsedOr')}</em></p>`, flags: {}, snap };
     return { html: s > 0
       ? `<p><strong>${tx('SR2E.Card.Actor.centered')}</strong> ${tx('SR2E.Card.Actor.upTo')} <strong>${Math.min(s, cap)}</strong> ${tx('SR2E.Card.Actor.offTheWoundAndSustainingPenalties', { name: escText(this.name), centeringWindowSeconds: RULES.MAGIC_V56.centering.windowSeconds })}</p>`
@@ -12101,12 +12185,33 @@ export class SR2Actor extends Actor {
     // left at the model's default kind (nature) is filed as an elemental.
     if (String(data?.type ?? this.type) === 'spirit') {
       const sys: any = data?.system ?? {};
+      // Audit 0.99.7 (SEC-A-5): a true name given at creation (an import, a copy) is kept as a fingerprint only.
+      const sealed = await sealTrueName(sys.trueName);
+      if (sealed) (this as any).updateSource({ 'system.trueName': '', 'system.trueNameHash': sealed.trueNameHash, 'system.trueNameSalt': sealed.trueNameSalt });
       if ((!sys.spiritKind || sys.spiritKind === 'nature') && guessSpiritKind(`${data?.name ?? ''} ${sys.spiritType ?? ''}`, String(sys.element ?? ''))) (this as any).updateSource({ 'system.spiritKind': 'elemental' });
     }
     return (super._preCreate as any)?.(data, options, user);
   }
 
   async _preUpdate(changed: any, options: any, user: any): Promise<any> {
+    // Audit 0.99.7 (SEC-A-5): a spirit's true name typed on its sheet leaves this client as a fingerprint only (the
+    // plain name never reaches the server, so no other client can read it).
+    if (this.type === 'spirit') {
+      const flat = changed?.['system.trueName'] !== undefined;
+      const typed = flat ? changed['system.trueName'] : changed?.system?.trueName;
+      const sealed = typeof typed === 'string' ? await sealTrueName(typed) : null;
+      if (sealed) {
+        const patch = { 'system.trueName': '', 'system.trueNameHash': sealed.trueNameHash, 'system.trueNameSalt': sealed.trueNameSalt };
+        for (const [k, v] of Object.entries(patch)) { if (flat) changed[k] = v; else foundry.utils.setProperty(changed, k, v); }
+      }
+    }
+    // Audit 0.99.7 (PRAC-4): a write that adds ledger lines is remembered by its client once it is made (_onUpdate).
+    const ledgerNext = changed?.['system.ledger'] ?? changed?.system?.ledger;
+    if (Array.isArray(ledgerNext)) {
+      const read = (p: string) => (changed?.[p] !== undefined ? changed[p] : p.split('.').reduce((o: any, k) => (o == null ? undefined : o[k]), changed));
+      const w = moneyWrite(read, (p) => this.#at(p), this.sys.ledger as any[], ledgerNext, Date.now() + SR2Actor.MONEY_WATCH_MS);
+      if (w) options.sr2eMoneyWrite = w;
+    }
     // v0.73.0 (O31): a different lifestyle level is a new rent (an outright lifestyle was the old one's), unless the
     // same update says otherwise.
     if (this.type === 'character' || this.type === 'npc') {
@@ -12156,6 +12261,14 @@ export class SR2Actor extends Actor {
     super._onUpdate?.(changed, options, userId);
     // v0.81.0 (D2-14): each follow-up's failure is logged with its name (not an anonymous unhandled rejection).
     const after = (what: string, p: unknown): void => { Promise.resolve(p).catch((err) => console.error(`sr2e | after an update: ${what}`, err)); };
+    // Audit 0.99.7 (PRAC-4): a ledger change: this client's earlier money writes checked for a concurrent overwrite,
+    // then this update's own write remembered (only on the client that made it).
+    if (changed?.system?.ledger !== undefined || changed?.['system.ledger'] !== undefined) {
+      const key = String((this as any).uuid ?? '');
+      if (SR2Actor.#moneyWrites.has(key)) after('money writes', this.#mendMoneyWrites());
+      const w = options?.sr2eMoneyWrite as MoneyWrite | undefined;
+      if (w && madeHere(options, userId) && Array.isArray(w.entries)) SR2Actor.#moneyWrites.set(key, [...(SR2Actor.#moneyWrites.get(key) ?? []), w]);
+    }
     // v0.71.0 (R18): a vehicle destroyed some other way than a resisted hit (its sheet's boxes, a botched mod):
     // the dead marker, and a jumped-in rigger is dumped as a hit would dump them.
     if (this.type === 'vehicle' && madeHere(options, userId) && options?.sr2ePrevCondition !== undefined && !options?.sr2eSoak && RULES.FIXES_V71.vehicleRepair.enabled
@@ -13183,8 +13296,8 @@ export class SR2Actor extends Actor {
    */
   async bindByTrueName(spirit: any, name: string, opts: { poolDice?: number; drainPoolDice?: number } = {}): Promise<SuccessTestResult | null> {
     if (!spirit || spirit.type !== 'spirit') return null;
-    const truth = String(spirit.system.trueName ?? '').trim().toLowerCase();
-    if (!truth || truth !== String(name ?? '').trim().toLowerCase()) {
+    // Audit 0.99.7 (SEC-A-5): checked against the spirit's fingerprint of its true name (the name isn't on the spirit).
+    if (!(await isTrueName(spirit.system, name))) {
       ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatIsNotSTrueName', { spiritName: escHtml(spirit.name) }));
       return null;
     }
@@ -14146,7 +14259,7 @@ export class SR2Actor extends Actor {
     // character (flag spellDefenseCovers), or one on the same side here (a token on the same scene, same disposition).
     if (protector) {
       const why = SR2Actor.spellDefenseCoverProblem(protector, this, actingAuthor ?? (game as any).user);
-      if (why) { ui.notifications?.warn?.(escText(why)); protector = null; }
+      if (why) { ui.notifications?.warn?.(escHtml(why)); protector = null; }
     }
     const defender: any = protector ?? this;
     // v0.81.1 (D2-1): spent first, then rolled: only the dice actually spent count (a refused or doubled spend adds none).
@@ -14154,7 +14267,7 @@ export class SR2Actor extends Actor {
     const held = isSpell ? Math.max(0, Number(defender.system?.spellDefense ?? 0) || 0) : 0;
     if (held > 0 && RULES.MAGIC.spellDefenseSpentOnUse) {
       const key = String(defender.uuid ?? '');
-      if (SR2Actor.#spellDefenseBusy.has(key)) ui.notifications?.warn?.(tx('SR2E.Notify.Actor.sSpellDefenseIsBeingSpent', { defenderName: escText(defender.name) }));
+      if (SR2Actor.#spellDefenseBusy.has(key)) ui.notifications?.warn?.(tx('SR2E.Notify.Actor.sSpellDefenseIsBeingSpent', { defenderName: escHtml(defender.name) }));
       else {
         SR2Actor.#spellDefenseBusy.add(key);
         try {
@@ -14162,7 +14275,7 @@ export class SR2Actor extends Actor {
           else {
             const r = await requestGm('spendSpellDefense', { protectorUuid: defender.uuid, targetUuid: this.uuid, amount: held });
             if (r.ok) defense = held;
-            else ui.notifications?.warn?.(tx('SR2E.Notify.Actor.sSpellDefenseWasnTSpent', { defenderName: escText(defender.name), note: escText(r.note ?? tx('SR2E.Notify.Actor.noGmAnswered')) }));
+            else ui.notifications?.warn?.(tx('SR2E.Notify.Actor.sSpellDefenseWasnTSpent', { defenderName: escHtml(defender.name), note: escHtml(r.note ?? tx('SR2E.Notify.Actor.noGmAnswered')) }));
           }
         } catch (e) {
           console.warn('SR2e | spending spell defense failed', e);
@@ -14636,7 +14749,7 @@ export class SR2Actor extends Actor {
     const dt = M923.datatrailHolds(d6, left);
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
     // Review fix: made on the decker's client at a jack-out: blind, so its player doesn't read the GM's card.
-    await ChatMessage.create({ speaker: { alias: t.icName }, whisper: gms, ...(isGmNow() ? {} : { blind: true }), rolls, content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> · ${tx('SR2E.Card.Actor.datatrail923', { name: escText(this.name), turns: dt.turns, left })}</p>` });
+    await ChatMessage.create({ speaker: { alias: t.icName }, whisper: gms, ...(isGmNow() ? {} : { blind: true }), content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em> · ${tx('SR2E.Card.Actor.datatrail923', { name: escText(this.name), turns: dt.turns, left })}</p>` });
     if (dt.completes) await this.#completeTrace(t);
   }
 
@@ -15606,7 +15719,7 @@ export class SR2Actor extends Actor {
     await ChatMessage.create({
       speaker: { alias: host.name },
       content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(roll.label, roll.result)}${body}`,
-      rolls: roll.rolls,
+      // SEC-A-1 (audit 0.99.7): no rolls on this GM-only card; the dice are in its text.
       whisper: gms,
       blind: true,
       flags,
@@ -15738,7 +15851,7 @@ export class SR2Actor extends Actor {
         // Round 2 (V-DOC 11): IC's probe and scout cards name the decker they engage; IC is no player's (the GM runs it).
         // Round 3 (V2 #15): IC only (any GM NPC was let through before).
         const ic = src && src.type === 'ic';
-        if (!ic && !keys.has(String(who.key))) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatCardPutsSuccessesOnS', { name: escText(k.name) })); return null; }
+        if (!ic && !keys.has(String(who.key))) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatCardPutsSuccessesOnS', { name: escHtml(k.name) })); return null; }
       }
       w = { key: String(who.key), name: String(k.name ?? '') };
     }
@@ -19950,7 +20063,7 @@ export class SR2Actor extends Actor {
     const r = await this.#runTest(tx('SR2E.Card.Actor.focusAddictionTestVsFociMagic', { a: cap(a), tn, faTotal: fa.total, magic }), (this.sys.attributes?.[a]?.total as number | undefined) ?? 0,
       { targetNumber: tn, noPenalties: true });
     if (r.successes <= 0) {
-      try { await this.setFlag(SYSTEM_ID, 'focusAddict', true); } catch { /* not saved */ }
+      try { await this.setFlag(SYSTEM_ID, 'focusAddict', true); } catch (err) { notSaved(this, 'focusAddict', err); }
       await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }),
         content: `<p><strong>${tx('SR2E.Card.Actor.isAddictedToFoci', { name: escText(this.name) })}</strong> ${tx('SR2E.Card.Actor.withoutAnActiveFocusMagicTakes', { addictionWithdrawalTn: RULES.MAGIC_V39.addiction.withdrawalTn })}</p>` });
     }
@@ -19967,7 +20080,7 @@ export class SR2Actor extends Actor {
       if (applied && (applied.lost || applied.geas)) {
         if (applied.lost) {
           await this.update({ 'system.magic': Number(this.sys.magic ?? 0) + applied.lost });
-          try { await this.setFlag(SYSTEM_ID, 'focusMagicLost', Math.max(0, (Number(this.getFlag?.(SYSTEM_ID, 'focusMagicLost') ?? 0) || 0) - applied.lost)); } catch { /* not saved */ }
+          try { await this.setFlag(SYSTEM_ID, 'focusMagicLost', Math.max(0, (Number(this.getFlag?.(SYSTEM_ID, 'focusMagicLost') ?? 0) || 0) - applied.lost)); } catch (err) { notSaved(this, 'focusMagicLost', err); }
         }
         if (applied.geas) { try { await clearFlag(this, 'focusAddict'); } catch { /* not set */ } }
         back = ` ${tx('SR2E.Card.Actor.focusLossUndone923')}`;
@@ -19981,9 +20094,9 @@ export class SR2Actor extends Actor {
       const o = S923.focusAddictionLoss({ roll: total, magic, lostBefore: safeInt(f.lostBefore, 0, 30, 0) });
       if (o.lost) {
         await this.update({ 'system.magic': Math.max(0, Number(this.sys.magic ?? 0) - o.lost) });
-        try { await this.setFlag(SYSTEM_ID, 'focusMagicLost', (Number(this.getFlag?.(SYSTEM_ID, 'focusMagicLost') ?? 0) || 0) + o.lost); } catch { /* not saved */ }
+        try { await this.setFlag(SYSTEM_ID, 'focusMagicLost', (Number(this.getFlag?.(SYSTEM_ID, 'focusMagicLost') ?? 0) || 0) + o.lost); } catch (err) { notSaved(this, 'focusMagicLost', err); }
       }
-      if (o.geas) { try { await this.setFlag(SYSTEM_ID, 'focusAddict', true); } catch { /* not saved */ } }
+      if (o.geas) { try { await this.setFlag(SYSTEM_ID, 'focusAddict', true); } catch (err) { notSaved(this, 'focusAddict', err); } }
       out = { roll: total, lost: o.lost, geas: o.geas };
     }
     const html = `<p>2D6 = <strong>${out.roll}</strong> ${tx('SR2E.Card.Actor.vs3', { outcomeThreshold: magic })}: ${out.lost ? `<strong>${tx('SR2E.Card.Actor.losesMagic', { name: escText(this.name), outcomeLost: out.lost })}</strong>` : tx('SR2E.Card.Actor.noMagicIsLost')}${out.geas ? ` <strong>${tx('SR2E.Card.Actor.focusGeasDue', { name: escText(this.name), addictionWithdrawalTn: RULES.MAGIC_V39.addiction.withdrawalTn })}</strong>` : ''}</p>`;
@@ -20138,7 +20251,7 @@ export class SR2Actor extends Actor {
       if (a.hasCritterPower('essenceLoss')) {
         const since = Number(a.getFlag(SYSTEM_ID, 'essenceLossAt') ?? NaN);
         if (!Number.isFinite(since)) {
-          try { await a.setFlag(SYSTEM_ID, 'essenceLossAt', time); } catch { /* not saved */ }
+          try { await a.setFlag(SYSTEM_ID, 'essenceLossAt', time); } catch (err) { notSaved(a, 'essenceLossAt', err); }
         } else {
           const n = essenceLossPeriods(since, time);
           if (n > 0) {
@@ -20153,7 +20266,7 @@ export class SR2Actor extends Actor {
       if (a.hasCritterPower('regeneration') && !(game as any).combat?.started) {
         const last = Number(a.getFlag(SYSTEM_ID, 'regenAt') ?? NaN);
         if (!Number.isFinite(last) || time - last >= 3600) {
-          try { await a.setFlag(SYSTEM_ID, 'regenAt', time); } catch { /* not saved */ }
+          try { await a.setFlag(SYSTEM_ID, 'regenAt', time); } catch (err) { notSaved(a, 'regenAt', err); }
           if (Number.isFinite(last)) await a.regenerateTick();
         }
       }
@@ -20506,7 +20619,7 @@ export class SR2Actor extends Actor {
     if (byIn) {
       const who: any = await fromUuid(String(byIn.uuid ?? ''));
       const mine = who?.getFlag?.(SYSTEM_ID, 'possessing') as { uuid?: string } | undefined;
-      if (!(who instanceof SR2Actor) || mine?.uuid !== t.uuid) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatPossessorIsnTPossessingThem', { tName: escText(t.name) })); return false; }
+      if (!(who instanceof SR2Actor) || mine?.uuid !== t.uuid) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatPossessorIsnTPossessingThem', { tName: escHtml(t.name) })); return false; }
       by = who.#possessionBy();
     }
     if (!canWriteNow(t)) {
@@ -20889,7 +21002,7 @@ export class SR2Actor extends Actor {
   #designCard(d: { name: string; system: Record<string, unknown>; notes: string[] }, days: number, snap: TestSnapshot | null): Resolved {
     const force = Number(d.system['learnedForce'] ?? 1);
     const groups = this.myGroups().filter((g) => !inBreach(g, this.selfUuids()));
-    const grim = RULES.OCCULT.groups.grimoire ? groups.map((g) => `<button type="button" data-sr2e-action="formulaGrimoire" data-group="${escText(g.id)}">${tx('SR2E.Card.Actor.addToSGrimoire', { name: escText(g.name) })}</button>`).join(' ') : '';
+    const grim = RULES.OCCULT.groups.grimoire ? groups.map((g) => `<button type="button" data-sr2e-action="formulaGrimoire" data-group="${escAttr(g.id)}">${tx('SR2E.Card.Actor.addToSGrimoire', { name: escText(g.name) })}</button>`).join(' ') : '';
     const dm = Number(d.system['drainModifier']) || 0;
     return {
       html: `<p><strong>${tx('SR2E.Card.Actor.isDesigned', { name: escText(d.name) })}</strong>${(days ? tCount(days, 'SR2E.Card.Actor.drainF2WithInDays', { part2: dm ? `${dm > 0 ? '+' : ''}${dm}` : '', system: escText(d.system['drainLevel']), part3: d.notes.length ? ` (${escText(d.notes.join(', '))})` : '' }) : tx('SR2E.Card.Actor.drainF2Plain', { part2: dm ? `${dm > 0 ? '+' : ''}${dm}` : '', system: escText(d.system['drainLevel']), part3: d.notes.length ? ` (${escText(d.notes.join(', '))})` : '' }))}</p>
@@ -21256,7 +21369,7 @@ export class SR2Actor extends Actor {
     // v0.72.0 (O11): Sensitive System calls for rejection tests even within the Body Index.
     const tn = sensitiveRejectionTn(rejectionTn(Number(bi.used ?? 0), Number(bi.max ?? 0)), Number(bi.used ?? 0), this.sys.derived?.vitals ?? { sensitive: false });
     if (tn === null) { ui.notifications?.info?.(tx('SR2E.Notify.Actor.sBodyIndexOfIsWithin', { name: escHtml(this.name), biUsed: escHtml(bi.used), biMax: escHtml(bi.max) })); return null; }
-    try { await this.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(sysNow())); } catch { /* not saved */ }
+    try { await this.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(sysNow())); } catch (err) { notSaved(this, 'rejectionAt', err); }
     return this.#runTest(tx('SR2E.Card.Actor.biowareRejectionBodyVsBodyIndex', { tn, biUsed: bi.used, biMax: bi.max }), Number(this.sys.attributes?.body?.total ?? 0),
       { targetNumber: tn, noPenalties: true }, { kind: 'rejection', rejection: {} });
   }
@@ -21817,7 +21930,7 @@ export class SR2Actor extends Actor {
       speaker: { alias: this.name },
       content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(tx('SR2E.Card.Actor.watchesFor', { name: d.name, kind: d.kind, rating: d.rating, part: pool ? tx('SR2E.Card.Actor.controlPool2', { pool }) : '', intruderName: intruder.name }), dev)}${describeResult(`${intruder.name}: ${stealth > 0 ? `${det.skill} ${stealth}` : tx('SR2E.Card.Actor.no', { detSkill: det.skill, detAttribute: cap(det.attribute) })}`, intr)}
         <p>${out.detected ? `<strong>${tx('SR2E.Card.Actor.isDetected', { intruderName: escText(intruder.name) })}</strong> ${tx('SR2E.Card.Actor.net3', { outNet: out.net })}` : `<strong>${tx('SR2E.Card.Actor.slipsByUnseen', { intruderName: escText(intruder.name) })}</strong>`}</p>`,
-      rolls, whisper: gms, blind: true,
+      whisper: gms, blind: true,
     });
     if (out.detected) await SR2Actor.changeSite(this, { add: out.tally, minAlert: out.minAlert }, tx('SR2E.Card.Actor.detects', { name: d.name, intruderName: intruder.name }), this.uuid as string);
     return { detected: out.detected };
@@ -21920,7 +22033,7 @@ export class SR2Actor extends Actor {
         lockS = r.successes;
         next.lockSuccesses = lockS;
         const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-        await ChatMessage.create({ speaker: { alias: site?.name ?? tx('SR2E.Card.Actor.security') }, whisper: gms, blind: true, rolls,
+        await ChatMessage.create({ speaker: { alias: site?.name ?? tx('SR2E.Card.Actor.security') }, whisper: gms, blind: true,
           content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(tx('SR2E.Card.Actor.ratingVsTheDeviceS', { bpDeviceName: bp.deviceName, wwAnswers: ww.answers, bpLockRating: bp.lockRating, bpDeception: bp.deception }), r)}` });
       }
       const v = voiceOutcome(snap.successes, lockS);
@@ -21985,7 +22098,7 @@ export class SR2Actor extends Actor {
         next.tamperRolled = true;
         next.tampered = tamperTrips(r.successes, snap.successes);
         const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
-        await ChatMessage.create({ speaker: { alias: site?.name ?? tx('SR2E.Card.Actor.security') }, whisper: gms, blind: true, rolls,
+        await ChatMessage.create({ speaker: { alias: site?.name ?? tx('SR2E.Card.Actor.security') }, whisper: gms, blind: true,
           content: `<p><em>${tx('SR2E.Card.Actor.gmOnly')}</em></p>${describeResult(tx('SR2E.Card.Actor.sTamperAlarmVs', { bpDeviceName: bp.deviceName, bpTamper: bp.tamper, tn }), r)}<p>${next.tampered ? `<strong>${tx('SR2E.Card.Actor.theTamperAlarmTrips2')}</strong> ${tx('SR2E.Card.Actor.vsTheBypassS', { successes: r.successes, successes2: snap.successes })}` : tx('SR2E.Card.Actor.theTamperAlarmStaysQuiet')}</p>` });
         if (next.tampered && site) {
           const prior = (fu.siteChange ?? null);

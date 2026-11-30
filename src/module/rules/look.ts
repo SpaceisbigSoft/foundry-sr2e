@@ -8,6 +8,7 @@ import { RULES } from './config.ts';
 import type { DamageLevel } from './config.ts';
 import { deathBoxExtra } from './urr80-health-social.ts';
 import { own } from './util.ts';
+import { woundModFor as woundModOf, woundLevelRows } from './wounds.ts';
 import { isDefaultArt } from './tokenart.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { ACTION_AREA as BAR_ACTION_AREA } from './actions935.ts';
@@ -388,9 +389,9 @@ export interface OverflowView { body: number; filled: number; idle: boolean; box
 const levelWord = (level: string): string | undefined => (level === 'L' ? tx('SR2E.Text.Look.light') : level === 'M' ? tx('SR2E.Text.Look.moderate')
   : level === 'S' ? tx('SR2E.Text.Look.serious') : level === 'D' ? tx('SR2E.Text.Look.deadly') : undefined);
 
+/** Audit 0.99.7 (PRAC-7): the one wound-modifier function (rules/wounds.ts). */
 function woundModFor(box: number): number {
-  for (const [min, mod] of RULES.WOUND_MODIFIERS) if (box >= min) return mod;
-  return 0;
+  return woundModOf(box);
 }
 
 /**
@@ -399,7 +400,7 @@ function woundModFor(box: number): number {
  * a house rule that moves the levels or the wound modifiers moves the dividers and labels with them.
  */
 export function woundGroupRanges(track: TrackKind, boxes: number = RULES.MONITOR_BOXES,
-  levels: ReadonlyArray<readonly [number, DamageLevel | string]> = (RULES as any).MAGIC_V56?.healing?.woundLevels ?? [[1, 'L'], [3, 'M'], [6, 'S'], [10, 'D']]):
+  levels: ReadonlyArray<readonly [number, DamageLevel | string]> = woundLevelRows()):
   Array<{ from: number; to: number; label: string; title: string }> {
   const sorted = [...levels].map(([n, l]) => [Math.floor(Number(n)), String(l)] as const)
     .filter(([n]) => n >= 1 && n <= boxes).sort((a, b) => a[0] - b[0]);

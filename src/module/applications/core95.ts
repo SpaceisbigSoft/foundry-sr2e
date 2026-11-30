@@ -366,7 +366,7 @@ async function rollRacism(npc: any): Promise<C.Racism | null> {
   for (let i = 0; i < 40 && !bias.done; i++) { seen.push(...(await d6(1, rolls))); bias = C.racismBias(seen, own); }
   const racism: C.Racism = { points, all: bias.all, against: bias.against, own, at: Date.now() };
   await replaceFlag(npc, RACISM_FLAG, racism as unknown as Record<string, unknown>);
-  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · <strong>${escHtml(String(npc.name))}</strong>: ${racismText(racism)}</p>`, { whisper: gmIds(), rolls });
+  await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · <strong>${escHtml(String(npc.name))}</strong>: ${racismText(racism)}</p>`, { whisper: gmIds() }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card
   return racism;
 }
 
@@ -441,7 +441,7 @@ async function racismCharismaGm(data: Record<string, any>, user: any): Promise<{
   const n = Math.min(points, Math.max(0, Number(res.successes) || 0));
   await npc.update({ [`flags.${SYSTEM_ID}.${OFFSETS_FLAG}.${speakerKey(speaker)}`]: { n, at: r.at } });
   await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · ${tx('SR2E.Core95.Racism.charisma', { speaker: escHtml(String(speaker.name)), npc: escHtml(String(npc.name)), dice, tn, rolled: escHtml(diceText(res)), n, left: C.racismAfter(points, n) })}</p>`,
-    { whisper: gmIds(), rolls });
+    { whisper: gmIds() }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card; the dice are in its text
   return { ok: true };
 }
 
@@ -844,7 +844,7 @@ export async function onCard(message: any, button: HTMLButtonElement, action: st
     });
     if (!r) return;
     const traded = int(r.traded, 0, s);
-    await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · ${tx('SR2E.Core95.Contact.meetSet', { actor: escHtml(String(actor?.name ?? '')), name, minutes: C.meetMinutes(base, traded), kept: s - traded })}</p>`, { whisper: gmIds(), rolls });
+    await post(`<p><em>${tx('SR2E.Core95.gmOnly')}</em> · ${tx('SR2E.Core95.Contact.meetSet', { actor: escHtml(String(actor?.name ?? '')), name, minutes: C.meetMinutes(base, traded), kept: s - traded })}</p>`, { whisper: gmIds() }); // SEC-A-1 (audit 0.99.7): no rolls on a GM-only card
     return;
   }
   if (action === 'c95Fee') {
@@ -877,7 +877,7 @@ export async function groupPerception(actors: any[], modifier = 0): Promise<Succ
   const mod = int(modifier, -20, 20, 0);
   const res = await successTest({ dice, targetNumber: 4, modifiers: mod ? [{ id: 'other', label: tx('SR2E.Card.Mod.other'), value: mod }] : [], roll: roller(rolls) });
   await post(`<p><strong>${tx('SR2E.Core95.Group.perception')}</strong> ${tx('SR2E.Core95.Group.perceptionLine', { names: escHtml(actors.map((a: any) => String(a.name)).join(', ')), average: C.average(ints), members: ints.length, dice, tn: Number(res.targetNumber) || 0 })}</p>
-    <p>${tx('SR2E.Core95.Group.result', { rolled: escHtml(diceText(res)), successes: Number(res.successes) || 0 })}</p>`, { rolls, ...(isGm() ? { whisper: gmIds() } : {}) });
+    <p>${tx('SR2E.Core95.Group.result', { rolled: escHtml(diceText(res)), successes: Number(res.successes) || 0 })}</p>`, { ...(isGm() ? { whisper: gmIds() } : { rolls }) }); // SEC-A-1 (audit 0.99.7): the GM's card has no rolls
   return res;
 }
 

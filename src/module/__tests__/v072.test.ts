@@ -922,7 +922,8 @@ describe('O21 anchoring and allies', () => {
     assert.equal(a.system.anchored.length, 1);
     assert.equal(a.system.anchored[0].karma, 3);
     assert.equal(a.system.karma.good, 27);
-    assert.deepEqual({ ...a.system.ledger.at(-1), t: 0 }, { t: 0, kind: 'karma', amount: -3, reason: 'Anchored Stunbolt (Force 3)' });
+    // Audit 0.99.7 (PRAC-4): the line's id is random (a concurrent overwrite is found by it).
+    assert.deepEqual({ ...a.system.ledger.at(-1), t: 0, id: '' }, { t: 0, kind: 'karma', amount: -3, reason: 'Anchored Stunbolt (Force 3)', id: '' });
     assert.match(chat.at(-1).content, /anchors Stunbolt \(Force 3\) for 3 Good Karma/);
     a.system.karma.good = 2;
     assert.equal(await a.anchorSpell('sb', 3, ''), false); // review fix: true/false for the approval queue

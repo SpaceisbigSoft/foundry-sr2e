@@ -9,6 +9,7 @@ import { urrMagWardDrain } from './urr80-magic.ts';
 import { assensingBookTable } from './spirits923.ts';
 import { learnTnFactor, bookWardDrain, bookCenteringCut } from './sorcery923.ts';
 import { t as tx, tCount, tNoun } from '../helpers/i18n.ts';
+import { woundLevelOf } from './wounds.ts';
 
 const M = () => RULES.MAGIC_V56;
 
@@ -117,13 +118,9 @@ export function describeBundle(b: Partial<EffectBundle>): string {
 
 /** The wound level a number of boxes on the track reaches (null below the first). */
 export function woundLevelForBoxes(boxes: number): DamageLevel | null {
-  let level: DamageLevel | null = null;
-  // v0.81.1 (RB2-9): lowest threshold first, so a house-rule table listed high-first still gives the highest level reached.
-  const rows = [...(M().healing.woundLevels as ReadonlyArray<readonly [number, DamageLevel]>)].sort((a, b) => a[0] - b[0]);
-  for (const [threshold, l] of rows) {
-    if (threshold <= boxes) level = l;
-  }
-  return level;
+  // Audit 0.99.7 (PRAC-8): one table for the wound level of a number of boxes (RULES.BOXES_PER_LEVEL), as the monitor,
+  // the tokens' wound statuses and the tests use; the healing table's own copy is no longer read.
+  return woundLevelOf(boxes);
 }
 
 /** Drain "by the wound": the level of the wound healed, else the spell's own level. */

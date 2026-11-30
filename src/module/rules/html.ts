@@ -14,6 +14,20 @@ export function escHtml(value: unknown): string {
   return String(value ?? '').replace(/[&<>"']/g, (c) => HTML_ESCAPES[c] as string);
 }
 
+const NAME_CHARS: Record<string, string> = { '[': '&#91;', ']': '&#93;', '{': '&#123;', '}': '&#125;', '@': '&#64;' };
+
+/**
+ * Audit 0.99.7 (SEC-B-3): a name (an actor's, an item's, a player's) for chat-card text: `escHtml`, and each of
+ * `[ ] { } @` as an entity in a span of its own. Foundry enriches a card's content when it shows it (inline rolls
+ * `[[…]]`, `@UUID[…]{…}`, other modules' enrichers), matching each text node's text, where an entity is already
+ * decoded: the span puts each of these characters in a text node of its own, so no enricher pattern can form across
+ * them (a weapon named `Knife} [[1d1+49]] {` stays text). It reads the same. Element content only: in an attribute
+ * value use `escHtml` (enrichers never look at attributes).
+ */
+export function escName(value: unknown): string {
+  return escHtml(value).replace(/[[\]{}@]/g, (c) => `<span>${NAME_CHARS[c] as string}</span>`);
+}
+
 /** Escape text for use inside a RegExp (a name matched literally). */
 export function escRegExp(value: unknown): string {
   return String(value ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

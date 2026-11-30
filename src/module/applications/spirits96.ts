@@ -19,6 +19,7 @@ import { allActors } from '../helpers/actors.ts';
 import { successTest, type SuccessTestResult } from '../rules/dice.ts';
 import { elementalServes } from '../rules/thaumaturgy.ts';
 import * as S from '../rules/spirits96.ts';
+import { hasTrueName, isTrueName } from '../rules/truename.ts';
 import { isLeadGm } from './leader.ts';
 
 const G = (): any => (globalThis as any).game;
@@ -247,14 +248,15 @@ export async function mayBanish(banisher: any, spirit: any): Promise<boolean> {
   if (!S.on('freeSpiritBanish') || kind !== 'free') return true;
   const mine: string[] = typeof banisher?.selfUuids === 'function' ? banisher.selfUuids() : [String(banisher?.uuid ?? '')];
   let knows = Boolean(spirit.system?.summonerUuid) && mine.includes(String(spirit.system.summonerUuid));
-  if (!knows && String(spirit.system?.trueName ?? '').trim()) {
+  // Audit 0.99.7 (SEC-A-5): the true name is a fingerprint on the spirit (rules/truename.ts).
+  if (!knows && hasTrueName(spirit.system)) {
     const typed = await dialogs()?.prompt?.({
       window: { title: tx('SR2E.Spirits96.TrueName.title', { name: String(spirit.name ?? '') }) },
       content: `<div class="form-group"><label>${tx('SR2E.Spirits96.TrueName.label')}</label><input name="trueName" type="text" autofocus></div>`,
       ok: { label: tx('SR2E.Spirits96.TrueName.ok'), callback: (_e: Event, b: any) => String(b.form?.elements?.trueName?.value ?? '').slice(0, 200) },
       rejectClose: false,
     });
-    knows = typeof typed === 'string' && S.trueNameMatches(String(spirit.system.trueName), typed);
+    knows = typeof typed === 'string' && (await isTrueName(spirit.system, typed));
   }
   const why = S.freeSpiritBanishRefusal({ spiritKind: kind, knowsName: knows });
   if (why) { warn(tx('SR2E.Spirits96.Why.trueName', { name: name(spirit) })); return false; }

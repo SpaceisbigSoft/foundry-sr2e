@@ -2,7 +2,7 @@ import { individualAwardRows } from '../rules/core923.ts';
 import { isForeignWorld } from '../helpers/foreign.ts';
 import { needsMove } from '../helpers/move.ts';
 import type { AttackState, DamageState, SpellState, TestSnapshot, PoolKind, BlastContext, Contest } from '../documents/index.ts';
-import { opposedMelee, SR2Actor, serialTicks, postingTyped } from '../documents/index.ts';
+import { opposedMelee, SR2Actor, serialTicks, postingTyped, notSaved } from '../documents/index.ts';
 import { settleClock } from './clock.ts';
 import { nextInitiationGrade } from '../rules/sorcery923.ts';
 import { sysNow, toSysTime } from '../helpers/clock.ts';
@@ -28,7 +28,7 @@ import { onCard as onCardVr98 } from './vrig98.ts';
 import * as MX97 from '../rules/mxic97.ts';
 import { blastThroughWalls, crossingFraction, indirectScatterDice, indirectScatterMetres, barrierSpellRadius } from '../rules/index.ts';
 import { tokensNear, scatterPoint, blastBlocked, wallDistances, wallsBetweenPoints, sightBlockedBetweenPoints, wallsNear, scatterStop, tokenOf, drawArea, placeWardRegion } from './canvas.ts';
-import { escHtml } from '../rules/html.ts';
+import { escHtml, escName } from '../rules/html.ts';
 import { foldDiceOn } from './fixes942.ts';
 import { safeAutoApply, gmApplyShapeOk, describeGmChange, cardTargetUuid, cardSourceUuids, safeInt, safePath, boundPower, boundLevel, safeStr, deepSafeKeys, trustedSource, GM_APPLY_SPECS, mx97OwnerOk, type CardTrust } from '../rules/trust.ts';
 import { onIntercept95, onRelease95, subdueOptionAttr, bindSubdueBox } from './melee95.ts';
@@ -137,9 +137,13 @@ function boundDamage<T extends { power?: any; level?: any }>(d: T, maxPower = 60
   return { ...d, ...(d.power !== undefined ? { power: safeInt(d.power, 0, maxPower, 0) } : {}), ...(d.level !== undefined ? { level: boundLevel(d.level) } : {}) };
 }
 
-/** A-10: the Power bound for a card's damage entries (a blast card's are a blast's). */
-function damageCap(message: any): number {
-  return message?.getFlag?.(SYSTEM_ID, 'blastAt') ? 200 : 60;
+/**
+ * A-10: the Power bound for a card's damage entries (a blast card's are a blast's). Audit 0.99.7 (SEC-A-2): only on a
+ * GM's card: a player writes the `blastAt` flag of his own card, so it doesn't raise his entries' bound (Power 60
+ * Deadly can't be staged down anyway, so a real charge's card loses nothing that changes an outcome).
+ */
+export function damageCap(message: any): number {
+  return message?.getFlag?.(SYSTEM_ID, 'blastAt') && authorIsGm(message) ? 200 : 60;
 }
 
 /** A damage type from a flag: one of the two (anything else is physical). */
@@ -465,7 +469,7 @@ async function onBlastScatter(message: any, button: HTMLButtonElement): Promise<
     const rows = near.map((c, i) => `<button type="button" data-sr2e-action="throwBack" data-index="${i}">${tx('SR2E.Card.Chat.throwsItBack', { tokenName: escHtml(c.token.name) })}</button>`).join(' ');
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
-      content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Chat.lands', { weaponName: escHtml(ctx.weaponName) })}</h3><p>${escHtml(note)}</p></div><p>${tx('SR2E.Card.Chat.withinM', { tbMetres: tb.metres, near: near.map((c) => escHtml(c.token.name)).join(', ') })}</p><p>${rows} <button type="button" data-sr2e-action="letItBlow">${tx('SR2E.Card.Chat.itGoesOff')}</button></p>`,
+      content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Chat.lands', { weaponName: escName(ctx.weaponName) })}</h3><p>${escName(note)}</p></div><p>${tx('SR2E.Card.Chat.withinM', { tbMetres: tb.metres, near: near.map((c) => escName(c.token.name)).join(', ') })}</p><p>${rows} <button type="button" data-sr2e-action="letItBlow">${tx('SR2E.Card.Chat.itGoesOff')}</button></p>`,
       flags: { [SYSTEM_ID]: { pendingBlast: { ctx, point, note, near: near.map((c) => c.token.actor.uuid) } } },
       // v0.81.1 (SEC1-5): a GM scattering a player's grenade posts this card as that player (it stays theirs).
       ...sameAuthorAs(message),
@@ -489,7 +493,7 @@ function sameAuthorAs(message: any): { author?: string } {
 export async function detonateAt(actor: any, ctx: BlastContext, point: { x: number; y: number; elevation?: number }, note: string): Promise<void> {
   // v0.61.0: fired too close to arm: it lands without going off.
   if (ctx.dud) {
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Chat.noBlast', { weaponName: escHtml(ctx.weaponName ?? tx('SR2E.Card.Chat.grenade')) })}</h3><p>${note}</p></div><p>${tx('SR2E.Card.Chat.firedInsideItsMinimumArmingRange')}</p>` });
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="sr2e-roll"><h3>${tx('SR2E.Card.Chat.noBlast', { weaponName: escName(ctx.weaponName ?? tx('SR2E.Card.Chat.grenade')) })}</h3><p>${note}</p></div><p>${tx('SR2E.Card.Chat.firedInsideItsMinimumArmingRange')}</p>` });
     return;
   }
   // v0.78.0 (RULES.BOOK_V78.flash 'book'): a flash reaches everyone with a clear line to it out to `maxMetres`.
@@ -684,11 +688,20 @@ function chainOf(message: any): any[] {
  * test's chain holds only the cards `testChainMember` lets in.
  */
 let newestCache: { key: string; map: Map<string, string>; byTest: Map<string, any[]> } | null = null;
+/** Audit 0.99.7 (PRAC-14): bumped on every create and delete of a chat message (registerChatHandlers). */
+let chatLogVersion = 0;
+/** The test index's key for a log with no size: its length and its last card's id. */
+function chatKeyOf(list: any): string {
+  const l: any[] = Array.isArray(list) ? list : [];
+  return `${l.length}:${l[l.length - 1]?.id ?? ''}`;
+}
 function testIndex(): { map: Map<string, string>; byTest: Map<string, any[]> } {
   const msgs: any = (game as any).messages;
-  const list: any[] = [...(msgs?.contents ?? [])];
-  const key = `${list.length}:${list[list.length - 1]?.id ?? ''}`;
+  // Audit 0.99.7 (PRAC-14): the key without copying the log: its size and a count of creates and deletes (a delete
+  // then a create keep the size). A stub log with no size falls back to its last card.
+  const key = typeof msgs?.size === 'number' ? `${msgs.size}:v${chatLogVersion}` : chatKeyOf(msgs?.contents);
   if (newestCache?.key === key) return newestCache;
+  const list: any[] = msgs?.contents ?? [];
   const map = new Map<string, string>();
   const byTest = new Map<string, any[]>();
   for (const m of list) {
@@ -900,7 +913,7 @@ async function onCatchFire(message: any, button: HTMLButtonElement): Promise<voi
   // v0.55.0: they keep burning each Combat Turn until the flames are put out.
   if (RULES.COMBAT.burning.enabled) {
     await t.setOnFire?.(true);
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: t }), content: `<p><strong>${escHtml(t.name)}</strong> ${tx('SR2E.Card.Chat.isOnFireItBurnsAgain')} <button type="button" data-sr2e-action="putOutFire">${tx('SR2E.Card.Chat.putOutTheFlames')}</button></p>`, flags: { [SYSTEM_ID]: { putOutFire: { actorUuid: t.uuid } } } });
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: t }), content: `<p><strong>${escName(t.name)}</strong> ${tx('SR2E.Card.Chat.isOnFireItBurnsAgain')} <button type="button" data-sr2e-action="putOutFire">${tx('SR2E.Card.Chat.putOutTheFlames')}</button></p>`, flags: { [SYSTEM_ID]: { putOutFire: { actorUuid: t.uuid } } } });
   }
   // v0.45.0: the flames spread to the scene around them.
   await t.spreadFireFromMe?.(`${t.name} set alight`);
@@ -1188,11 +1201,60 @@ export function autoResistPlanned(message: any, kind: 'resist' | 'resistSpell', 
   const content = String(message?.content ?? '');
   // A blast waits for the GM (cover, combining blasts): use Resist all… there.
   if (kind === 'resist' && /data-sr2e-action="(combineBlast|takeCover)"/.test(content)) return false;
+  // Audit 0.99.7 (SEC-A-2): a blast flag waits too, however the content reads (the markers can only make a card wait).
+  if (kind === 'resist' && message?.getFlag?.(SYSTEM_ID, 'blastAt')) return false;
   return autoResists({
     enabled: autoResistOn(), playerOwned: playerOwned(target),
     resisted: (kind === 'resist' ? resistedOn(message) : spellResistedOn(message)).includes(index),
     retarget: Boolean(message?.getFlag?.(SYSTEM_ID, 'retargetOf')), combined: Boolean(message?.getFlag?.(SYSTEM_ID, 'combinedInto')),
   });
+}
+
+/**
+ * Audit 0.99.7 (SEC-A-2): the scenes an actor has a token on: a token actor's own scene, a world actor's tokens in
+ * any scene.
+ */
+function scenesOf(a: any): string[] {
+  try {
+    if (a?.isToken || a?.token) { const id = a.token?.parent?.id; return id ? [String(id)] : []; }
+    const toks: any[] = typeof a?.getDependentTokens === 'function' ? [...(a.getDependentTokens() ?? [])] : [];
+    return [...new Set(toks.map((t: any) => t?.parent?.id).filter(Boolean).map(String))];
+  } catch { return []; }
+}
+
+/**
+ * Audit 0.99.7 (SEC-A-2): on a player's card, an entry is resisted unseen only for a target on the card's scene: the
+ * target and the author's own real source (attacker, caster, test roller) each have a token on one scene, the card's
+ * speaker scene when it names one. A GM's card, and a target the author owns, need no check.
+ */
+export function onCardScene(message: any, target: any, sources: readonly unknown[]): boolean {
+  if (authorIsGm(message) || authorOwns(message, target)) return true;
+  const theirs = new Set(scenesOf(target));
+  if (!theirs.size) return false;
+  const card = message?.speaker?.scene ? String(message.speaker.scene) : '';
+  if (card && !theirs.has(card)) return false;
+  for (const u of sources) {
+    if (typeof u !== 'string' || !u || !authorOwns(message, u)) continue;
+    let src: any = null;
+    try { src = (globalThis as any).fromUuidSync?.(u) ?? null; } catch { src = null; }
+    if (scenesOf(src).some((id) => theirs.has(id) && (!card || id === card))) return true;
+  }
+  return false;
+}
+
+/** Audit 0.99.7 (SEC-A-2): the most entries of one card auto-resist resolves: a player's card as many as it may prompt. */
+export function autoResistLimit(message: any): number {
+  return authorIsGm(message) ? 100 : MAX_CARD_PROMPTS;
+}
+
+/**
+ * Audit 0.99.7 (SEC-A-2): whether the lead GM's client resists this entry by itself (the auto-resist loop and the
+ * prompt path ask the same): within the card's limit, a source the routine rule trusts, a target on the card's
+ * scene, and the setting's own rules (`autoResistPlanned`).
+ */
+export function autoResistsEntry(message: any, kind: 'resist' | 'resistSpell', index: number, target: any, sources: readonly unknown[]): boolean {
+  return index < autoResistLimit(message) && mayResistUnseen(message, target, sources) && onCardScene(message, target, sources)
+    && autoResistPlanned(message, kind, index, target);
 }
 
 const autoResisting = new Set<string>();
@@ -1218,10 +1280,10 @@ async function autoResistEntries(message: any, hasDamage: boolean, hasSpell: boo
     if (hasDamage) {
       const damages = message.getFlag(SYSTEM_ID, 'damages');
       const list: DamageState[] = Array.isArray(damages) ? damages : [message.getFlag(SYSTEM_ID, 'damage')].filter((x: any) => x && typeof x === 'object');
-      for (let i = 0; i < list.length && i < 100; i++) {
+      for (let i = 0; i < list.length && i < autoResistLimit(message); i++) {
         const d = list[i] && typeof list[i] === 'object' ? VD98G.trustDice(message, boundDamage(list[i]!, damageCap(message))) : null;
         const t: any = d ? await fromUuid(d.targetUuid) : null;
-        if (!t?.isOwner || !mayResistUnseen(message, t, damageSources(message, d)) || !autoResistPlanned(message, 'resist', i, t)) continue;
+        if (!t?.isOwner || !autoResistsEntry(message, 'resist', i, t, damageSources(message, d))) continue;
         // Marked first, so a click on Resist or Resist all meanwhile finds it done.
         await message.setFlag(SYSTEM_ID, 'resisted', [...new Set([...resistedOn(message), i])]);
         await t.resistFromState(d, 0);
@@ -1230,10 +1292,10 @@ async function autoResistEntries(message: any, hasDamage: boolean, hasSpell: boo
     if (hasSpell) {
       const spells = message.getFlag(SYSTEM_ID, 'spells');
       const list: SpellState[] = Array.isArray(spells) ? spells : [message.getFlag(SYSTEM_ID, 'spell')].filter((x: any) => x && typeof x === 'object');
-      for (let i = 0; i < list.length && i < 100; i++) {
+      for (let i = 0; i < list.length && i < autoResistLimit(message); i++) {
         const sp = list[i] && typeof list[i] === 'object' ? boundSpell(list[i]!) : null;
         const t: any = sp ? await fromUuid(sp.targetUuid) : null;
-        if (!t?.isOwner || !mayResistUnseen(message, t, realSources(message, sp?.casterUuid)) || !autoResistPlanned(message, 'resistSpell', i, t)) continue;
+        if (!t?.isOwner || !autoResistsEntry(message, 'resistSpell', i, t, realSources(message, sp?.casterUuid))) continue;
         await message.setFlag(SYSTEM_ID, 'spellResisted', [...new Set([...spellResistedOn(message), i])]);
         await t.resistSpell(sp, 0, { protectorUuid: null });
       }
@@ -1483,7 +1545,7 @@ async function onCreateSpirit(message: any, button: HTMLButtonElement): Promise<
     if (!spirit) { button.disabled = false; return; }
     await message.setFlag(SYSTEM_ID, 'spiritCreated', spirit?.uuid ?? true);
     if (bs && spirit) {
-      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: caster }), content: `<p>${tx('SR2E.Card.Chat.standsItFallsWhenTheSpell', { spiritName: escHtml(spirit.name) })} <button type="button" data-sr2e-action="placeWard">${tx('SR2E.Card.Chat.drawItOnTheMap')}</button></p>`,
+      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: caster }), content: `<p>${tx('SR2E.Card.Chat.standsItFallsWhenTheSpell', { spiritName: escName(spirit.name) })} <button type="button" data-sr2e-action="placeWard">${tx('SR2E.Card.Chat.drawItOnTheMap')}</button></p>`,
         flags: { [SYSTEM_ID]: { wardPlace: { barrierUuid: spirit.uuid, name: spirit.name, radius: barrierSpellRadius({ force: Number(spirit.system?.rating ?? 1), magic: Number(caster?.system?.derived?.magic ?? 0) }) } } } });
     }
     // v0.48.0: an ally from a ritual counts for its creator's familiar ordeal.
@@ -1924,7 +1986,7 @@ async function runAutoApply(message: any, todo: string[]): Promise<void> {
   }
   // The GM sees what went through by itself, and from whom.
   await ChatMessage.create({ speaker: { alias: tx('SR2E.Card.Chat.sr2e') }, whisper: gmIds(),
-    content: `<p class="hint"><em>${tx('SR2E.Card.Chat.gmOnly')}</em> ${tx('SR2E.Card.Chat.appliedByItselfFromSCard', { by: escHtml(by), todo: escHtml(todo.map((a) => a.replace(/^apply/, '')).join(', ')) })}</p>` });
+    content: `<p class="hint"><em>${tx('SR2E.Card.Chat.gmOnly')}</em> ${tx('SR2E.Card.Chat.appliedByItselfFromSCard', { by: escName(by), todo: escName(todo.map((a) => a.replace(/^apply/, '')).join(', ')) })}</p>` });
 }
 
 /**
@@ -2377,7 +2439,7 @@ async function onTakeCover(message: any, button: HTMLButtonElement): Promise<voi
   if (!(await playerMay(message, a, origin(message), tx('SR2E.Card.Chat.divesForCoverGoesProne', { name: a.name }), { routine: realSources(message, message.getFlag(SYSTEM_ID, 'takeCoverFrom')) }))) return;
   button.disabled = true;
   try { await a.toggleStatusEffect?.('prone', { active: true }); } catch { /* no token */ }
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p><strong>${escHtml(a.name)}</strong> ${tx('SR2E.Card.Chat.divesForCover')}</p>` });
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p><strong>${escName(a.name)}</strong> ${tx('SR2E.Card.Chat.divesForCover')}</p>` });
 }
 
 /** v0.55.0: a weapon's toxin on a hit (a dart, capsule round or poisoned blade): the target resists it once. */
@@ -2518,10 +2580,11 @@ async function onApplyHost(message: any, button: HTMLButtonElement): Promise<voi
 
 /** v0.97.1 (C): whether a host change's note (documents/index.ts applyHostChange) says only "no change". */
 function hostNoteEmpty(note: string, hostUuid: string): boolean {
-  const none = `: ${escHtml(tx('SR2E.Card.Actor.noChange'))}.</p>`;
+  // Audit 0.99.7 (SEC-B-3): the note is built with escName (documents/index.ts escText).
+  const none = `: ${escName(tx('SR2E.Card.Actor.noChange'))}.</p>`;
   let host: any = null;
   try { host = fromUuidSync(hostUuid); } catch { host = null; }
-  return host?.name !== undefined ? note === `<p>${escHtml(String(host.name))}${none}` : note.startsWith('<p>') && note.endsWith(none) && !note.slice(3, -none.length).includes(';');
+  return host?.name !== undefined ? note === `<p>${escName(String(host.name))}${none}` : note.startsWith('<p>') && note.endsWith(none) && !note.slice(3, -none.length).includes(';');
 }
 
 /** v0.97.1 (C): the host note of a Matrix request applied by itself, kept for runAutoApply's one line (by stand-in button). */
@@ -2872,8 +2935,8 @@ async function promptForCard(message: any): Promise<void> {
     if (e.kind === 'resistSpell' && spellResistedOn(message).includes(e.index)) continue;
     if (!leadWindow || !promptRecipients(target, [...(game.users ?? [])], gm).includes(game.user?.id)) continue;
     // v0.60.0: the GM's client is about to resist for this NPC by itself (the same test as autoResistCard's).
-    if (e.kind !== 'defend' && autoResistPlanned(message, e.kind, e.index, target) && isLeadGm()
-      && mayResistUnseen(message, target, e.kind === 'resist' ? damageSources(message, listFlag(message.getFlag(SYSTEM_ID, 'damages'))[e.index] ?? message.getFlag(SYSTEM_ID, 'damage'))
+    if (e.kind !== 'defend' && isLeadGm()
+      && autoResistsEntry(message, e.kind, e.index, target, e.kind === 'resist' ? damageSources(message, listFlag(message.getFlag(SYSTEM_ID, 'damages'))[e.index] ?? message.getFlag(SYSTEM_ID, 'damage'))
         : realSources(message, (listFlag(message.getFlag(SYSTEM_ID, 'spells'))[e.index] ?? message.getFlag(SYSTEM_ID, 'spell'))?.casterUuid))) continue;
     if (!cued && message.author?.id !== game.user?.id) { cued = true; playCue('attacked'); }
     const verb = e.kind === 'defend' ? tx('SR2E.Dialog.Chat.defend') : e.kind === 'resistSpell' ? (e.power ? tx('SR2E.Dialog.Chat.resistThePower96') : tx('SR2E.Dialog.Chat.resistTheSpell')) : tx('SR2E.Dialog.Chat.resistDamage2');
@@ -3019,7 +3082,7 @@ async function onApplyPatch(message: any, button: HTMLButtonElement): Promise<vo
       text = await (SR2Actor as any).patchEffect(target, { ...v, rating: safeInt(v.rating, 0, 20, 0), name: String(v.name ?? 'Patch').slice(0, 120), kind: String(v.kind ?? '') }, typeof (v as any).sourceUuid === 'string' ? String((v as any).sourceUuid).slice(0, 400) : '');
       await message.setFlag(SYSTEM_ID, 'patchApplied', true);
     } finally { patching.delete(message.id); }
-    await ChatMessage.create({ speaker: message.speaker, content: `<p><strong>${escHtml(v.name)}</strong> ${tx('SR2E.Card.Chat.on', { kind: escHtml(v.kind), rating: safeInt(v.rating, 0, 20, 0), targetName: escHtml(target.name), text })}</p>` });
+    await ChatMessage.create({ speaker: message.speaker, content: `<p><strong>${escName(v.name)}</strong> ${tx('SR2E.Card.Chat.on', { kind: escName(v.kind), rating: safeInt(v.rating, 0, 20, 0), targetName: escName(target.name), text })}</p>` });
   });
 }
 
@@ -3177,7 +3240,7 @@ async function onGrimoireAdd(message: any, button: HTMLButtonElement): Promise<v
   // v0.81.1 (A2): the change is made under the GM lock, after any dialog.
   await gmLocked(message, button, async () => {
     button.disabled = true;
-    if (await cls.addGrimoireEntry(g.groupId, entry)) { try { await message.setFlag(SYSTEM_ID, 'grimoireAdded', true); } catch { /* not saved */ } }
+    if (await cls.addGrimoireEntry(g.groupId, entry)) { try { await message.setFlag(SYSTEM_ID, 'grimoireAdded', true); } catch (err) { notSaved(message, 'grimoireAdded', err); } }
     else button.disabled = false;
   });
 }
@@ -3208,7 +3271,7 @@ async function onLearnTaught(message: any, button: HTMLButtonElement): Promise<v
   // Review (B1): spent once the learning test was rolled or the request filed, whatever its result (the student's
   // learning card has its own Karma re-roll); a study refused before that leaves the card usable.
   const r = await asCardAuthor(message, tx('SR2E.Card.Formula.learnIt'), () => a.learnTaught(message.id));
-  if (r === 'used') { try { await message.setFlag(SYSTEM_ID, 'taught', true); } catch { /* not saved */ } }
+  if (r === 'used') { try { await message.setFlag(SYSTEM_ID, 'taught', true); } catch (err) { notSaved(message, 'taught', err); } }
   else button.disabled = false;
 }
 
@@ -3286,7 +3349,7 @@ function cardRolled(actor: any, key: string): boolean {
 }
 async function markCardRolled(actor: any, key: string): Promise<void> {
   const list = ((actor.getFlag?.(SYSTEM_ID, 'cardRolls') as string[] | undefined) ?? []).filter((k) => k !== key);
-  try { await actor.setFlag(SYSTEM_ID, 'cardRolls', [...list, key].slice(-50)); } catch { /* not saved */ }
+  try { await actor.setFlag(SYSTEM_ID, 'cardRolls', [...list, key].slice(-50)); } catch (err) { notSaved(actor, 'cardRolls', err); }
 }
 
 /** v0.48.0: someone in a fire's smoke resists breathing it. */
@@ -3469,19 +3532,16 @@ export async function openRetarget(message: any): Promise<void> {
 function registerRetargetMenu(): void {
   const icon = '<i class="fa-solid fa-bullseye"></i>';
   const open = (li: any) => { const m = messageOf(li); if (m) void openRetarget(m); };
-  // v14 menu entries take label/visible/onClick (the old name/condition/callback still work through
-  // a shim); v13 and older take name/condition/callback. One shape only, so it can't open twice.
-  const gen = Number((game as any).release?.generation ?? 13);
+  // v14 menu entries take label/visible/onClick. Audit 0.99.7 (DEAD-9): the v13 shape and hook are gone (system.json:
+  // compatibility minimum 14).
   // v0.89.5: the label in the user's language (built when the menu opens, when the languages are loaded); our entry is
   // found again by its own mark, not by its text.
   const add = (_app: any, options: any[]) => {
     if (!Array.isArray(options) || options.some((o: any) => o?.sr2eRetarget)) return;
     const label = tx('SR2E.Card.Chat.changeTargetNumberMenu');
-    options.push(gen >= 14
-      ? { sr2eRetarget: true, label, icon, visible: (li: any) => canRetarget(li), onClick: (_e: any, li: any) => open(li) }
-      : { sr2eRetarget: true, name: label, icon, condition: (li: any) => canRetarget(li), callback: (li: any) => open(li) });
+    options.push({ sr2eRetarget: true, label, icon, visible: (li: any) => canRetarget(li), onClick: (_e: any, li: any) => open(li) });
   };
-  Hooks.on(gen >= 13 ? 'getChatMessageContextOptions' : 'getChatLogEntryContext', add);
+  Hooks.on('getChatMessageContextOptions', add);
 }
 function messageOf(li: any): any {
   const el: HTMLElement | null = li?.dataset ? li : li?.[0] ?? null;
@@ -3550,6 +3610,11 @@ export function registerChatHandlers(): void {
       if (r && typeof r.catch === 'function') r.catch((err: unknown) => console.warn(`sr2e | ${what}`, err));
     } catch (err) { console.warn(`sr2e | ${what}`, err); }
   };
+  // Audit 0.99.7 (SEC-A-5): true names left as text on spirits (older worlds) become fingerprints, once per load.
+  Hooks.once('ready', () => { if (isLeadGm()) void SR2Actor.sealTrueNames().catch((err: unknown) => console.warn('sr2e | true names', err)); });
+  // Audit 0.99.7 (PRAC-14): the test index's key moves on with every create and delete.
+  Hooks.on('createChatMessage', () => { chatLogVersion++; });
+  Hooks.on('deleteChatMessage', () => { chatLogVersion++; });
   Hooks.on('createChatMessage', (message: any) => {
     // v0.49.0: a turret a player fired turns on the active GM's client.
     // v0.81.0 (SEC1-5): the facing as a number of degrees, from a card whose author may fire it (authorMayTurnTurret).
@@ -3633,7 +3698,20 @@ async function guarded(message: any, action: string, button: any, fn: () => unkn
   const key = `${message?.id}:${action}:${safeInt(button?.dataset?.['index'], 0, 99, 0)}:${safeInt(button?.dataset?.['side'], 0, 9, 0)}`;
   if (inFlight.has(key)) return;
   inFlight.add(key);
-  try { await fn(); } catch (err) { console.warn(`sr2e | ${action}`, err); } finally { inFlight.delete(key); }
+  try { await fn(); } catch (err) {
+    // Audit 0.99.7 (PRAC-6): said on screen too (escaped), and the button is on again for another try.
+    console.warn(`sr2e | ${action}`, err);
+    actionFailed(action, button, err);
+  } finally { inFlight.delete(key); }
+}
+
+/** Audit 0.99.7 (PRAC-6): a card action that threw: an error notification (escaped) and its button on again. */
+export function actionFailed(action: string, button: any, err: unknown): void {
+  try {
+    const why = String((err as any)?.message ?? err ?? '').slice(0, 200);
+    ui.notifications?.error?.(tx('SR2E.Notify.Chat.actionFailed', { action: escHtml(action), error: escHtml(why) }));
+  } catch { /* no notifications (tests) */ }
+  if (button && typeof button === 'object' && 'disabled' in button) button.disabled = false;
 }
 
 /** v0.81.1 round 2 (FIX2-BRIEF C): the inline style declarations a player's chat message keeps (text and box looks). */

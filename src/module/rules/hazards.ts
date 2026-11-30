@@ -3,6 +3,7 @@ import { weatherV79 } from './docs79-melee-vision.ts';
 import { combatStamp, sameCombatRound, type ClockDue, own } from './util.ts';
 import { recoveryCareCost } from './afflictions.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
+import { woundModFor } from './wounds.ts';
 import { respiratorImmune, addictionBook, isRecovering, recoveryDone, bookWithdrawalTn, type BookAddiction } from './health923.ts';
 
 /** Toxins, drugs, disease, hazards, stun weapons and timed statuses (v0.31.0). Pure rules. */
@@ -142,7 +143,7 @@ export function withdrawalModifiers(list: readonly Addiction[], now: number, who
     if (!all.length) return [];
     const worst = all.reduce((m, x) => (x.w!.tn > m.w!.tn ? x : m));
     const out: Array<{ id?: string; label: string; value: number }> = [{ id: 'withdrawal', label: tx('SR2E.Card.Mod.withdrawal', { w: all.map((x) => x.a.drug).join(', ') }), value: worst.w!.tn }];
-    const pain = all.some((x) => x.w!.kind === 'forced') ? Math.max(0, (RULES.WOUND_MODIFIERS.find(([min]) => min === RULES.BOXES_PER_LEVEL.M)?.[1] ?? 2) - Math.max(0, Number(who.stunWoundTn) || 0)) : 0;
+    const pain = all.some((x) => x.w!.kind === 'forced') ? Math.max(0, woundModFor(RULES.BOXES_PER_LEVEL.M) - Math.max(0, Number(who.stunWoundTn) || 0)) : 0;
     if (pain) out.push({ id: 'withdrawalPain', label: tx('SR2E.Card.Mod.withdrawalPain923'), value: pain });
     return out;
   }

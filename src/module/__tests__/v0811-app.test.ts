@@ -354,8 +354,10 @@ describe('auto-resist and auto-apply', () => {
   test('Y4 inverted: a player\'s spell on a GM NPC is resisted by itself again (its caster is the author\'s)', async () => {
     await setup();
     let resisted = 0;
-    actor('casterY4', ['p1']);
-    actor('npcY4', [], { type: 'npc', resistSpell: async () => { resisted++; } });
+    // Audit 0.99.7 (SEC-A-2): the caster and the NPC are on one scene (a target elsewhere waits: v0997-audit-chat).
+    const onS1 = { isToken: true, token: { parent: { id: 'S1' } } };
+    actor('casterY4', ['p1'], onS1);
+    actor('npcY4', [], { type: 'npc', resistSpell: async () => { resisted++; }, ...onS1 });
     resetUser(); confirmAnswer = false;
     const msg = message(P1, { test: { actorUuid: 'Actor.casterY4' }, spells: [{ targetUuid: 'Actor.npcY4', casterUuid: 'Actor.casterY4', spellName: 'Manabolt', force: 4, level: 'S' }] }, { speaker: { actor: 'casterY4' }, content: '<button data-sr2e-action="resistSpell" data-index="0"></button>' });
     for (const f of hooks['createChatMessage'] ?? []) f(msg);

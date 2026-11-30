@@ -5,6 +5,7 @@
  * reflecting, cleansing, the critter-power lines and the spirit duel; and for each switch, that its other value gives
  * the v0.95.1 behaviour at the read site.
  */
+import { sealTrueName } from '../rules/truename.ts';
 import { test, describe, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { RULES } from '../rules/index.ts';
@@ -276,7 +277,7 @@ describe('disruption (Grimoire p. 64)', () => {
 describe('a free spirit\'s true name (Grimoire p. 77)', () => {
   const mage = () => who({ name: 'Mage', magic: 6, tradition: 'hermetic' }, [skill('conj', 'Conjuring', 5, 'charisma')]);
   test('the wrong name: refused, no roll; the right one: the banishing goes ahead', async () => {
-    const m = mage(); const f = spirit({ spiritKind: 'free', summonerUuid: '', trueName: 'Azreth' }, 'Free spirit');
+    const m = mage(); const f = spirit({ spiritKind: 'free', summonerUuid: '', ...(await sealTrueName('Azreth')) }, 'Free spirit'); // Audit 0.99.7 (SEC-A-5): a spirit keeps its true name as a fingerprint only.
     dialogs({ prompt: async () => 'Bob' });
     assert.equal(await m.banish(f), null);
     assert.ok(warnings.some((w) => /true name/.test(w)));
@@ -285,10 +286,10 @@ describe('a free spirit\'s true name (Grimoire p. 77)', () => {
   });
   test('its binder knows it; another spirit needs nothing; v951: anyone', async (t) => {
     const m = mage();
-    assert.equal(await G96.mayBanish(m, spirit({ spiritKind: 'free', summonerUuid: m.uuid, trueName: 'X' })), true);
+    assert.equal(await G96.mayBanish(m, spirit({ spiritKind: 'free', summonerUuid: m.uuid, ...(await sealTrueName('X')) })), true);
     assert.equal(await G96.mayBanish(m, spirit()), true);
     t.after(oldWay({ 'SPIRITS_V96.freeSpiritBanish': 'v951' }));
-    assert.equal(await G96.mayBanish(m, spirit({ spiritKind: 'free', summonerUuid: '', trueName: 'X' })), true);
+    assert.equal(await G96.mayBanish(m, spirit({ spiritKind: 'free', summonerUuid: '', ...(await sealTrueName('X')) })), true);
   });
 });
 

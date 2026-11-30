@@ -10,6 +10,7 @@ import { advanceTally, icInitiativeDice, type DeckDamage, type SheafStep } from 
 import { combatStamp, sameCombatRound, type Clock, type ClockDue, own } from './util.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
 import { filterBook as filterBook97 } from './mxic97.ts';
+import { woundModFor } from './wounds.ts';
 
 const V = () => RULES.MATRIX_V57;
 const minTn = (n: number) => Math.max(RULES.MIN_TARGET_NUMBER, n);
@@ -99,9 +100,10 @@ export function swapMemoryPlan(o: { jackedIn: boolean; load: boolean; size: numb
 export function matrixWoundModifiers(boxes: number, opts: { who?: string; ic?: boolean } = {}): TargetNumberModifier[] {
   const w = V().wounds;
   if (boxes <= 0 || !w.enabled || (opts.ic && !w.ic)) return [];
-  const band = RULES.WOUND_MODIFIERS.find(([min]) => boxes >= min);
-  if (!band || band[1] === 0) return [];
-  return [{ label: tx('SR2E.Card.Mod.matrixDamage', { part: opts.who ? opts.who + "'s " : '' }), value: band[1] }];
+  // Audit 0.99.7 (PRAC-7): the one wound-modifier function (any order of the table).
+  const value = woundModFor(boxes);
+  if (!value) return [];
+  return [{ label: tx('SR2E.Card.Mod.matrixDamage', { part: opts.who ? opts.who + "'s " : '' }), value }];
 }
 
 // ---------------------------------------------------------------- Black IC holding a decker

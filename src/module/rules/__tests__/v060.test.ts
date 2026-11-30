@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   readRegionEnv, hasRegionEnv, innermostFirst, regionBackgroundSources, regionEnvironmentTags, regionWeather, regionLight, darknessWithBehaviors,
   segmentSamples, worseSmoke, smokeAlong, crossedRegions, enteredRegions, wardStops, deviceWatches, shapeContains, shapesContain, shapesArea,
-  backgroundFor, privacyGroup, privacyFor, legacyRollMode, autoResists, turnChanged, turnRecipients, hoverLines, itemDragData, trackBar, PRIVACY_GROUPS, SOUND_EVENTS,
+  backgroundFor, privacyGroup, privacyFor, autoResists, turnChanged, turnRecipients, hoverLines, itemDragData, trackBar, PRIVACY_GROUPS, SOUND_EVENTS,
   type RegionHit,
 } from '../index.ts';
 
@@ -118,8 +118,6 @@ describe('v0.60.0 quality of life', () => {
     assert.equal(privacyFor('spell', { magic: '' }, 'self'), 'self');
     assert.equal(privacyFor('spell', { magic: 'nonsense' }, 'public'), 'public');
     assert.equal(privacyFor('', { other: 'gm' }, 'public'), 'public');
-    assert.equal(legacyRollMode('blind'), 'blindroll');
-    assert.equal(legacyRollMode('public'), 'publicroll');
     // No kind is in two groups.
     const kinds = PRIVACY_GROUPS.flatMap((g) => g.kinds);
     assert.equal(new Set(kinds).size, kinds.length);

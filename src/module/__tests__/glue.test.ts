@@ -3,6 +3,7 @@
  * These verify OUR wiring (derived data, damage flow, initiative passes) -- not that the
  * real Foundry v14 APIs behave as the stubs do. Final verification must happen in Foundry.
  */
+import { sealTrueName } from '../rules/truename.ts';
 import { test, describe, before, after, afterEach } from "node:test";
 import { oldWay } from '../rules/__tests__/oldway.ts';
 import { SORCERY_V951 } from '../rules/__tests__/sorcery951.ts';
@@ -4864,14 +4865,12 @@ describe("v0.36.0 tokens: vision, bars, wound icons, roll modes", () => {
     const { withRollMode } = await import("../documents/index.ts");
     const prevSettings = g.game.settings;
     g.game.settings = { get: (_s: string, k: string) => (k === "rollMode" ? "gmroll" : k === "messageMode" ? "gm" : undefined) };
-    g.ChatMessage.applyRollMode = (d: any, mode: string) => ({ ...d, whisper: ["gm1"], blind: mode === "blindroll" });
+    // Foundry v14: core.messageMode and ChatMessage.applyMode (audit 0.99.7, DEAD-8: the pre-v14 applyRollMode path is gone).
+    g.ChatMessage.applyMode = (d: any, mode: string) => { d.whisper = ["gm1"]; d.blind = mode === "blind"; return d; };
     try {
       assert.deepEqual(withRollMode({ content: "<p>plain</p>" }).whisper, ["gm1"]);
       assert.equal(withRollMode({ content: '<button data-sr2e-action="defend">Defend</button>' }).whisper, undefined);
-      // Foundry v14: core.messageMode and ChatMessage.applyMode.
-      g.ChatMessage.applyMode = (d: any, mode: string) => { d.whisper = ["gm1"]; d.blind = mode === "blind"; return d; };
-      assert.deepEqual(withRollMode({ content: "<p>plain</p>" }).whisper, ["gm1"]);
-    } finally { g.game.settings = prevSettings; delete g.ChatMessage.applyRollMode; delete g.ChatMessage.applyMode; }
+    } finally { g.game.settings = prevSettings; delete g.ChatMessage.applyMode; }
   });
 });
 
@@ -5523,7 +5522,7 @@ describe("v0.41.0 GM tools and dice", () => {
     assert.deepEqual(chat[0].whisper, ["gm1"]);
     assert.match(chat[0].content, /Group roll: Perception \(TN 4\)/);
     assert.match(chat[0].content, /<td>Guard 2[^<]*<em>[^<]*<\/em><\/td><td>4<\/td><td>10<\/td>/);
-    assert.equal(chat[0].rolls.length, 3);                              // two first waves and one Rule of Six re-roll
+    assert.equal(chat[0].rolls, undefined);                             // SEC-A-1 (audit 0.99.7): a GM-only card carries no rolls
     faces.push(1, 1, 1, 1);
     await SR2Actor.groupRoll([b], { attribute: "body", targetNumber: 4, public: true });
     assert.equal(chat.at(-1).whisper, undefined);
@@ -8588,7 +8587,7 @@ describe("v0.56.0 magic and critters", () => {
   test("binding a free spirit by its true name", async () => {
     chat.length = 0;
     const { banishResistDice } = await import("../rules/index.ts");
-    const free = who({ name: "Freebie", type: "spirit", force: 4, spiritKind: "free", trueName: "Azoth", spiritEnergy: 1 });
+    const free = who({ name: "Freebie", type: "spirit", force: 4, spiritKind: "free", ...(await sealTrueName("Azoth")), spiritEnergy: 1 }); // Audit 0.99.7 (SEC-A-5): a spirit keeps its true name as a fingerprint only.
     const a = mage();
     assert.equal(await a.bindByTrueName(free, "Bob"), null);
     assert.match(warnings.at(-1) ?? "", /not Freebie's true name/);
@@ -8740,7 +8739,7 @@ describe("v0.56.0 magic and critters", () => {
     } finally { (RULES.MAGIC_V56.centering as any).mode = "auto"; }
     // A player binding a GM's free spirit: the binding goes to the GM as a card.
     const { banishResistDice } = await import("../rules/index.ts");
-    const free = who({ name: "Free2", type: "spirit", force: 2, spiritKind: "free", trueName: "Nix", spiritEnergy: 0 });
+    const free = who({ name: "Free2", type: "spirit", force: 2, spiritKind: "free", ...(await sealTrueName("Nix")), spiritEnergy: 0 });
     const b = mage({ karma: { pool: 5, poolSpent: 0, good: 30 } });
     g.game.user.isGM = false;
     try {
@@ -9746,11 +9745,11 @@ describe("v0.60.0 Foundry quality of life (glue)", () => {
       assert.deepEqual(seen, ["blind", "self"]);
       // A spell card someone must resist stays public whatever the setting.
       assert.equal(withRollMode({ content: '<button data-sr2e-action="resistSpell">Resist</button>', flags: { shadowrun2e_unified: { test: { kind: "spell" } } } }).whisper, undefined);
-      // Foundry v12's applyRollMode gets the old name.
+      // Audit 0.99.7 (DEAD-8): with no applyMode (never on v14) the card is left as it is; applyRollMode is not used.
       delete g.ChatMessage.applyMode;
-      g.game.settings = { get: (s: string, k: string) => (s === "core" && k === "rollMode" ? "publicroll" : s === "shadowrun2e_unified" && k === "rollPrivacy" ? { magic: "gm" } : undefined) };
-      g.ChatMessage.applyRollMode = (d: any, mode: string) => ({ ...d, mode });
-      assert.equal(withRollMode({ content: "<p>x</p>", flags: { shadowrun2e_unified: { test: { kind: "spell" } } } }).mode, "gmroll");
+      g.ChatMessage.applyRollMode = () => { throw new Error("pre-v14 path used"); };
+      const plain = { content: "<p>x</p>", flags: { shadowrun2e_unified: { test: { kind: "spell" } } } };
+      assert.equal(withRollMode(plain), plain);
     } finally { g.game.settings = prevSettings; delete g.ChatMessage.applyMode; delete g.ChatMessage.applyRollMode; }
   });
 
