@@ -157,7 +157,7 @@ const spell = (over: any = {}) => ({ id: 'sp1', name: 'Detect Life', type: 'spel
   drainModifier: 0, drainLevel: 'L', duration: 'instant', ...over } });
 
 const manabolt = () => spell({ name: 'Manabolt', category: 'combat', spellType: 'mana', damageLevel: 'M', drainLevel: 'S', learnedForce: 4 });
-const previewTn = (pv: any) => Math.max(2, pv.base + pv.modifiers.reduce((t: number, m: any) => t + Number(m.value || 0), 0));
+const previewTn = (pv: any) => Math.max(2, pv.base + [...pv.modifiers, ...pv.fixed].reduce((t: number, m: any) => t + Number(m.value || 0), 0));
 const castCard = () => chat.find((m) => m.flags?.shadowrun2e_unified?.test?.kind === 'spell');
 async function castTn(m: any, opts: any = {}) {
   for (let i = 0; i < 60; i++) faces.push(5);
@@ -175,7 +175,8 @@ describe('v0.99.7 Cast dialog preview = the cast\'s TN', () => {
   test('without Sorcery the preview carries the defaulting row the card rolls with (Awakenings p. 93)', async () => {
     const m = who({ name: 'Hedge', magic: 6, tradition: 'hermetic' });
     const pv = m.spellPreview(manabolt(), { targetUuids: [] });
-    assert.ok(pv.modifiers.some((x: any) => x.id === 'defaulting96'), JSON.stringify(pv.modifiers));
+    assert.ok(pv.fixed.some((x: any) => x.id === 'defaulting96'), JSON.stringify(pv.fixed));
+    assert.ok(!pv.modifiers.some((x: any) => x.id === 'defaulting96'));
     const tn = await castTn(m);
     assert.ok(tn > 4);
     assert.equal(previewTn(pv), tn);
@@ -183,10 +184,24 @@ describe('v0.99.7 Cast dialog preview = the cast\'s TN', () => {
   test('stacking: the preview counts the stacked spells as the cast does', async () => {
     const m = mage();
     const pv = m.spellPreview(manabolt(), { targetUuids: [], stack96: 1 });
-    assert.equal(previewTn(pv), await castTn(m, { stack96: 1 }));
+    const tn = await castTn(m, { stack96: 1 });
+    assert.ok(tn > 4, 'stacking raises the TN');
+    assert.equal(previewTn(pv), tn);
   });
-  test('the dialog passes the stacking field to the preview', () => {
+  test('switching the defaulting or stacking row off is ignored by the cast (review fix)', async () => {
+    // A fresh caster each time (the first cast's Drain would add a wound).
+    const hedge = () => who({ name: 'Hedge', magic: 6, tradition: 'hermetic' });
+    const before = await castTn(hedge());
+    chat.length = 0;
+    assert.equal(await castTn(hedge(), { exclude: ['#defaulting96'] }), before);
+    chat.length = 0;
+    const st = await castTn(mage(), { stack96: 1 });
+    chat.length = 0;
+    assert.equal(await castTn(mage(), { stack96: 1, exclude: ['#stacked96'] }), st);
+  });
+  test('the dialog passes the stacking field to the preview and shows the fixed rows without a tick box', () => {
     const src = readFileSync(join(process.cwd(), 'src/module/applications/sheets.ts'), 'utf8');
     assert.match(src, /spellPreview\(spell, \{ targetUuids: chosen, \.\.\.\(c96\.stack96/);
+    assert.match(src, /auto: pv\.modifiers, manual: pv\.fixed/);
   });
 });

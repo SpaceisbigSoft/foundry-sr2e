@@ -4220,7 +4220,7 @@ export class SR2CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
           const chosen = sp.area ? checkedTargets(f) : el.target?.value ? [String(el.target.value)] : [];
           const c96 = G96.readCast96(f);
           const pv = actor.spellPreview(spell, { targetUuids: chosen, ...(c96.stack96 ? { stack96: c96.stack96 } : {}), ...(el.ritual?.checked ? { ritual: true } : {}) });
-          return tnPreviewHtml({ base: pv.base, baseLabel: pv.baseLabel, auto: pv.modifiers, excluded,
+          return tnPreviewHtml({ base: pv.base, baseLabel: pv.baseLabel, auto: pv.modifiers, manual: pv.fixed, excluded,
             ...(pv.unseen.length ? { warn: tx('SR2E.Dialog.Sheet.noLineOfSightTo2', { pvUnseen: pv.unseen.join(", ") }) } : {}) });
         });
       },

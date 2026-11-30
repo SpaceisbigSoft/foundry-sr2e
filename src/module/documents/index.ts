@@ -11192,7 +11192,8 @@ export class SR2Actor extends Actor {
           ...(barrierTn ? [{ label: tx('SR2E.Card.Mod.across', { barrierName: barrier.name }), value: barrierTn }] : []),
           // v0.92.3 (RULES.HEALTH_V923.bodyIndexHealing 'magical', Shadowtech p. 6): bioware hinders magical healing.
           ...(heals && H923.bodyIndexOn('spell') ? SR2Actor.bodyIndexHealingMods(targets[0] ?? this) : [])],
-        ...(opts.exclude?.length ? { exclude: opts.exclude } : {}) },
+        // Review fix (0.99.7): the defaulting and stacking rows are the rules, not situations: they can't be switched off.
+        ...(opts.exclude?.length ? { exclude: opts.exclude.filter((k) => !mods96.some((m) => modIn([k], m))) } : {}) },
       {
         kind: elemental ? 'attack' : heals ? 'heal' : 'spell',
         // v0.92.0: which interpretations the cast rests on (its card's † line).
@@ -11384,7 +11385,7 @@ export class SR2Actor extends Actor {
    * v0.50.0: the Cast dialog's preview: the spell's base TN against these targets (healing: the patient's
    * Essence; resisted: the highest resisting attribute; vehicles: Object Resistance) and what it finds by itself.
    */
-  spellPreview(spell: any, opts: { targetUuids?: string[]; stack96?: number; ritual?: boolean } = {}): { base: number; baseLabel: string; modifiers: TargetNumberModifier[]; unseen: string[] } {
+  spellPreview(spell: any, opts: { targetUuids?: string[]; stack96?: number; ritual?: boolean } = {}): { base: number; baseLabel: string; modifiers: TargetNumberModifier[]; fixed: TargetNumberModifier[]; unseen: string[] } {
     const sp = spell.system;
     const heals = sp.category === 'health' && Boolean(sp.heals);
     const elemental = Boolean(sp.elemental) && !heals;
@@ -11406,10 +11407,11 @@ export class SR2Actor extends Actor {
       // As castSpell: the higher of the two, or Object Resistance alone when nobody living resists.
       if ((resist && !people.length) || vtn > base) { base = vtn; baseLabel = tx('SR2E.Text.Actor.objectResistance'); }
     }
-    // Review of the 29 Nov live check: the defaulting (no Sorcery: +8 at Willpower) and stacking rows the cast adds.
-    const castRows = SR2Actor.#castMods96(this.#castRating96(spell, Boolean(opts.ritual)).def96, S96.stackMods(opts.stack96 ?? 0));
-    const mods = this.#testModifiers({ magical: true, pool: 'spell', sightHandled: true, modifiers: [...castRows, ...this.#spellEnvironment(elemental, people[0] ?? vehicles[0] ?? null)] });
-    return { base, baseLabel, modifiers: mods, unseen: this.#unseenTargets(all) };
+    // v0.99.7 (the 29 Nov live check): the defaulting (no Sorcery: +8 at Willpower) and stacking rows the cast adds,
+    // apart as `fixed` (shown without a tick box: castSpell never lets them be switched off).
+    const fixed = SR2Actor.#castMods96(this.#castRating96(spell, Boolean(opts.ritual)).def96, S96.stackMods(opts.stack96 ?? 0));
+    const mods = this.#testModifiers({ magical: true, pool: 'spell', sightHandled: true, modifiers: this.#spellEnvironment(elemental, people[0] ?? vehicles[0] ?? null) });
+    return { base, baseLabel, modifiers: mods, fixed, unseen: this.#unseenTargets(all) };
   }
 
   /** Anchoring: store a spell to release later (no roll now). */
