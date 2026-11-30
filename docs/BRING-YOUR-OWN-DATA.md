@@ -49,7 +49,7 @@ After you choose the files, the window lists every table it found, with each col
 
 A Type value the system doesn't know (`Hold-out`, `Heavy Pistol`) is listed too: choose the kind those rows are, or leave them out. The summary at the bottom changes as you choose: how many of each kind the files make, the rows left out and why, and the columns still unused.
 
-When the same thing is in two files, the file read later wins (in the order you chose them, and inside a zip in its order), whatever their formats. An export from another Foundry system has its `system.…` columns read by their plain names (`system.damage.value` as *damage*), so they match or can be pointed at a field; an HTML description becomes plain text.
+When the same thing is in two files, the file read later wins (in the order you chose them, and inside a zip in its order), whatever their formats, field by field: a price list with only names and costs updates the costs and keeps the rest. An export from another Foundry system has its `system.…` columns read by their plain names (`system.damage.value` as *damage*), so they match or can be pointed at a field; an HTML description becomes plain text.
 
 Tick **Remember these choices for files with the same columns** (on by default) and the next file with the same headers, in any order, comes up with your choices already made. The choices are kept in the world.
 

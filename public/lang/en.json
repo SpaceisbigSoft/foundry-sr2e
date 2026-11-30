@@ -21882,7 +21882,6 @@
       "dateHint": "This looks like a date a spreadsheet made out of a value such as 4/8. A vehicle’s Handling is read back as 4/8; check other columns in the original.",
       "nameColumn": "Which column has the names?",
       "choose": "Choose…",
-      "rows": "{n} rows",
       "defaultKind": "Kind for rows that don’t name one",
       "noDefault": "None (those rows are left out)",
       "column": "Column",

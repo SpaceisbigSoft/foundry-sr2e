@@ -483,3 +483,13 @@ describe('v0.99.7 Import a file: the third review', () => {
     assert.match(String(g.description), /Cost: 2\/9/);
   });
 });
+
+describe('v0.99.7 Import a file: the live run', () => {
+  test('a later file\'s row with only a price keeps the earlier stats', () => {
+    const c = combineCatalogues([
+      { templates: [{ id: 'a', type: 'weapon', name: 'ZZ Gun', system: { damagePower: 9, damageLevel: 'M', concealability: 5, cost: 550, range: { short: 5 } } }], kits: [], actors: [], errors: [] },
+      { templates: [{ id: 'b', type: 'weapon', name: 'ZZ Gun', system: { cost: 600, range: { long: 40 } } }], kits: [], actors: [], errors: [] },
+    ]);
+    assert.deepEqual(c.templates[0], { id: 'a', type: 'weapon', name: 'ZZ Gun', system: { damagePower: 9, damageLevel: 'M', concealability: 5, cost: 600, range: { short: 5, long: 40 } } });
+  });
+});

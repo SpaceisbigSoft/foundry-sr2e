@@ -195,10 +195,22 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
 /** One catalogue, the shape loadCatalogue's `parsed` takes. */
 export interface ParsedCatalogue { templates: ItemTemplate[]; kits: unknown[]; actors: CatalogueActor[]; errors: string[] }
 
+/** Fields merged: the later's values win, nested objects merged the same way, the earlier's other fields kept. */
+function mergeFields(a: unknown, b: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (isObj(a)) for (const [k, v] of Object.entries(a)) if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') out[k] = v;
+  if (isObj(b)) for (const [k, v] of Object.entries(b)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    out[k] = isObj(v) && isObj(out[k]) ? mergeFields(out[k], v) : v;
+  }
+  return out;
+}
+
 /**
  * Several catalogues (the tables', the notes', the catalogue files') as one. A template or actor named twice (same
- * type, name without case) is one entry: the later wins and keeps the earlier one's id, so nothing points at a
- * template that is gone. Kits and errors are kept as they are.
+ * type, name without case) is one entry: the later wins field by field (what it doesn't give is kept from the
+ * earlier) and keeps the earlier one's id, so nothing points at a template that is gone. Kits and errors are kept.
  */
 export function combineCatalogues(parts: readonly ParsedCatalogue[]): ParsedCatalogue {
   const out: ParsedCatalogue = { templates: [], kits: [], actors: [], errors: [] };
@@ -208,12 +220,16 @@ export function combineCatalogues(parts: readonly ParsedCatalogue[]): ParsedCata
     for (const t of p.templates) {
       const k = `${t.type}\u0000${t.name.trim().toLowerCase()}`;
       const i = tIndex.get(k);
-      if (i === undefined) { tIndex.set(k, out.templates.length); out.templates.push(t); } else out.templates[i] = { ...t, id: out.templates[i]!.id };
+      // The later entry wins field by field; what it doesn't give (a price list's row with only a cost) is kept.
+      if (i === undefined) { tIndex.set(k, out.templates.length); out.templates.push(t); } else { const was = out.templates[i]!; out.templates[i] = { ...was, ...t, id: was.id, system: mergeFields(was.system, t.system) }; }
     }
     for (const a of p.actors) {
       const k = `${a.type}\u0000${a.name.trim().toLowerCase()}`;
       const i = aIndex.get(k);
-      if (i === undefined) { aIndex.set(k, out.actors.length); out.actors.push(a); } else out.actors[i] = a;
+      if (i === undefined) { aIndex.set(k, out.actors.length); out.actors.push(a); } else {
+        const was = out.actors[i]!;
+        out.actors[i] = { ...was, ...a, system: mergeFields(was.system ?? {}, a.system ?? {}), items: a.items?.length ? a.items : was.items, statBlock: a.statBlock || was.statBlock };
+      }
     }
     out.kits.push(...p.kits);
     out.errors.push(...p.errors);

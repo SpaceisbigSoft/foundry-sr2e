@@ -18,7 +18,7 @@ import {
   type PlannedTable, type RememberedMapping, type TablePlan,
 } from '../rules/importmap.ts';
 import { looksLikeMangledFraction } from '../rules/sheetread.ts';
-import { t as tx } from '../helpers/i18n.ts';
+import { t as tx, tCount } from '../helpers/i18n.ts';
 import { startProgress } from './progress.ts';
 import {
   worldTemplates, download, reportCatalogueLoad, catalogueLoadPreview, loadCatalogue, catalogueLoadSteps, obsidianKindLabel, skippedByReason,
@@ -187,9 +187,9 @@ function tableSection(pt: PlannedTable, ti: number): string {
       <option value="">${esc(tx('SR2E.ImportFile997.choose'))}</option>${table.headers.map((h, i) => `<option value="${i}">${esc(h || `#${i + 1}`)}</option>`).join('')}</select></div>` : '';
   // A value given no kind is read as the default kind, when there is one.
   const unknownBlank = plan.defaultKind ? tx('SR2E.ImportFile997.useDefault', { kind: kindLabel(plan.defaultKind) }) : tx('SR2E.ImportFile997.choose');
-  const unknownKinds = plan.unknownKinds.map((u, ui) => `<tr><td>${esc(u.value)}</td><td class="hint">${esc(tx('SR2E.ImportFile997.rows', { n: u.rows }))}</td>
+  const unknownKinds = plan.unknownKinds.map((u, ui) => `<tr><td>${esc(u.value)}</td><td class="hint">${esc(tCount(u.rows, 'SR2E.Count.row'))}</td>
       <td><select data-table="${ti}" data-kindvalue="${ui}">${kindOptions(u.choice, unknownBlank, true)}</select></td></tr>`).join('');
-  return `<fieldset class="sr2e-importfile-table" data-table="${ti}"><legend>${esc(title)} · ${esc(tx('SR2E.ImportFile997.rows', { n: table.rows.length }))}</legend>
+  return `<fieldset class="sr2e-importfile-table" data-table="${ti}"><legend>${esc(title)} · ${esc(tCount(table.rows.length, 'SR2E.Count.row'))}</legend>
     <label class="sr2e-check"><input type="checkbox" data-table="${ti}" data-read="1"${plan.skip ? '' : ' checked'}> ${tx('SR2E.ImportFile997.readTable')}${table.hidden ? ` <span class="hint">${tx('SR2E.ImportFile997.hiddenSheet')}</span>` : ''}</label>
     <div class="form-group"><label>${tx('SR2E.ImportFile997.defaultKind')}</label><select data-table="${ti}" data-default="1">${kindOptions(plan.defaultKind, tx('SR2E.ImportFile997.noDefault'))}</select></div>
     ${nameSel}
