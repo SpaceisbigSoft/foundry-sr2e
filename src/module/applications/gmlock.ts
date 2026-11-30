@@ -14,6 +14,7 @@
  * while holding the lock: ask first, then take it.
  */
 import { t as tx } from '../helpers/i18n.ts';
+import { escHtml } from '../rules/html.ts';
 
 let tail: Promise<unknown> = Promise.resolve();
 let held = 0;
@@ -71,7 +72,7 @@ export function withGmLock<T>(fn: () => Promise<T> | T, label?: string): Promise
       const seconds = Math.round((Date.now() - started) / 1000);
       console.warn(`sr2e | the GM action "${name}" has held the GM lock for ${seconds} s; later GM actions wait for it`);
       const u: any = (globalThis as any).game?.user;
-      if (u?.isGM) (globalThis as any).ui?.notifications?.warn?.(tx('SR2E.Notify.Gmlock.heldLong', { name, seconds }));
+      if (u?.isGM) (globalThis as any).ui?.notifications?.warn?.(tx('SR2E.Notify.Gmlock.heldLong', { name: escHtml(name), seconds }));
     }, taskMs);
     (long as any)?.unref?.();
     try { return await fn(); } finally { clearInterval(long); held--; drained(); }

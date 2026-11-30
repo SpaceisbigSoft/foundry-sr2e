@@ -554,7 +554,7 @@ export async function withAreaCard<T>(cardId: unknown, fn: () => Promise<T>): Pr
 /** Review L4: the GM's refusal of an area is shown to the asker (a timeout says nothing: the GM may still draw it). */
 export function areaRefused(r: { ok: boolean; note?: string; timedOut?: boolean } | null | undefined): boolean {
   if (!r || r.ok || r.timedOut || !r.note) return false;
-  (globalThis as any).ui?.notifications?.warn?.(String(r.note));
+  (globalThis as any).ui?.notifications?.warn?.(escHtml(String(r.note)));
   return true;
 }
 
