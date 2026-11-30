@@ -31,6 +31,8 @@
   <details class="sr2e-setup">
     <summary data-help="summary-bar"><i class="fa-solid fa-triangle-exclamation"></i> {{sr2eT "SR2E.UI.setup"}} {{#if tools.warnCount}}{{sr2eT "SR2E.UI.toFix" warnCount=tools.warnCount}}{{/if}}{{#if tools.warnCount}}{{#if tools.noteCount}}, {{/if}}{{/if}}{{#if tools.noteCount}}{{sr2eT "SR2E.UI.toCheck" noteCount=tools.noteCount}}{{/if}}</summary>
     <ul>
+      {{!-- 0.99.7 (tours, H4): a character with no creation record is pointed at the wizard first. --}}
+      {{#if creation}}{{#unless creation.record}}{{#if creation.canEdit}}<li class="sr2e-setup-warn sr2e-setup-create"><a data-action="openWizard"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{#if creation.inCreation}}{{sr2eT "SR2E.UI.continueCreation"}}{{else}}{{sr2eT "SR2E.UI.createCharacter"}}{{/if}}</a> <span class="hint">{{sr2eT "SR2E.UI.createCharacterBanner"}}</span></li>{{/if}}{{/unless}}{{/if}}
       {{#each tools.warnings}}<li class="sr2e-setup-{{level}}"><a data-action="jumpTo" data-tab="{{tab}}" data-find="{{find}}" title="{{sr2eT "SR2E.UI.goThere"}}">{{text}}</a></li>{{/each}}
       {{#if tools.warnMore}}<li class="sr2e-setup-note">{{sr2eT "SR2E.UI.andMore" warnMore=tools.warnMore}}</li>{{/if}}
     </ul>

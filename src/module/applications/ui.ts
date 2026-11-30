@@ -50,6 +50,8 @@ import { applyDiceColours } from '../helpers/dicecolours.ts';
 import { t as tx, tCount, tKey } from '../helpers/i18n.ts';
 import { SYSTEM_ID } from '../config/system.ts';
 import { initiativeModeNow, phaseNow } from '../rules/initmode.ts';
+import { initiativeModeLabel, switchInitiativeMode } from './initmode.ts';
+import { startCampaignSetup } from './campaign.ts';
 
 import { fitWindowSize } from '../rules/fit0934.ts';
 import { gmViewFor, gmFocusFor } from '../rules/gm935.ts';
@@ -175,6 +177,9 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       ...SETUP_ACTIONS,
       ...CATALOGUE_ACTIONS,
       startTour: (_e: Event, t: HTMLElement) => void (game as any).sr2e?.api?.startTour?.(t.dataset['tour'] ?? 'gm-panel'),
+      // 0.99.7 (tours, M3/M4): Setup's Getting started and the house rules beside the rules source.
+      campaignStart: () => { void startCampaignSetup(); },
+      houseRules: () => { (game as any).sr2e?.api?.runTool?.('houseRules'); },
       openHelp: (_e: Event, t: HTMLElement) => void (game as any).sr2e?.api?.openHelp?.(t.dataset['topic']),
       // v0.68.0: NPC rows or compact stat cards (this browser's choice).
       toggleMookCards: SR2GmPanel.#onToggleMookCards,
@@ -459,7 +464,7 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     const orders = underway.filter((r: any) => isOrder(r));
     return {
       underway, orders,
-      setup: SR2GmPanel.tab === 'setup' ? setupContext() : null,
+      setup: SR2GmPanel.tab === 'setup' ? { ...setupContext(), initiative: initiativeSetup() } : null,
       tabs: SR2GmPanel.GM_TABS.map((t) => ({ ...t, label: tKey(t.label), active: t.id === SR2GmPanel.tab, ...(t.id === 'requests' ? { count: requests.length } : {}) })),
       views: SR2GmPanel.GM_VIEWS.map((t) => ({ ...t, label: tKey(t.label), active: t.id === SR2GmPanel.tab, tool: t.action === 'gmTools' })),
       requests, queueOn: queueOn(),
@@ -713,6 +718,12 @@ export class SR2GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     // v0.66.0: the Setup tab's ticks, kit drops and checklist buttons.
     setSetupRefresh(() => SR2GmPanel.refresh());
     if (SR2GmPanel.tab === 'setup') bindSetupTab(root, (act) => this.#runChecklistAction(act));
+    // 0.99.7 (tours, M4): Setup's initiative mode (the same setting as the combat tracker's header; GM only).
+    const initSel = SR2GmPanel.tab === 'setup' ? root.querySelector<HTMLSelectElement>('select.sr2e-initiative-mode') : null;
+    initSel?.addEventListener('change', () => {
+      initSel.disabled = true;
+      void switchInitiativeMode(initSel.value).finally(() => { initSel.value = initiativeModeNow(); initSel.disabled = false; });
+    });
     // v0.93.5: opened at the old Tools tab (the tools window's Calculator): the calculator comes into view.
     if (SR2GmPanel.#focus) {
       const f = SR2GmPanel.#focus;
@@ -1107,4 +1118,10 @@ export function registerUiHooks(): void {
       (anchor ?? root).appendChild(gen);
     } catch (err) { console.warn('sr2e | Could not add the GM panel button', err); }
   });
+}
+
+/** 0.99.7 (tours, M4): the Setup view's initiative select (the world setting the combat tracker's header sets). */
+function initiativeSetup(): { title: string; choices: Array<{ id: string; label: string; selected: boolean }> } {
+  const mode = initiativeModeNow();
+  return { title: tx('SR2E.App.InitMode.selectTitle'), choices: (['sr2', 'sr3', 'sr1'] as const).map((id) => ({ id, label: initiativeModeLabel(id), selected: id === mode })) };
 }
