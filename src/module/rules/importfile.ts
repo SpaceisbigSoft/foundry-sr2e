@@ -18,6 +18,7 @@ import { tableFromRows, NAME_HEADER_WORDS, MAX_TABLE_COLUMNS, type ImportTable }
 import { readOds, readXlsx, sniffSpreadsheet } from './sheetread.ts';
 import { markdownTables, noteHasTable } from './mdtable.ts';
 import { jsonToTables } from './jsonrecords.ts';
+import { htmlTables } from './htmltable.ts';
 
 /** One chosen file (or a file inside a zip). */
 export interface InputFile { path: string; bytes: Uint8Array }
@@ -39,7 +40,7 @@ export interface RoutedFiles {
 }
 
 /** The extensions the window offers (the file picker's accept list). */
-export const IMPORT_EXTENSIONS = ['.csv', '.tsv', '.txt', '.xlsx', '.ods', '.xls', '.json', '.jsonl', '.ndjson', '.md', '.zip'] as const;
+export const IMPORT_EXTENSIONS = ['.csv', '.tsv', '.txt', '.xlsx', '.ods', '.xls', '.json', '.jsonl', '.ndjson', '.md', '.html', '.htm', '.zip'] as const;
 /** The most bytes of files one import reads (what zips unpack to included). */
 export const IMPORT_MAX_BYTES = 200 * 1024 * 1024;
 /** The most characters of one text file read. */
@@ -151,6 +152,13 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
       out.emptyTables += empty.length;
       out.errors.push(...r.errors.filter((x) => !empty.includes(x)));
       if (!r.tables.length && !r.errors.length) out.errors.push(`${path}: no list of records in it.`);
+      return;
+    }
+    if (e === 'html' || e === 'htm') {
+      // A web page's tables (Google Sheets' "Web page" download: one page per tab, named by the tab).
+      const r = htmlTables(text(bytes), path, { sheet: (path.split('/').pop() ?? path).replace(/\.html?$/i, '') });
+      addTables(r.tables);
+      out.errors.push(...r.errors);
       return;
     }
     if (e === 'md') {

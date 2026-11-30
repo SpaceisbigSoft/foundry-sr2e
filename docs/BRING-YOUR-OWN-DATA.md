@@ -13,6 +13,7 @@ What you import is your own. If it copies stats or text from a book, keep the re
 | `.ods` (LibreOffice, OpenOffice) | The same. |
 | `.xls` (old Excel) | Not read: open it and save it as `.xlsx` or `.csv`. |
 | `.json`, `.jsonl` | A catalogue file the system saved loads as it is. Any other JSON with a list of records is a table: a list of objects, `{"weapons": [...], "armor": [...]}` (one table per key), a list under `items`, `data`, `rows`, `records`, `entries`, `results` or `templates`, or one object per line (JSON Lines). Nested values become `parent.child` columns. |
+| `.html`, `.htm` | Every table in the page. Google Sheets' *Download → Web page (.html, zipped)* gives one page per tab: choose the zip, and each tab is a table named after it. Pages saved from a wiki or by Excel's *Save as Web page* work too. |
 | `.md` | A note with a `type` property is read as [Obsidian notes](OBSIDIAN-IMPORT.md) are. A note whose stats sit in a table instead gives that table (see below). |
 | `.zip` | The files inside, by the same rules (one level: a zip inside a zip is skipped). |
 
