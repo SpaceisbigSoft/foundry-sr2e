@@ -50,7 +50,7 @@ describe('0.99.7 the tools window: groups, search, one line, the GM side first',
     assert.match(src, /toolsSide: SR2Tools\.#onSide/);
     const hbs = read('public/templates/tools.hbs');
     assert.match(hbs, /<details class="sr2e-tools-group" data-group="\{\{id\}\}"\{\{#if open\}\} open\{\{\/if\}\}>/);
-    assert.match(hbs, /data-tooltip="\{\{hint\}\}"/);
+    assert.match(hbs, /data-tooltip="\{\{tip\}\}"/);
     assert.ok(!/sr2e-tools-hint/.test(hbs), 'the line on what a tool does is no longer a second line');
     assert.match(hbs, /<input type="search"/);
     assert.match(hbs, /<h2 data-help="tools">/);

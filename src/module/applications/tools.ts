@@ -10,6 +10,7 @@
 import { SYSTEM } from '../config/system.ts';
 import { TOOLS, toolLabelKey, toolHintKey, bindingText, sceneControlSpec, toolGroups, toolMatches, type ToolDef } from '../rules/tools.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
+import { escHtml } from '../rules/html.ts';
 import { runHotkey, HOTKEYS } from './hotkeys.ts';
 import { openHelp } from './help.ts';
 import { openBugReport } from './bugreport.ts';
@@ -178,7 +179,7 @@ function applyToolSearch(root: HTMLElement, query: string): void {
 const toolView = (t: ToolDef) => {
   const label = tKey(toolLabelKey(t.id));
   const hint = tKey(toolHintKey(t.id));
-  return { id: t.id, icon: t.icon, hotkey: hotkeyText(t.hotkey), label, hint, search: `${label} ${hint}` };
+  return { id: t.id, icon: t.icon, hotkey: hotkeyText(t.hotkey), label, hint, tip: escHtml(hint), search: `${label} ${hint}` };
 };
 
 /** The SR2e tools window. */

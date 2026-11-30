@@ -16,7 +16,7 @@
     <ul class="sr2e-tools-list">
       {{#each tools}}
       <li data-search="{{search}}">
-        <button type="button" class="sr2e-tools-tool" data-action="runTool" data-tool="{{id}}" data-tooltip="{{hint}}" aria-description="{{hint}}">
+        <button type="button" class="sr2e-tools-tool" data-action="runTool" data-tool="{{id}}" data-tooltip="{{tip}}" aria-description="{{hint}}">
           <i class="{{icon}}" aria-hidden="true"></i>
           <span class="sr2e-tools-name">{{label}}</span>
           {{#if hotkey}}<kbd class="sr2e-tools-key">{{hotkey}}</kbd>{{/if}}
