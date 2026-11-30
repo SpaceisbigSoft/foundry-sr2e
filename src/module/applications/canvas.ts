@@ -1,3 +1,4 @@
+import { blastRadius } from "../rules/weapons.ts";
 import { RULES, metresPerUnit, withElevation, nearest, coverFromSightLines, lightFromDarkness, lightFromSource, brighter, inShotgunCone, smokeOnLine, worseSmoke, type LightLevel, type AreaSweepCause } from "../rules/index.ts";
 import { sysNow } from '../helpers/clock.ts';
 import { isForeignWorld } from '../helpers/foreign.ts';
@@ -513,12 +514,95 @@ export async function drawArea(point: { x: number; y: number }, radiusMetres: nu
     // (FIX3-BRIEF 6, V2 #6): inside a re-run always that way, whatever the acting player's region permission (the
     // player's write guard would cancel a region made inside the re-run; the relay queues it for afterwards).
     if (acting || !(user?.isGM || user?.hasPermission?.('REGION_CREATE'))) {
-      void requestGm('drawArea', { sceneId: scene.id, x: point.x, y: point.y, radius: radiusMetres, name: String(name).slice(0, 60), ...(more.turns ? { turns: more.turns } : {}), ...(more.smoke ? { smoke: more.smoke } : {}) });
+      // v0.99.7 (audit SEC-A-3): the request names the asker's own blast card, which the GM checks.
+      const source = recentBlastCard(user?.id);
+      void requestGm('drawArea', { sceneId: scene.id, x: point.x, y: point.y, radius: radiusMetres, name: String(name).slice(0, 60), ...(more.turns ? { turns: more.turns } : {}), ...(more.smoke ? { smoke: more.smoke } : {}), ...(source ? { source } : {}) });
       return null;
     }
     return await drawAreaNow(scene, point, radiusMetres, name, seconds, more);
   } catch (err) { console.warn('sr2e | draw area', err); return null; }
 }
+
+/**
+ * v0.99.7 (audit SEC-A-3): a player's area request is tied to a blast card the player posted (a grenade's attack card,
+ * flag `blast`, or the card of one that landed, `pendingBlast`), at most `AREA_SOURCE_MAX_AGE_MS` old; each card draws
+ * at most `AREA_PER_SOURCE` areas (the blast and its cloud), each user at most `AREA_PER_USER_PER_MIN` a minute, and
+ * the radius and duration stay within what the rules give such a blast (`areaRequestCaps`).
+ */
+export const AREA_SOURCE_MAX_AGE_MS = 10 * 60_000;
+export const AREA_PER_SOURCE = 2;
+export const AREA_PER_USER_PER_MIN = 6;
+const AREA_HARD_RADIUS = 100;
+
+/** The newest blast card by `userId` in the chat log (recent ones only), or ''. */
+export function recentBlastCard(userId: unknown, nowMs = Date.now()): string {
+  if (typeof userId !== 'string' || !userId) return '';
+  const msgs: any[] = [...(((game as any).messages?.contents ?? []) as any[])];
+  for (let i = msgs.length - 1, seen = 0; i >= 0 && seen < 200; i--, seen++) {
+    const m = msgs[i];
+    if (nowMs - Number(m?.timestamp ?? 0) > AREA_SOURCE_MAX_AGE_MS) break;
+    if (String(m?.author?.id ?? m?.author ?? '') !== userId) continue;
+    if (blastOfCard(m)) return String(m.id ?? '');
+  }
+  return '';
+}
+
+/** The blast a card carries (its own `blast` flag, or the landed one's `pendingBlast.ctx`), unbounded; or null. */
+function blastOfCard(m: any): any {
+  const f = m?.flags?.[SYSTEM.id] ?? {};
+  const b = f.blast ?? f.pendingBlast?.ctx;
+  return b && typeof b === 'object' && !Array.isArray(b) ? b : null;
+}
+
+/**
+ * Pure (reads RULES): the largest radius (metres) and duration (Combat Turns) an area drawn for `blast` may have. A
+ * smoke cloud: the rules' cloud radius (a grenade's or a gas device's) and linger time. A blast: how far its Power
+ * reaches (Power bounded to 200, the fall-off to the gentlest grenade's), or a book flash's reach; at most 100 m.
+ */
+export function areaRequestCaps(blast: any, smoke: boolean): { radius: number; turns: number } {
+  const turns = Math.max(0, Math.floor(Number(RULES.COMBAT_V61?.smoke?.lingerTurns ?? 0)));
+  if (smoke) {
+    const r = Math.max(Number(RULES.COMBAT_V61?.smoke?.radiusMetres ?? 0), Number(RULES.SECURITY_V61?.gas?.radiusMetres ?? 0));
+    return { radius: Math.min(AREA_HARD_RADIUS, Math.max(0, r)), turns };
+  }
+  const gentlest = Math.min(...[...(RULES.COMBAT?.grenades ?? [])].map((g: any) => Number(g?.perMetre ?? 1)).filter((n) => Number.isFinite(n) && n > 0), 1);
+  const power = Math.min(200, Math.max(0, Math.floor(Number(blast?.power ?? 0)) || 0));
+  const pm = Number(blast?.perMetre);
+  const perMetre = Number.isFinite(pm) && pm > 0 ? Math.max(gentlest, pm) : 1;
+  const reach = Math.max(blastRadius(power, perMetre), Number(RULES.BOOK_V78?.flash?.maxMetres ?? 0));
+  return { radius: Math.min(AREA_HARD_RADIUS, Number.isFinite(reach) ? reach : AREA_HARD_RADIUS), turns };
+}
+
+const areasBySource = new Map<string, number>();
+const areasByUser = new Map<string, number[]>();
+
+/**
+ * The GM's check of a player's area request (exported for the tests): its source card, the counts, the caps. Returns
+ * the note to refuse with, or the bounded radius and duration. A GM's own request (or none from a player) is not
+ * limited.
+ */
+export function checkAreaRequest(d: Record<string, any>, user: any, nowMs = Date.now()): { ok: false; note: string } | { ok: true; radius: number; turns: number } {
+  const r = Number(d.radius);
+  const smoke = d.smoke === 'smoke' || d.smoke === 'thermal';
+  const askedTurns = Math.max(0, Math.floor(Number(d.turns ?? 0)) || 0);
+  if (user?.isGM) return { ok: true, radius: Math.min(AREA_HARD_RADIUS, r), turns: Math.min(200, askedTurns) };
+  const id = typeof d.source === 'string' ? d.source : '';
+  const msg: any = id ? (game as any).messages?.get?.(id) : null;
+  const author = String(msg?.author?.id ?? msg?.author ?? '');
+  const blast = msg ? blastOfCard(msg) : null;
+  if (!msg || !blast || !user?.id || author !== user.id || nowMs - Number(msg.timestamp ?? 0) > AREA_SOURCE_MAX_AGE_MS) return { ok: false, note: tx('SR2E.App.Canvas.areaNoBlastCard') };
+  const caps = areaRequestCaps(blast, smoke);
+  if (!(r <= caps.radius + 0.5)) return { ok: false, note: tx('SR2E.App.Canvas.badArea') };
+  const recent = (areasByUser.get(user.id) ?? []).filter((t) => nowMs - t < 60_000);
+  if ((areasBySource.get(id) ?? 0) >= AREA_PER_SOURCE || recent.length >= AREA_PER_USER_PER_MIN) return { ok: false, note: tx('SR2E.App.Canvas.areaTooMany') };
+  areasBySource.set(id, (areasBySource.get(id) ?? 0) + 1);
+  areasByUser.set(user.id, [...recent, nowMs]);
+  if (areasBySource.size > 500) areasBySource.delete(areasBySource.keys().next().value as string);
+  return { ok: true, radius: r, turns: Math.min(caps.turns, askedTurns) };
+}
+
+/** Tests only: forget the area counts. */
+export function resetAreaCountsForTests(): void { areasBySource.clear(); areasByUser.clear(); }
 
 /** v0.81.1 round 2: the author a re-run of a player's card is acting for (SR2Actor.actingAuthor), or null. */
 function actingAuthor(): any {
@@ -596,6 +680,42 @@ export function areaExpired(expires: { round: number | null; combatId: string | 
   return Number(expires.at ?? Infinity) <= now.ms;
 }
 
+/** One sweep of expired areas over every scene (the GM lock is the caller's). */
+async function sweepAreasOnce(cause: AreaSweepCause): Promise<void> {
+  const rounds = new Map<string, number>([...((game as any).combats ?? [])].filter((c: any) => c.started).map((c: any) => [c.id, Number(c.round ?? 0)]));
+  const now = { rounds, ms: Date.now(), world: sysNow() };
+  for (const sc of [...((game as any).scenes ?? [])] as any[]) {
+    const ids = [...(sc.regions ?? [])].filter((r: any) => r.getFlag?.(SYSTEM.id, 'area') && areaExpired(r.getFlag(SYSTEM.id, 'expires'), now)).map((r: any) => r.id);
+    if (!ids.length) continue;
+    try { await sc.deleteEmbeddedDocuments('Region', ids, { sr2eAreaSweep: cause } as any); } catch (err) { console.warn('sr2e | area sweep', sc?.name, err); }
+  }
+}
+
+/**
+ * v0.99.7 (audit PRAC-9): a sweep that runs inside `withGmLock`, never two at once: one asked for while a sweep is
+ * queued or running runs once more after it (with the latest cause). Exported for the tests.
+ */
+export function gmSweeper<C>(body: (cause: C) => Promise<void>, what: string): { run(cause: C): Promise<void>; busy(): boolean } {
+  let busy = false;
+  let again: { cause: C } | null = null;
+  const run = async (cause: C): Promise<void> => {
+    if (busy) { again = { cause }; return; }
+    busy = true;
+    try {
+      let next: { cause: C } | null = { cause };
+      while (next) {
+        const c: C = next.cause;
+        again = null;
+        try { await withGmLock(() => body(c)); } catch (err) { console.warn(`sr2e | ${what}`, err); }
+        next = again;
+      }
+    } finally { busy = false; }
+  };
+  return { run, busy: () => busy };
+}
+
+const areaSweeper = gmSweeper<AreaSweepCause>(sweepAreasOnce, 'area sweep');
+
 /**
  * Hooks: a template (an area region) a player drops, or one of ours, targets the tokens inside it for
  * whoever placed it; the active GM takes old blast areas off as Combat Turns go by.
@@ -612,9 +732,14 @@ export function registerAreaHooks(): void {
     // over (queued on the GM lock: inside the re-run the player's write guard would cancel it).
     const inRerun = Boolean(actingAuthor());
     if (!inRerun && !user?.isGM && user?.viewedScene !== scene.id && !scene.active) return { ok: false, note: tx('SR2E.App.Canvas.notASceneYouAreOn') };
-    const turns = Math.min(200, Math.max(0, Math.floor(Number(d.turns ?? 0)) || 0));
+    // v0.99.7 (audit SEC-A-3): a request from another client is tied to the asker's own blast card, counted, and kept
+    // within the rules' size and duration. Inside a re-run the request comes from the system's own code on this client
+    // (no socket), so only the old bounds apply.
+    const checked = inRerun ? { ok: true as const, radius: r, turns: Math.min(200, Math.max(0, Math.floor(Number(d.turns ?? 0)) || 0)) } : checkAreaRequest(d, user);
+    if (!checked.ok) return { ok: false, note: checked.note };
+    const turns = checked.turns;
     const smoke = d.smoke === 'smoke' || d.smoke === 'thermal' ? d.smoke : '';
-    const draw = () => drawAreaNow(scene, { x: Number(d.x), y: Number(d.y) }, r, String(d.name ?? 'Area').slice(0, 60), 20, { turns, smoke });
+    const draw = () => drawAreaNow(scene, { x: Number(d.x), y: Number(d.y) }, checked.radius, String(d.name ?? 'Area').slice(0, 60), 20, { turns, smoke });
     if (inRerun) { void withGmLock(draw); return { ok: true }; }
     const made = await draw();
     return { ok: Boolean(made) };
@@ -630,15 +755,9 @@ export function registerAreaHooks(): void {
     setTimeout(() => { targetInside(region, attackerTokenTest(me) ?? undefined); }, 50);
   });
   // v0.73.0 (O39): the undo log reads why (a timer sweep isn't a step; a clock or Combat Turn one joins that step).
-  const sweep = (cause: AreaSweepCause = 'timer') => {
-    if (!isLeadGm()) return;
-    const rounds = new Map<string, number>([...((game as any).combats ?? [])].filter((c: any) => c.started).map((c: any) => [c.id, Number(c.round ?? 0)]));
-    const now = { rounds, ms: Date.now(), world: sysNow() };
-    for (const sc of [...((game as any).scenes ?? [])] as any[]) {
-      const ids = [...(sc.regions ?? [])].filter((r: any) => r.getFlag?.(SYSTEM.id, 'area') && areaExpired(r.getFlag(SYSTEM.id, 'expires'), now)).map((r: any) => r.id);
-      if (ids.length) void sc.deleteEmbeddedDocuments('Region', ids, { sr2eAreaSweep: cause } as any).catch?.(() => {});
-    }
-  };
+  // v0.99.7 (audit PRAC-9): the sweep runs in the GM queue (it deletes regions a locked task may be reading), one at a
+  // time (a sweep asked for while one runs runs once after it), and a failed delete is logged.
+  const sweep = (cause: AreaSweepCause = 'timer') => { if (isLeadGm()) void areaSweeper.run(cause); };
   Hooks.on('updateCombat', (_c: any, change: any) => { if (change?.round !== undefined) setTimeout(() => sweep('round'), 100); });
   Hooks.on('deleteCombat', () => setTimeout(() => sweep('combatEnd'), 100));
   Hooks.on('updateWorldTime', () => setTimeout(() => sweep('clock'), 100));

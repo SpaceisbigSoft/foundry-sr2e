@@ -21,6 +21,7 @@ import { getSkillWeb, webDistance } from '../rules/skills.ts';
 import { t as tx, tKey } from '../helpers/i18n.ts';
 import { sysNow } from '../helpers/clock.ts';
 import { isLeadGm } from './leader.ts';
+import { withGmLock } from './gmlock.ts';
 import * as S from '../rules/sorcery96.ts';
 
 const g = (): any => globalThis as any;
@@ -147,12 +148,31 @@ export function wardStamp(actor: any, now: number): Record<string, number> | nul
 }
 
 let sweeping = false;
+let sweepAgain: { actors: readonly any[]; now: number } | null = null;
+let sweepingNow = -Infinity;
 
-/** The wards whose days have run out by `now`: each falls (rating 0, by the book) and the GMs get a card. One sweep at a time. */
+/**
+ * The wards whose days have run out by `now`: each falls (rating 0, by the book) and the GMs get a card. One sweep at a
+ * time. v0.99.7 (audit PRAC-9): in the GM queue (gmlock.ts), so a ward doesn't fall while a locked task (a spell
+ * defense spend) is resolving against it; a sweep asked for while one runs runs once after it (with the newer time)
+ * instead of being dropped, and an error is logged.
+ */
 export async function wardSweep(actors: readonly any[], now: number): Promise<number> {
-  if (sweeping) return 0;
+  // A sweep for a time the running one already covers adds nothing (and would post its cards twice).
+  if (sweeping) { if (now > sweepingNow) sweepAgain = { actors, now }; return 0; }
   sweeping = true;
-  try { return await sweepNow(actors, now); } finally { sweeping = false; }
+  let n = 0;
+  try {
+    let next: { actors: readonly any[]; now: number } | null = { actors, now };
+    while (next) {
+      const job: { actors: readonly any[]; now: number } = next;
+      sweepingNow = job.now;
+      sweepAgain = null;
+      try { n += await withGmLock(() => sweepNow(job.actors, job.now)); } catch (err) { console.warn('sr2e | ward days', err); }
+      next = sweepAgain as { actors: readonly any[]; now: number } | null;
+    }
+  } finally { sweeping = false; }
+  return n;
 }
 
 async function sweepNow(actors: readonly any[], now: number): Promise<number> {

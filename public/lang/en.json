@@ -15391,6 +15391,8 @@
         "sceneUnitsReadAsMetres": "scene units \"{units}\" read as metres",
         "sceneMeasuredIn": "scene measured in {units}",
         "badArea": "Bad area.",
+        "areaNoBlastCard": "No recent blast card of yours for this area.",
+        "areaTooMany": "Too many areas asked for just now.",
         "noSuchScene": "No such scene.",
         "notASceneYouAreOn": "Not a scene you are on."
       },
