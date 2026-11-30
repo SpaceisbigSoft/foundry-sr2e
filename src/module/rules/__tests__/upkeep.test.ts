@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import { oldWay } from './oldway.ts';
 import assert from 'node:assert/strict';
 import {
-  payLifestyle, lifestyleDays, karmaAward, attributeCost, skillCost, legworkTarget, legworkTier, parseAvailability, findTime, itemPrice, DAY_SECONDS,
+  payLifestyle, lifestyleDays, karmaAward, skillCost, legworkTarget, legworkTier, parseAvailability, findTime, itemPrice, DAY_SECONDS,
 } from '../upkeep.ts';
 
 describe('upkeep (v0.33.0)', () => {
@@ -26,8 +26,6 @@ describe('upkeep (v0.33.0)', () => {
     // v0.92.3: the old (v0.92.2) rule this test pins (RULES.CORE_V923 / book alignment).
     t.after(oldWay({ 'UPKEEP.karma.attributeMultiplier': 2, 'CORE_V923.skillKarma': 'old' }));
     t.after(oldWay({ 'DOCS_V79.skillKarma.mode': 'bands' })); // v0.79.0: the old bands (a house rule)
-    assert.deepEqual(attributeCost({ to: 5, max: 6 }), { cost: 10, ok: true, reason: '' });
-    assert.equal(attributeCost({ to: 7, max: 6 }).ok, false);
     assert.equal(skillCost({ to: 4, attribute: 5, kind: 'active' }), 6);      // 4 ≤ 5: × 1.5
     assert.equal(skillCost({ to: 6, attribute: 5, kind: 'active' }), 12);     // ≤ 7.5: × 2
     assert.equal(skillCost({ to: 8, attribute: 5, kind: 'active' }), 20);     // × 2.5

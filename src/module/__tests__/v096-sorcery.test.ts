@@ -162,8 +162,8 @@ describe('v0.96.0 sorcery: metamagic (Grimoire pp. 43–47)', () => {
     assert.equal(S.maskThreshold({ subjectGrade: 4, viewerGrade: 2, viewerInitiate: true }), null);
   });
   test('centering: 1 success per 2, only on a test with one; off: no use', (t) => {
-    assert.equal(S.centeringBonus(5, 1), 2);
-    assert.equal(S.centeringBonus(5, 0), 0);
+    // v0.99.7 (audit DEAD-2): the 1-per-2 halving is done where the centering test is rolled (castSpell; its glue test
+    // is v096-sorcery-documents "3 centering successes → 1"); the "only on a test with a success" gate is withCenter's.
     assert.equal(S.centerUse('cast'), 'cast');
     // Review: kept on the card as center96, counted only while the dice score one, never on a botch.
     assert.equal(S.withCenter(2, 2), 4);

@@ -349,7 +349,7 @@ export function surplusFlawBonus(list: readonly Quality[] | null | undefined): {
 }
 
 /**
- * Karma to raise an attribute to `to` (upkeep.attributeCost with the house-rule band): up to `max` (the natural
+ * Karma to raise an attribute to `to` (the only attribute cost; v0.99.7 removed the older upkeep.attributeCost): up to `max` (the natural
  * maximum) at new rating × UPKEEP.karma.attributeMultiplier; above it, with `karmaAboveRacial.enabled`, up to
  * `augmented` at new rating × `multiplier`; else refused (the old way).
  */

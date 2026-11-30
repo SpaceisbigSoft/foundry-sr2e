@@ -17975,9 +17975,6 @@
         "noRefinedMaterialsFor": "No refined materials for alchemy.",
         "aFetishNeedsRefinedMaterial": "A fetish needs {need} refined material."
       },
-      "Upkeep": {
-        "aboveTheNaturalMaximum": "above the natural maximum {max}"
-      },
       "Urr80Combat": {
         "noPoolAlreadyDeclared": "no pool on the melee test; pool dice to the resistance test (already declared)",
         "noPoolUntilNextAction": "no pool on the melee test; pool dice to the resistance test, until your next action",

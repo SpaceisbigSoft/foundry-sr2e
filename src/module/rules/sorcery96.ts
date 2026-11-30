@@ -202,11 +202,6 @@ export function centerUse(v: unknown): CenterUse | null {
   return v === 'cast' || v === 'drain' ? v : null;
 }
 
-/** Successes a centering test adds: 1 per 2, only to a test that got at least one success itself. */
-export function centeringBonus(centerSuccesses: number, testSuccesses: number): number {
-  return whole(testSuccesses) > 0 ? Math.floor(whole(centerSuccesses) / 2) : 0;
-}
-
 /**
  * A test's successes with centering's kept on the card (`center96`, already halved): added only while the dice
  * themselves (`natural`, not counting bought successes) score at least one (Grimoire p. 43), never on a botch.

@@ -40,12 +40,6 @@ export function karmaAward(o: { careerBefore: number; amount: number; metahuman:
   return { good: k.diverts ? amount - Math.min(pool, amount) : amount, pool, career };
 }
 
-/** Karma to raise an attribute to `to` (refused above the natural maximum). */
-export function attributeCost(o: { to: number; max: number }): { cost: number; ok: boolean; reason: string } {
-  if (o.to > o.max) return { cost: 0, ok: false, reason: tx('SR2E.Text.Upkeep.aboveTheNaturalMaximum', { max: o.max }) };
-  return { cost: Math.ceil(o.to * RULES.UPKEEP.karma.attributeMultiplier), ok: true, reason: '' };
-}
-
 /**
  * Karma to raise a skill (or its specialization) to `to`, by its kind and linked attribute. v0.79.0
  * (RULES.DOCS_V79.skillKarma 'flat'): an active or B/R skill costs new rating × 2, a concentration × 1.5, a

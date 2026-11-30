@@ -206,6 +206,13 @@ describe('v0.92.3 core: Karma (Core pp. 190–191; Companion p. 76)', () => {
     undo();
     t.after(urrMode());
     assert.equal(C.karmaDiceFor(5, 3, 2), 3);
+    // v0.99.7 (audit DEAD-2): moved from the removed urrCoreKarmaDice/Row (urr80-core.ts): only the pool left caps it.
+    assert.equal(C.karmaDiceFor(3, 2, 9), 2);
+    assert.equal(C.karmaDiceFor(undefined, 2, 9), 0);
+    assert.equal(C.karmaDiceFor(-1, 2, 9), 0);
+    assert.match(C.karmaDiceRow(2, true, 0), /name="karmaDice".*max="2"/s);
+    assert.equal(C.karmaDiceRow(0, true, 5), '');
+    assert.equal(C.karmaDiceRow(3, false, 5), '', 'not when defaulting');
   });
 
   test('no more Karma after avoiding a disaster; the refresh at the end of a combat; flaws cost 10 × to eliminate', (t) => {
