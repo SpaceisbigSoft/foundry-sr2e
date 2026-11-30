@@ -281,7 +281,8 @@ export function notSaved(doc: any, key: string, err: unknown, quiet = false): vo
  * end an element's content, and "Shaman's" reads better in the card's source). Never use it inside an attribute.
  */
 function escContent(t: unknown): string {
-  return escHtml(t).replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+  // Attack test review (H2): escName, so a title can't carry an inline roll or a link (`[[…]]`, `@UUID[…]`).
+  return escName(t).replace(/&#39;/g, "'").replace(/&quot;/g, '"');
 }
 
 /**
@@ -459,7 +460,10 @@ function dieSource(d: { karma?: boolean; pool?: boolean; poolKind?: string }): {
  * pass it raw and never pre-escape it.
  */
 function describeResult(label: string, r: SuccessTestResult, replacedIn: unknown = null): string {
-  const mods = escText(r.modifiers.map((m) => `${m.label} ${m.value >= 0 ? '+' : ''}${m.value}`).join(', '));
+  const modsRaw = r.modifiers.map((m) => `${m.label} ${m.value >= 0 ? '+' : ''}${m.value}`).join(', ');
+  const mods = escText(modsRaw);
+  // Review L5: the hover title is an attribute: escAttr text there (escName's spans would show as text).
+  const modsAttr = escAttr(modsRaw);
   // v0.94.1 (report item 24): the dice a Karma re-roll replaced on this card, greyed and struck, before the dice now.
   const replaced = D941.cleanDice(replacedIn)
     .map((d) => { const src = dieSource(d); return `<span class="sr2e-die sr2e-die-replaced${escAttr(src.cls)}" title="${escAttr(tx('SR2E.Card.Dice941.replacedDie'))}">${escText(d.faces.join('+'))}${d.faces.length > 1 ? `=${escText(d.total)}` : ''}<span class="sr2e-sr-only"> ${escText(tx('SR2E.Card.Dice941.replaced'))}</span></span>`; })
@@ -472,6 +476,7 @@ function describeResult(label: string, r: SuccessTestResult, replacedIn: unknown
     : `<strong>${tCount(r.successes, 'SR2E.Card.Actor.successes')}</strong>`;
   // v0.35.0: the dice fold away (click to open); the TN's breakdown shows on hover.
   const breakdown = tx('SR2E.Card.Actor.base', { baseTargetNumber: r.baseTargetNumber, part: mods ? `; ${mods}` : '', part2: r.targetNumberClamped ? tx('SR2E.Card.Actor.tnMinimum2') : '' });
+  const breakdownAttr = tx('SR2E.Card.Actor.base', { baseTargetNumber: r.baseTargetNumber, part: modsAttr ? `; ${modsAttr}` : '', part2: r.targetNumberClamped ? tx('SR2E.Card.Actor.tnMinimum2') : '' });
   // v0.67.0: the big success count under the title (the look's chat cards). v0.93.5 (visual review, verdict shown
   // twice): under an outcome banner the look hides it and the fold's line reads "4 successes · 5 dice vs TN 3"
   // instead (the count stays in the card: the look reads it for a contest's colours).
@@ -481,7 +486,7 @@ function describeResult(label: string, r: SuccessTestResult, replacedIn: unknown
   return `<div class="sr2e-roll">
     <h3>${escContent(label)}</h3>
     ${count}
-    <details class="sr2e-fold"><summary title="${tx('SR2E.Card.Actor.tn', { breakdown })}"><span class="sr2e-sum-out">${outcome} · </span>${tx('SR2E.Card.Actor.diceVsTn', { totalDice: r.totalDice })} <strong>${r.targetNumber}</strong></summary>
+    <details class="sr2e-fold"><summary title="${tx('SR2E.Card.Actor.tn', { breakdown: breakdownAttr })}"><span class="sr2e-sum-out">${outcome} · </span>${tx('SR2E.Card.Actor.diceVsTn', { totalDice: r.totalDice })} <strong>${r.targetNumber}</strong></summary>
     ${mods || r.targetNumberClamped ? `<p class="sr2e-breakdown"><em>${breakdown}</em></p>` : ''}
     <p class="sr2e-dice">${dice || `<em>${tx('SR2E.Card.Actor.noDice')}</em>`}</p></details>
   </div>`;

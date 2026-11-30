@@ -476,7 +476,7 @@ async function onBlastScatter(message: any, button: HTMLButtonElement): Promise<
     });
     return;
   }
-  await asCardAuthor(message, tx('SR2E.Card.Chat.scatter'), () => detonateAt(actor, ctx, point, escHtml(note), { cardId: message?.id }));
+  await asCardAuthor(message, tx('SR2E.Card.Chat.scatter'), () => detonateAt(actor, ctx, point, escName(note), { cardId: message?.id }));
 }
 
 /**
@@ -531,7 +531,7 @@ export async function detonateAt(actor: any, ctx: BlastContext, point: { x: numb
   const passed = graded.filter((g) => !g.r?.blocked);
   const shielded = all.length - passed.length;
   // Review fix: list "through walls" only for those the blast still reaches with some Power.
-  const through = passed.filter((g) => g.r && (g.r.loss || g.r.extraArmor) && ctx.power + conf.bonus - blastLoss(g.c.metres, ctx.perMetre) - (g.r.loss || 0) > 0).map((g) => `${escHtml(g.c.token.name)} (${escHtml(g.r!.note)})`);
+  const through = passed.filter((g) => g.r && (g.r.loss || g.r.extraArmor) && ctx.power + conf.bonus - blastLoss(g.c.metres, ctx.perMetre) - (g.r.loss || 0) > 0).map((g) => `${escName(g.c.token.name)} (${escName(g.r!.note)})`);
   await actor.postBlast(U80C.cbtBlastStaged(ctx), passed.map(({ c, r }) => ({ targetUuid: c.token.actor.uuid, name: c.token.name, metres: c.metres, ...(r?.loss ? { barrierLoss: r.loss } : {}), ...(r?.extraArmor ? { barrierArmor: r.extraArmor } : {}), ...(flashBook ? {} : rebound95(point, c.token, ctx, Boolean(r))) })),
     `${note}${shielded ? tx('SR2E.Card.Chat.shielded', { part: shielded === 1 ? tx('SR2E.Card.Chat.n1TargetBehindAWallIs') : tx('SR2E.Card.Chat.targetsBehindWallsAre', { shielded }) }) : ''}${through.length ? tx('SR2E.Card.Chat.throughWalls', { through: through.join(', ') }) : ''}`,
     conf.bonus, point, cardId ? { cardId } : {});
@@ -542,7 +542,7 @@ async function onThrowBack(message: any, button: HTMLButtonElement): Promise<voi
   const rawPb = message.getFlag(SYSTEM_ID, 'pendingBlast') as { ctx: BlastContext; point: any; note: string; near: string[] } | undefined;
   if (!rawPb?.ctx || !Array.isArray(rawPb.near)) return;
   const pb = { ...rawPb, ctx: boundBlast(rawPb.ctx) };
-  const note = escHtml(rawPb.note); // the flag holds the plain text; detonateAt takes HTML
+  const note = escName(rawPb.note); // the flag holds the plain text; detonateAt takes HTML
   const who: any = await fromUuid(pb.near[safeInt(button.dataset['index'], 0, 99, 0)] ?? '');
   const attacker: any = await fromUuid(pb.ctx.attackerUuid);
   if (!who || !attacker) return ui.notifications.warn(tx('SR2E.Notify.Chat.theyAreNoLongerHere'));
@@ -553,7 +553,7 @@ async function onThrowBack(message: any, button: HTMLButtonElement): Promise<voi
   const r = await who.throwBackTest();
   await markCardDone(message, attacker.isOwner ? attacker : who, 'blasted');
   // v0.81.1 (SEC1-5): the grenade is still the card author's: it goes off as theirs.
-  if (r.successes <= 0) return void (await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, pb.ctx, pb.point, tx('SR2E.Card.Chat.couldnTThrowItBack', { note, whoName: escHtml(who.name) }), { cardId: message?.id })));
+  if (r.successes <= 0) return void (await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, pb.ctx, pb.point, tx('SR2E.Card.Chat.couldnTThrowItBack', { note, whoName: escName(who.name) }), { cardId: message?.id })));
   const from: any = tokenOf(attacker);
   if (!from) return void (await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, pb.ctx, pb.point, tx('SR2E.Card.Chat.thrownBackButTheThrowerHas', { note }), { cardId: message?.id })));
   const d6 = await new Roll(`${RULES.COMBAT.throwBack.scatterDice}d6`).evaluate();
@@ -563,7 +563,7 @@ async function onThrowBack(message: any, button: HTMLButtonElement): Promise<voi
   const sc = scatter([metres], dir.dice[0].results[0].result);
   let p = metres > 0 ? scatterPoint(from.center, sc.metres, sc.angleDeg) : { x: from.center.x, y: from.center.y };
   if (RULES.COMBAT.stopAtWalls) { const st = scatterStop(pb.point, p); p = { x: st.x, y: st.y }; }
-  await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, { ...pb.ctx, weaponName: tx('SR2E.App.Chat.thrownBack', { weaponName: pb.ctx.weaponName }) }, { ...p, elevation: pb.point.elevation ?? 0 }, tx('SR2E.Card.Chat.throwsItBackItLands', { whoName: escHtml(who.name), part: metres ? tx('SR2E.Card.Chat.mFrom', { metres }) : tx('SR2E.Card.Chat.at'), attackerName: escHtml(attacker.name) }), { cardId: message?.id }));
+  await asCardAuthor(message, tx('SR2E.Card.Chat.theBlast'), () => detonateAt(attacker, { ...pb.ctx, weaponName: tx('SR2E.App.Chat.thrownBack', { weaponName: pb.ctx.weaponName }) }, { ...p, elevation: pb.point.elevation ?? 0 }, tx('SR2E.Card.Chat.throwsItBackItLands', { whoName: escName(who.name), part: metres ? tx('SR2E.Card.Chat.mFrom', { metres }) : tx('SR2E.Card.Chat.at'), attackerName: escName(attacker.name) }), { cardId: message?.id }));
 }
 
 async function onLetItBlow(message: any, button: HTMLButtonElement): Promise<void> {
@@ -577,7 +577,7 @@ async function onLetItBlow(message: any, button: HTMLButtonElement): Promise<voi
   if (cardDone(message, [attacker, ...near], 'blasted')) return ui.notifications.warn(tx('SR2E.Notify.Chat.itHasAlreadyGoneOff'));
   button.disabled = true;
   await markCardDone(message, attacker, 'blasted');
-  await asCardAuthor(message, tx('SR2E.Card.Chat.itGoesOff'), () => detonateAt(attacker, boundBlast(pb.ctx), pb.point, escHtml(pb.note), { cardId: message?.id }));
+  await asCardAuthor(message, tx('SR2E.Card.Chat.itGoesOff'), () => detonateAt(attacker, boundBlast(pb.ctx), pb.point, escName(pb.note), { cardId: message?.id }));
 }
 
 /** A set charge goes off: at the targeted token, else where it was set, else at the setter (v0.37.0; timers v0.43.0). */
@@ -628,7 +628,7 @@ async function onDetonateCharge(message: any, button: HTMLButtonElement): Promis
     perMetre: c.shaped ? Math.max(c.perMetre, c.power) : c.perMetre, point,
     dodge: false, kind: 'demolition', ...(c.shaped ? { shaped: true } : {}),
   };
-  await asCardAuthor(message, tx('SR2E.Card.Chat.detonate'), () => detonateAt(actor, ctx, ctx.point, (picked ? tx('SR2E.Card.Chat.goesOffAt', { name: escHtml(c.name), pickedName: escHtml(picked.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' }) : c.point ? tx('SR2E.Card.Chat.goesOffWhereItWasSet', { name: escHtml(c.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' }) : tx('SR2E.Card.Chat.goesOff', { name: escHtml(c.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' })), { cardId: message?.id }));
+  await asCardAuthor(message, tx('SR2E.Card.Chat.detonate'), () => detonateAt(actor, ctx, ctx.point, (picked ? tx('SR2E.Card.Chat.goesOffAt', { name: escName(c.name), pickedName: escName(picked.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' }) : c.point ? tx('SR2E.Card.Chat.goesOffWhereItWasSet', { name: escName(c.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' }) : tx('SR2E.Card.Chat.goesOff', { name: escName(c.name), part: c.shaped ? tx('SR2E.Card.Chat.shapedTheForceGoesIntoWhat') : '' })), { cardId: message?.id }));
 }
 
 /**
@@ -1082,7 +1082,7 @@ async function onResist(message: any, button: HTMLButtonElement): Promise<void> 
   // Remember it (the GM, or whoever posted the card, can write the flag). v0.60.0: single-target cards too.
   deadenCopies(message, 'resist', index);
   if (message.isOwner) await message.setFlag(SYSTEM_ID, 'resisted', [...new Set([...resistedOn(message), index])]);
-  else await markCardRolled(target, `${message.id}:resisted:${index}`);
+  await markResisted(message, 'resist', index, target);
 }
 
 async function onResistSpell(message: any, button: HTMLButtonElement): Promise<void> {
@@ -1139,7 +1139,7 @@ async function onResistSpell(message: any, button: HTMLButtonElement): Promise<v
   });
   if (!rolled) return;
   if (message.isOwner) await message.setFlag(SYSTEM_ID, 'spellResisted', [...new Set([...((message.getFlag(SYSTEM_ID, 'spellResisted') as number[] | undefined) ?? []), index])]);
-  else await markCardRolled(target, `${message.id}:spellResisted:${index}`);
+  await markResisted(message, 'resistSpell', index, target);
 }
 
 /** The players (not GMs) who own an actor. */
@@ -1176,7 +1176,8 @@ function damageSources(message: any, d: any): unknown[] {
  * card's scene (the check auto-resist makes), is asked first: the card could be forged at a target elsewhere.
  */
 async function gmOffSceneOk(message: any, target: any, sources: readonly unknown[]): Promise<boolean> {
-  if (!game.user?.isGM || onCardScene(message, target, sources)) return true;
+  // Review M3: a target with no token anywhere (theatre of the mind, a passenger, IC) isn't asked about.
+  if (!game.user?.isGM || !scenesOf(target).length || onCardScene(message, target, sources)) return true;
   const who = String(cardAuthor(message)?.name ?? tx('SR2E.Card.Chat.someone'));
   return Boolean(await foundry.applications.api.DialogV2.confirm({
     window: { title: tx('SR2E.Dialog.Chat.offSceneTitle') },
@@ -1290,6 +1291,14 @@ function noteAutoResisted(message: any, kind: 'resist' | 'resistSpell', index: n
   autoResistedHere.add(`${String(message?.id ?? '')}:${kind}:${index}`);
   if (autoResistedHere.size > 5000) autoResistedHere.delete(autoResistedHere.values().next().value as string);
 }
+/**
+ * Attack test review (M2): every resist of an entry (by hand, Resist all, or by itself) is also kept where the card's
+ * author can't clear it: on the target (the GM's NPC: only the GM writes it) and, on a GM's client, in its memory.
+ */
+async function markResisted(message: any, kind: 'resist' | 'resistSpell', index: number, target: any): Promise<void> {
+  if (game.user?.isGM) noteAutoResisted(message, kind, index);
+  if (target?.isOwner) await markCardRolled(target, `${message.id}:${kind === 'resist' ? 'resisted' : 'spellResisted'}:${index}`);
+}
 
 /** v0.60.0 (active GM): NPCs on a new card resist damage and spells at once, with no pool dice. */
 async function autoResistCard(message: any): Promise<void> {
@@ -1317,9 +1326,8 @@ async function autoResistEntries(message: any, hasDamage: boolean, hasSpell: boo
         const t: any = d ? await fromUuid(d.targetUuid) : null;
         if (!t?.isOwner || !autoResistsEntry(message, 'resist', i, t, damageSources(message, d))) continue;
         // Marked first, so a click on Resist or Resist all meanwhile finds it done.
-        noteAutoResisted(message, 'resist', i);
         await message.setFlag(SYSTEM_ID, 'resisted', [...new Set([...resistedOn(message), i])]);
-        await markCardRolled(t, `${message.id}:resisted:${i}`);
+        await markResisted(message, 'resist', i, t);
         await t.resistFromState(d, 0);
       }
     }
@@ -1330,9 +1338,8 @@ async function autoResistEntries(message: any, hasDamage: boolean, hasSpell: boo
         const sp = list[i] && typeof list[i] === 'object' ? boundSpell(list[i]!) : null;
         const t: any = sp ? await fromUuid(sp.targetUuid) : null;
         if (!t?.isOwner || !autoResistsEntry(message, 'resistSpell', i, t, realSources(message, sp?.casterUuid))) continue;
-        noteAutoResisted(message, 'resistSpell', i);
         await message.setFlag(SYSTEM_ID, 'spellResisted', [...new Set([...spellResistedOn(message), i])]);
-        await markCardRolled(t, `${message.id}:spellResisted:${i}`);
+        await markResisted(message, 'resistSpell', i, t);
         await t.resistSpell(sp, 0, { protectorUuid: null });
       }
     }
@@ -2284,6 +2291,8 @@ async function onResistAll(message: any, button: HTMLButtonElement): Promise<voi
   const rows = await Promise.all(damages.map(async (d, i) => {
     const t: any = await fromUuid(d.targetUuid);
     const player = Boolean(t?.hasPlayerOwner && [...(game.users ?? [])].some((u: any) => !u.isGM && u.active && t.testUserPermission?.(u, 'OWNER')));
+    // Attack test review (L1): the target's own marks count too (the card's flag is its author's to clear).
+    if (t && resistedOn(message, t).includes(i)) done.add(i);
     return { i, name: t?.name ?? tx('SR2E.App.Chat.someone'), ticked: !done.has(i) && !player, note: done.has(i) ? ` ${tx('SR2E.App.Chat.done')}` : player ? ` ${tx('SR2E.App.Chat.theirPlayerCanRoll')}` : '' , power: `${d.power}${d.level}` };
   }));
   const picked = await (foundry as any).applications.api.DialogV2.prompt({
@@ -2299,6 +2308,7 @@ async function onResistAll(message: any, button: HTMLButtonElement): Promise<voi
     const cls: any = CONFIG.Actor.documentClass;
     const rolled: number[] = await cls.resistAll(damages, picked);
     await message.setFlag(SYSTEM_ID, 'resisted', [...done, ...rolled]);
+    for (const i of rolled) { const t: any = damages[i] ? await fromUuid(damages[i]!.targetUuid) : null; await markResisted(message, 'resist', i, t); }
     button.disabled = false;
   });
 }
@@ -2967,8 +2977,8 @@ async function promptForCard(message: any): Promise<void> {
     if (!target) continue;
     // v0.94.1 (review): a target that already defended isn't asked again (a re-roll in place re-runs the prompt).
     if (e.kind === 'defend' && defendedOn(message, target).includes(e.index)) continue;
-    if (e.kind === 'resist' && resistedOn(message).includes(e.index)) continue;
-    if (e.kind === 'resistSpell' && spellResistedOn(message).includes(e.index)) continue;
+    if (e.kind === 'resist' && resistedOn(message, target).includes(e.index)) continue;
+    if (e.kind === 'resistSpell' && spellResistedOn(message, target).includes(e.index)) continue;
     if (!leadWindow || !promptRecipients(target, [...(game.users ?? [])], gm).includes(game.user?.id)) continue;
     // v0.60.0: the GM's client is about to resist for this NPC by itself (the same test as autoResistCard's).
     if (e.kind !== 'defend' && isLeadGm()
@@ -2992,7 +3002,7 @@ async function promptForCard(message: any): Promise<void> {
       rejectClose: false,
     });
     if (!ok) continue;
-    if (e.kind === 'resist' && resistedOn(message).includes(e.index)) { ui.notifications?.info?.(tx('SR2E.Notify.Chat.hasAlreadyResistedThis', { targetName: escHtml(target.name) })); continue; }
+    if (e.kind === 'resist' && resistedOn(message, target).includes(e.index)) { ui.notifications?.info?.(tx('SR2E.Notify.Chat.hasAlreadyResistedThis', { targetName: escHtml(target.name) })); continue; }
     disarmQuickRoll();
     const real = document.querySelector<HTMLButtonElement>(`[data-message-id="${message.id}"] button[data-sr2e-action="${e.kind}"][data-index="${e.index}"]`)
       ?? (e.index === 0 ? document.querySelector<HTMLButtonElement>(`[data-message-id="${message.id}"] button[data-sr2e-action="${e.kind}"]`) : null);

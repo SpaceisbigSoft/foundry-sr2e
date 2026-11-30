@@ -154,6 +154,8 @@ export interface UndoStep {
   entries: UndoEntry[];
   /** More changes came than the step keeps: those can't be undone. */
   partial?: boolean;
+  /** Attack test review (M1): taken for an undo: later changes start a new step (none slip in while the GM reads). */
+  closed?: boolean;
 }
 
 /** How long a step that moved world time stays open for what the time change sets off. */
@@ -211,7 +213,7 @@ export function newestStep(log: readonly UndoStep[]): UndoStep | null {
 export function logChange(log: UndoStep[], entry: UndoEntry, who: { userId: string; userName: string }, now: number,
   makeId: () => string, o: UndoOptions = undoOptions()): UndoStep | null {
   let open: UndoStep | null = null;
-  for (const s of log) if (s.userId === who.userId && (!open || s.last > open.last)) open = s;
+  for (const s of log) if (s.userId === who.userId && !s.closed && (!open || s.last > open.last)) open = s;
   // A world-time step stays open longer: timed effects (drugs, rent, diseases…) land a moment after it.
   const win = open?.entries.some((e) => e.settingKey === 'core.time') ? Math.max(o.windowMs, TIME_STEP_WINDOW_MS) : o.windowMs;
   if (open && now - open.last <= win) {
@@ -286,6 +288,20 @@ export function readableCardTitle(name: string): string {
   return head && parts.length ? `${head} (${parts.join('; ')})` : String(name ?? '');
 }
 
+/** Pure: the leaf paths where two values differ (plain objects walked, up to 6 levels; arrays and values compared whole). */
+function leafDiffs(path: string, a: unknown, b: unknown, depth = 0, out: Array<[string, unknown, unknown]> = []): Array<[string, unknown, unknown]> {
+  const obj = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+  if (depth < 6 && (obj(a) || obj(b))) {
+    const keys = new Set([...Object.keys(obj(a) ? a : {}), ...Object.keys(obj(b) ? b : {})]);
+    for (const k of keys) leafDiffs(`${path}.${k}`, obj(a) ? a[k] : undefined, obj(b) ? b[k] : undefined, depth + 1, out);
+    return out;
+  }
+  let same = false;
+  try { same = JSON.stringify(a ?? null) === JSON.stringify(b ?? null); } catch { same = false; }
+  if (!same) out.push([path, a, b]);
+  return out;
+}
+
 /**
  * Attack test (30 Nov 2026, A05): a step made on a player's client carries the "before" values that client reported
  * (the GM's client never saw them): what Undo would write, one line per field ("name: path now → back"), for the GM to
@@ -298,7 +314,11 @@ export function filedValueLines(step: UndoStep, isGm: (userId: string) => boolea
   for (const e of step.entries ?? []) {
     if (e.op !== 'update') continue;
     for (const f of (e.fields ?? []).filter((x) => !/^flags\.core\b|^_stats/.test(x.path))) {
-      out.push(`${e.name ? `${e.name}: ` : ''}${f.path} ${short(f.hadAfter === false ? undefined : f.after)} → ${short(f.had ? f.before : undefined)}`);
+      // Review H1: an object value is listed leaf by leaf, only where now and back differ (a cut-off line hid a forged
+      // nuyen inside a whole `system`).
+      for (const [path, now, back] of leafDiffs(f.path, f.hadAfter === false ? undefined : f.after, f.had ? f.before : undefined)) {
+        out.push(`${e.name ? `${e.name}: ` : ''}${path} ${short(now)} → ${short(back)}`);
+      }
     }
   }
   return out.length > max ? [...out.slice(0, max), `… (+${out.length - max})`] : out;

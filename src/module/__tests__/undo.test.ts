@@ -82,7 +82,8 @@ before(async () => {
   };
   g.game = {
     user: { id: 'gm1', isGM: true },
-    users: { get: (id: string) => ({ name: id === 'p1' ? 'Player' : 'GM' }) },
+    // Attack test (30 Nov 2026): the p… ids are players, the others GMs (a player's step is judged differently).
+    users: { get: (id: string) => ({ name: id === 'p1' ? 'Player' : 'GM', isGM: !/^p/.test(id) }) },
     world: { id: 'w' },
     time: { worldTime: 3600, advance: async (s: number) => { advanced.push(s); g.game.time.worldTime += s; } },
     collections: { get: (name: string) => ({ get: (id: string) => docs.get(`${name}.${id}`) ?? null }) },

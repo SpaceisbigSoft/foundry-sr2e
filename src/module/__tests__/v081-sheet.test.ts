@@ -26,7 +26,7 @@ function strip(e: ts.Expression): ts.Expression {
 const isEsc = (e: ts.Expression): boolean => {
   e = strip(e);
   if (!ts.isCallExpression(e)) return false;
-  if (e.expression.getText() === 'escHtml') return true;
+  if (e.expression.getText() === 'escHtml' || e.expression.getText() === 'escName') return true;
   // v0.89.6: a translation (the system's own text) whose every value is escaped
   if (e.expression.getText() === 'tx' && e.arguments.length <= 2) {
     const d = e.arguments[1];
@@ -130,7 +130,8 @@ describe('v0.81.0 FX-SHEET: raw innerHTML writes (SEC2-2, SEC2-3, SEC2-4)', () =
 
 describe('v0.81.0 FX-SHEET: names and typed text in dialog HTML (S-1, S-2, S-10)', () => {
   test('one escape helper: rules/html.ts escHtml, no local copies', () => {
-    assert.match(SRC, /^import \{ escHtml \} from "\.\.\/rules\/html\.ts";$/m);
+    // Attack test (30 Nov 2026): escName too (names in chat cards).
+    assert.match(SRC, /^import \{ escHtml(, escName)? \} from "\.\.\/rules\/html\.ts";$/m);
     assert.ok(!/function escHtml\(/.test(SRC));
     assert.ok(!/const esc = /.test(SRC));
     assert.ok(!SRC.includes('.replace(/"/g, "&quot;")'));
@@ -224,7 +225,7 @@ describe('v0.81.0 FX-SHEET: sheet handler fixes', () => {
     const src = fnSource('dismissSpiritNow');
     assert.match(src, /if \(left\.length\) return \{ ok: false/);
     assert.ok(src.indexOf('await actor.delete()') < src.indexOf('ChatMessage.create('));
-    assert.ok(src.includes('${escHtml(name)}'));
+    assert.ok(src.includes('${escName(name)}'));
   });
 
   test('S-8: the suppressive fire confirm doesn\'t reject on close', () => {

@@ -3,6 +3,7 @@
  * These verify OUR wiring (derived data, damage flow, initiative passes) -- not that the
  * real Foundry v14 APIs behave as the stubs do. Final verification must happen in Foundry.
  */
+import { plainNames } from './helpers/plain-names.ts';
 import { test, describe, before, after, afterEach } from "node:test";
 import { oldWay } from '../rules/__tests__/oldway.ts';
 import { SORCERY_V951 } from '../rules/__tests__/sorcery951.ts';
@@ -108,7 +109,7 @@ before(async () => {
     data: { fields: new Proxy({}, { get: () => class { constructor(..._a: any[]) {} } }) },
   };
   g.Roll = StubRoll;
-  g.ChatMessage = { create: async (d: any) => { chat.push(d); }, getSpeaker: () => ({}) };
+  g.ChatMessage = { create: async (d: any) => { if (d && typeof d.content === 'string') d.content = plainNames(d.content); chat.push(d); }, getSpeaker: () => ({}) };
   g.game = { i18n: { localize: (k: string) => k } };
   g.fromUuidSync = (u: string) => ({ name: u });
   g.ui = { notifications: { warn: (m: string) => { warnings.push(m); }, info: () => {} } };
@@ -7830,9 +7831,9 @@ describe("v0.50.0 target-number automation, switching modifiers off, the GM's re
     delete g.game.combat;
     savedCreate = g.ChatMessage.create;
     // Messages come back as documents here (the retarget marks the old one).
-    g.ChatMessage.create = async (d: any) => { chat.push(d); const m = { id: `m${chat.length}`, ...d }; created.push(m); return m; };
+    g.ChatMessage.create = async (d: any) => { if (d && typeof d.content === 'string') d.content = plainNames(d.content); chat.push(d); const m = { id: `m${chat.length}`, ...d }; created.push(m); return m; };
   });
-  afterEach(() => { g.ChatMessage.create = savedCreate; g.ChatMessage.create = async (d: any) => { chat.push(d); const m = { id: `m${chat.length}`, ...d }; created.push(m); return m; }; });
+  afterEach(() => { g.ChatMessage.create = savedCreate; g.ChatMessage.create = async (d: any) => { if (d && typeof d.content === 'string') d.content = plainNames(d.content); chat.push(d); const m = { id: `m${chat.length}`, ...d }; created.push(m); return m; }; });
   // v0.81.1 (SEC1-1): a card has an author (here the GM's), as every Foundry message does: retarget re-runs it as them.
   const asMessage = (d: any) => ({ author: { id: "gm1", isGM: true }, ...d, getFlag: (s: string, k: string) => d.flags?.[s]?.[k], async update(u: any) { for (const [k, v] of Object.entries(u)) setPath(d, k.replace(/^flags\.sr2e\./, "flags.shadowrun2e_unified."), v); } });
 
@@ -8163,7 +8164,7 @@ describe("v0.50.0 review fixes", () => {
     g.game.time = { worldTime: 0 };
     g.game.messages = { contents: msgs };
     savedCreate = g.ChatMessage.create;
-    g.ChatMessage.create = async (d: any) => { chat.push(d); return asMessage(d); };
+    g.ChatMessage.create = async (d: any) => { if (d && typeof d.content === 'string') d.content = plainNames(d.content); chat.push(d); return asMessage(d); };
   });
   after(() => { g.ChatMessage.create = savedCreate; delete g.game.messages; });
   afterEach(() => { faces.length = 0; delete g.game.scenes; });

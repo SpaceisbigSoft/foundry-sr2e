@@ -266,6 +266,8 @@ export class SR2Undo {
   static async #undoNewest(opts: { force?: boolean; quiet?: boolean; mine?: boolean }): Promise<{ label: string; done: number; failed: string[] } | null> {
     const step = opts.mine ? SR2Undo.newestOwn() : SR2Undo.newest();
     if (!step) { if (!opts.quiet) ui.notifications?.info?.(tx('SR2E.Notify.Undo.nothingToUndo')); return null; }
+    // Review M1: closed before anything is asked, so what the GM is shown is exactly what is put back.
+    step.closed = true;
     const problems = await SR2Undo.problems(step);
     // Attack test (30 Nov 2026, A05): a player's step puts back values their client reported: shown, always asked.
     const filed = filedValueLines(step, (id) => changeByGm(id));
@@ -435,7 +437,7 @@ export function registerUndoHooks(): void {
       // v0.81.0 (A-5, SEC1-9): the "before" values come from the changing client's options (a player's, for their
       // own documents): keep only the fields the server really changed, never ownership or Foundry's bookkeeping.
       const filed = filedFields(options, doc);
-      const fields = Array.isArray(filed) ? undoFieldsToKeep(filed, changed) : [];
+      const fields = Array.isArray(filed) ? undoFieldsToKeep(filed, changed, { noParents: !changeByGm(userId) }) : [];
       if (!fields.length) return;
       // Only the fields that really changed (an update re-sending the same value isn't one).
       const after = afterValues(sourceOf(doc), fields)

@@ -790,7 +790,8 @@ export function tarDefense(decker: any, attack: any): { dice: number; tn: number
   if (!X.on('tar') || !attack?.ic || !['tarBaby', 'tarPit'].includes(String(attack.ic.behavior))) return null;
   const prog: any = attack.ic.programId ? decker?.items?.get?.(attack.ic.programId) : null;
   const d = X.tarDefense(prog ? Number(decker.utilityRating?.(prog) ?? prog.system?.rating ?? 0) : 0, Number(attack.ic.rating ?? 0));
-  return { ...d, label: tx('SR2E.MxIc97.Tar.defense', { program: escHtml(String(prog?.name ?? '')), dice: d.dice, tn: d.tn }) };
+  // Review: raw text: the label is a test card's title, escaped once where the card is built (describeResult).
+  return { ...d, label: tx('SR2E.MxIc97.Tar.defense', { program: String(prog?.name ?? ''), dice: d.dice, tn: d.tn }) };
 }
 
 /**

@@ -755,7 +755,7 @@ export function diffPaths(changed: unknown, prefix = '', depth = 0, out: string[
  * Pure (SEC1-9 / A-5): keep only the filed undo fields the server actually changed (`changed`), with a safe path that
  * isn't ownership or bookkeeping. The "before" values travel in the update's options, which the changing client sets.
  */
-export function undoFieldsToKeep<T extends { path: string }>(fields: readonly T[], changed: unknown): T[] {
+export function undoFieldsToKeep<T extends { path: string }>(fields: readonly T[], changed: unknown, o: { noParents?: boolean } = {}): T[] {
   const real = diffPaths(changed);
   return fields.filter((f) => {
     if (!f || !safePath(f.path)) return false;
@@ -763,7 +763,10 @@ export function undoFieldsToKeep<T extends { path: string }>(fields: readonly T[
     // v0.81.1 (SEC1-15): a filed "before" value past MAX_UNDO_FIELD (the changing client sets it) isn't kept: a few
     // bloated ones would push the GM's own steps out of the stored log.
     if (undoValueSize((f as any).before) > MAX_UNDO_FIELD) return false;
-    return real.some((p) => p === f.path || p.startsWith(`${f.path}.`) || f.path.startsWith(`${p}.`));
+    // Attack test review (H1): from a player's client (`noParents`), never a field above what really changed: a filed
+    // `system` with a forged whole object hid 9,999,999 nuyen behind a change to one pool.
+    // A parent that wasn't there before (`had: false`) carries no value: undoing it only removes what the change added.
+    return real.some((p) => p === f.path || ((!o.noParents || (f as any).had === false) && p.startsWith(`${f.path}.`)) || f.path.startsWith(`${p}.`));
   });
 }
 

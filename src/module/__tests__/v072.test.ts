@@ -5,6 +5,7 @@
  * v071.test.ts's (scripted dice, a chat log of message objects with getFlag, warnings). These check OUR wiring,
  * not that Foundry behaves as the stubs do.
  */
+import { plainNames } from './helpers/plain-names.ts';
 import { test, describe, before, beforeEach, after } from 'node:test';
 import { SORCERY_V922 } from '../rules/__tests__/sorcery922.ts';
 import { oldWay } from '../rules/__tests__/oldway.ts';
@@ -90,7 +91,7 @@ before(async () => {
     applications: { api: { DialogV2: { confirm: async () => false, prompt: async () => null, wait: async () => null } } },
   };
   g.Roll = StubRoll;
-  g.ChatMessage = { create: async (d: any) => { const m = asMessage(d); chat.push(m); return m; }, getSpeaker: () => ({}) };
+  g.ChatMessage = { create: async (d: any) => { if (d && typeof d.content === 'string') d.content = plainNames(d.content); const m = asMessage(d); chat.push(m); return m; }, getSpeaker: () => ({}) };
   g.Hooks = { on: (h: string, fn: any) => { if (!hooks.has(h)) hooks.set(h, []); hooks.get(h)!.push(fn); }, once: () => {}, callAll: () => {} };
   g.game = {
     i18n: { localize: (k: string) => k }, user: GM(), users: Object.assign([GM()], { activeGM: { id: 'gm1', isSelf: true } }),

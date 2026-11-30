@@ -13,7 +13,7 @@ import { RULES } from '../config.ts';
 import { parseCharacterSheet } from '../charimport.ts';
 import { rowsToTemplates } from '../catalogcsv.ts';
 import { urrCoreTnPresetRow } from '../urr80-core.ts';
-import { escHtml } from '../html.ts';
+import { escHtml, escName } from '../html.ts';
 import { t as tx } from '../../helpers/i18n.ts';
 
 const makeId = () => 'id';
@@ -192,7 +192,7 @@ describe('R2-REST 5 (S-7): dismissing a spirit is all or nothing', () => {
     const quiet = { warn: () => undefined };
     const spiritTokenGroups = compile('spiritTokenGroups', { game });
     // v0.89.3: the dismissal card's text is a translation (tx, English under the test preload).
-    const dismissSpiritNow = compile('dismissSpiritNow', { game, ChatMessage, SYSTEM, escHtml, tx, spiritTokenGroups, console: quiet });
+    const dismissSpiritNow = compile('dismissSpiritNow', { game, ChatMessage, SYSTEM, escHtml, escName, tx, spiritTokenGroups, console: quiet });
     const mayDismissHere = compile('mayDismissHere', { spiritTokenGroups });
     return { log, actor, dismissSpiritNow, mayDismissHere, game };
   };
