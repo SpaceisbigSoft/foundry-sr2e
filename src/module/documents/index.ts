@@ -258,6 +258,18 @@ function foundryRoller(sink: any[], firstWave?: Array<{ n: number; colorset: str
 const escText = escHtml;
 
 /**
+ * Audit 0.99.7 (PRAC-10): a game-state write that failed (a flag the rules rely on: a focus's lost Magic, an
+ * essence-loss time, a rejection date…): logged with what and whose, and said on screen (escaped) so the GM can put
+ * it right by hand. Nothing is thrown: the step around it goes on as before.
+ */
+export function notSaved(doc: any, key: string, err: unknown, quiet = false): void {
+  const who = String(doc?.name ?? doc?.id ?? '');
+  console.warn(`sr2e | not saved: ${key} on ${who}`, err);
+  if (quiet) return;
+  try { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.notSaved', { key: escHtml(key), name: escHtml(who) })); } catch { /* no notifications (tests) */ }
+}
+
+/**
  * v0.81.0: text for element content only (a card title): `escHtml`, with the quotes left as they are (they can't
  * end an element's content, and "Shaman's" reads better in the card's source). Never use it inside an attribute.
  */
@@ -2399,7 +2411,7 @@ export class SR2Actor extends Actor {
         const r = await new Roll(`${Math.max(1, Math.min(2, Math.floor(Number(it.system.rating ?? 1))))}d6`).evaluate();
         rolls.push(r);
         const turns = Math.max(1, Number(r.total) || 1);
-        try { await it.setFlag(SYSTEM_ID, 'adrenalTurns', turns); } catch { /* not saved */ }
+        try { await it.setFlag(SYSTEM_ID, 'adrenalTurns', turns); } catch (err) { notSaved(it, 'adrenalTurns', err); }
         turnsNote = ` ${tx('SR2E.Card.Actor.adrenalTurns', { turns })}`;
       }
       await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), ...(rolls.length ? { rolls } : {}), content: `<p><strong>${tx('SR2E.Card.Actor.sKicksIn', { name: escText(this.name), name2: escText(it.name) })}</strong>${turnsNote}</p>` });
@@ -2598,7 +2610,7 @@ export class SR2Actor extends Actor {
     if (cyberBook) {
       const was = Number(opItem.getFlag?.(SYSTEM_ID, 'surgeryEssence'));
       const baseEss = Number.isFinite(was) ? was : Number(opItem.system.essenceCost ?? 0);
-      if (!Number.isFinite(was)) { try { await opItem.setFlag(SYSTEM_ID, 'surgeryEssence', baseEss); } catch { /* not saved */ } }
+      if (!Number.isFinite(was)) { try { await opItem.setFlag(SYSTEM_ID, 'surgeryEssence', baseEss); } catch (err) { notSaved(opItem, 'surgeryEssence', err); } }
       let cost = surgeryEssenceCost(baseEss, safeInt(snap.successes, 0, 40, 0));
       // v0.92.3 review fix (Cybertechnology p. 54): a cost that would leave the patient below 0 Essence aborts there:
       // the patient survives at Essence 0 (the cost is capped at the Essence left, an Essence hole counting as room).
@@ -2742,7 +2754,7 @@ export class SR2Actor extends Actor {
       const tries: Record<string, number> = { ...((this.getFlag?.(SYSTEM_ID, 'maskTries96') as Record<string, number> | undefined) ?? {}) };
       const n = safeInt(tries[key], 0, 9, 0);
       mask96 = n >= 2 ? false : await G96.maskTest(this, target, undefined, n === 1);
-      if (mask96 === false && n < 2) { tries[key] = n + 1; try { await this.setFlag(SYSTEM_ID, 'maskTries96', tries); } catch { /* not saved */ } }
+      if (mask96 === false && n < 2) { tries[key] = n + 1; try { await this.setFlag(SYSTEM_ID, 'maskTries96', tries); } catch (err) { notSaved(this, 'maskTries96', err, true); } }
     }
     const attr = RULES.MAGIC.assensingAttribute as AttributeKey;
     // v0.96.0 (RULES.SPIRITS_V96.assenseRepeat 'book', Grimoire p. 90): each further reading of this aura +2 TN; none
@@ -3108,7 +3120,7 @@ export class SR2Actor extends Actor {
     if (bonus96 > 0 && !result.botch) { result.successes += bonus96; context = { ...context, center96: bonus96 }; }
     // v0.56.0: a centering test is used up by the next magical test.
     if (opts.magical && context.kind !== 'centering' && this.centeredSuccesses() > 0) {
-      try { await clearFlag(this, 'centered'); } catch { /* not saved */ }
+      try { await clearFlag(this, 'centered'); } catch (err) { notSaved(this, 'centered', err); }
     }
     // v0.78.0: the Task Pool refreshes each Combat Turn, so outside combat it isn't used up.
     if (poolDice > 0 && narrowSpend) await this.#spendSpellPool(poolDice, narrowSpend);
@@ -3781,7 +3793,7 @@ export class SR2Actor extends Actor {
         const prev = ctx.after ? Math.max(0, ctx.after.physical - ctx.before.physical) : 0;
         const now = Math.max(0, result.monitor.physical - ctx.before.physical);
         const nr = Number(this.getFlag(SYSTEM_ID, 'noRegen') ?? 0) || 0;
-        try { await this.setFlag(SYSTEM_ID, 'noRegen', Math.max(0, nr - prev + now)); } catch { /* not saved */ }
+        try { await this.setFlag(SYSTEM_ID, 'noRegen', Math.max(0, nr - prev + now)); } catch (err) { notSaved(this, 'noRegen', err); }
       }
     } else {
       note = ` <em>${tx('SR2E.Card.Actor.theConditionMonitorChangedSinceThis', { monitorPhysical: result.monitor.physical, monitorStun: result.monitor.stun })}</em>`;
@@ -5631,7 +5643,7 @@ export class SR2Actor extends Actor {
     const jobId = typeof job?.jobId === 'string' ? job.jobId : '';
     const pending: string[] = [...(((a.getFlag?.(SYSTEM_ID, 'vehicleJobsPending') as string[] | undefined) ?? []))];
     if (!jobId || !pending.includes(jobId)) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.thatJobWasAlreadySettledOr')); return false; }
-    const settle = async <T>(r: T): Promise<T> => { if (r) { try { await a.setFlag(SYSTEM_ID, 'vehicleJobsPending', pending.filter((x) => x !== jobId)); } catch { /* not saved */ } } return r; };
+    const settle = async <T>(r: T): Promise<T> => { if (r) { try { await a.setFlag(SYSTEM_ID, 'vehicleJobsPending', pending.filter((x) => x !== jobId)); } catch (err) { notSaved(a, 'vehicleJobsPending', err, true); } } return r; };
     // Round 2 (V-DOC 13): the vehicle is gone: what was paid up front goes back (once: the card is then done).
     if (m === 'finishModInstall' && (await a.#refundForGoneVehicle(raw))) return settle('refunded' as const);
     const args = await a.#projectCallArgs(m, raw, { vehicleApproved: true });
@@ -6250,7 +6262,7 @@ export class SR2Actor extends Actor {
     const list: any[] = group ? group.actors : [this];
     for (const a of list) {
       // v0.73.0 live fix: an unlinked token's actor can't drop a flag key (-= in its delta), so write false instead.
-      try { await a.setFlag(SYSTEM_ID, 'broken', on); } catch { /* not saved */ }
+      try { await a.setFlag(SYSTEM_ID, 'broken', on); } catch (err) { notSaved(a, 'broken', err); }
     }
   }
 
@@ -6306,7 +6318,7 @@ export class SR2Actor extends Actor {
       try {
         if (id) await doc.setFlag(SYSTEM_ID, 'moraleGroup', id);
         else await clearFlag(doc, 'moraleGroup');
-      } catch { /* not saved */ }
+      } catch (err) { notSaved(doc, 'moraleGroup', err, true); }
     }
     return id;
   }
@@ -7658,7 +7670,7 @@ export class SR2Actor extends Actor {
   async #timedStatusOn(a: any, status: 'blind', seconds: number, flashTn = 0): Promise<boolean> {
     if (!notWritableNow(a)) {
       await a.setTimedStatus(status, seconds);
-      if (flashTn > 0) { try { await a.setFlag(SYSTEM_ID, 'flashTn', flashTn); } catch { /* not saved */ } }
+      if (flashTn > 0) { try { await a.setFlag(SYSTEM_ID, 'flashTn', flashTn); } catch (err) { notSaved(a, 'flashTn', err); } }
       return true;
     }
     const gms = [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id);
@@ -7679,7 +7691,7 @@ export class SR2Actor extends Actor {
     if (!seconds) return false;
     await a.setTimedStatus('blind', seconds);
     const tn = safeInt(v.flashTn, 0, 10, 0);
-    if (tn > 0) { try { await a.setFlag(SYSTEM_ID, 'flashTn', tn); } catch { /* not saved */ } }
+    if (tn > 0) { try { await a.setFlag(SYSTEM_ID, 'flashTn', tn); } catch (err) { notSaved(a, 'flashTn', err); } }
     return true;
   }
 
@@ -7690,7 +7702,7 @@ export class SR2Actor extends Actor {
     const combat: any = (game as any).combat;
     const ends = effectEnds({ round: combat?.started ? Number(combat.round ?? 0) : null, worldTime: sysNow(), seconds, combatId: combat?.started ? String(combat.id ?? '') : null });
     const until = { ...((this.getFlag?.(SYSTEM_ID, 'statusUntil') as Record<string, unknown> | undefined) ?? {}), [id]: ends };
-    try { await this.setFlag(SYSTEM_ID, 'statusUntil', until); } catch { /* not saved */ }
+    try { await this.setFlag(SYSTEM_ID, 'statusUntil', until); } catch (err) { notSaved(this, 'statusUntil', err); }
   }
 
   /** Stand up from prone: an action (RULES.STATUSES.prone.standAction). */
@@ -8609,7 +8621,7 @@ export class SR2Actor extends Actor {
         // v0.73.0 live fix: setFlag merges objects, so an ended status is written as null (a dropped key stayed and
         // repeated the "no longer" line on every later time step). Entries that are null count as ended already.
         const rest = Object.fromEntries(Object.entries(until).map(([k, e]) => [k, due.includes(k) ? null : e]));
-        try { await a.setFlag(SYSTEM_ID, 'statusUntil', rest); } catch { /* not saved */ }
+        try { await a.setFlag(SYSTEM_ID, 'statusUntil', rest); } catch (err) { notSaved(a, 'statusUntil', err); }
         await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: a }), content: `<p>${tx('SR2E.Card.Actor.isNoLonger', { name: escText(a.name), due: escText(due.join(', ')) })}</p>` });
       } catch (err) {
         console.error('sr2e | timed effects for', (a as any)?.name, err);
@@ -8682,9 +8694,9 @@ export class SR2Actor extends Actor {
     const bi = a.system?.derived?.bodyIndex;
     if (bi && sensitiveRejectionTn(rejectionTn(Number(bi.used ?? 0), Number(bi.max ?? 0)), Number(bi.used ?? 0), a.system?.derived?.vitals ?? { sensitive: false }) !== null) {
       const at = Number(a.getFlag?.(SYSTEM_ID, 'rejectionAt') ?? NaN);
-      if (!Number.isFinite(at)) { try { await a.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(time)); } catch { /* not saved */ } }
+      if (!Number.isFinite(at)) { try { await a.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(time)); } catch (err) { notSaved(a, 'rejectionAt', err); } }
       else if (time >= at) {
-        try { await a.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(time)); } catch { /* not saved */ }
+        try { await a.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(time)); } catch (err) { notSaved(a, 'rejectionAt', err); }
         await ChatMessage.create({
           speaker: ChatMessage.getSpeaker({ actor: a }),
           content: `<p>${tx('SR2E.Card.Actor.sBodyStrainsAgainstItsBioware', { name: escText(a.name), biUsed: escText(bi.used), biMax: escText(bi.max) })}</p><p><button type="button" data-sr2e-action="rejectionTest">${tx('SR2E.Card.Actor.rejectionTest')}</button></p>`,
@@ -10950,7 +10962,7 @@ export class SR2Actor extends Actor {
           const rr: any[] = [];
           const rt = await successTest({ dice: force, targetNumber: 4, modifiers: this.woundModifiers(), roll: foundryRoller(rr) });
           bookRange = S923.detectionRangeFromTest(rt.successes, Number(this.sys.derived.magic ?? 0)) * Number(dr.factor ?? 1) * (sp.extendedRange ? Number(dr.extendedFactor ?? 1) : 1);
-          try { await this.setFlag(SYSTEM_ID, 'detectRange923', { spellId: spell.id, force, range: bookRange, round: now.round, combatId: now.combatId, worldTime: now.worldTime }); } catch { /* not saved */ }
+          try { await this.setFlag(SYSTEM_ID, 'detectRange923', { spellId: spell.id, force, range: bookRange, round: now.round, combatId: now.combatId, worldTime: now.worldTime }); } catch (err) { notSaved(this, 'detectRange923', err, true); }
           await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), rolls: rr, content: `${describeResult(tx('SR2E.Card.Actor.detectionRangeTest', { spellName: spell.name, force }), rt)}<p>${tx('SR2E.Card.Actor.detectionRangeIs', { metres: bookRange })}</p>` });
         }
       }
@@ -11812,7 +11824,7 @@ export class SR2Actor extends Actor {
         if (s > 0) await this.setFlag(SYSTEM_ID, 'centered', { successes: s, at: fresh ? sysNow() : Number((cur as any)?.at ?? 0), testId: snap.testId ?? '' });
         else await clearFlag(this, 'centered');
       }
-    } catch { /* not saved */ }
+    } catch (err) { notSaved(this, 'centered', err); }
     if (!fresh && !mine) return { html: `<p><em>${tx('SR2E.Card.Actor.thatCenteringWasAlreadyUsedOr')}</em></p>`, flags: {}, snap };
     return { html: s > 0
       ? `<p><strong>${tx('SR2E.Card.Actor.centered')}</strong> ${tx('SR2E.Card.Actor.upTo')} <strong>${Math.min(s, cap)}</strong> ${tx('SR2E.Card.Actor.offTheWoundAndSustainingPenalties', { name: escText(this.name), centeringWindowSeconds: RULES.MAGIC_V56.centering.windowSeconds })}</p>`
@@ -19950,7 +19962,7 @@ export class SR2Actor extends Actor {
     const r = await this.#runTest(tx('SR2E.Card.Actor.focusAddictionTestVsFociMagic', { a: cap(a), tn, faTotal: fa.total, magic }), (this.sys.attributes?.[a]?.total as number | undefined) ?? 0,
       { targetNumber: tn, noPenalties: true });
     if (r.successes <= 0) {
-      try { await this.setFlag(SYSTEM_ID, 'focusAddict', true); } catch { /* not saved */ }
+      try { await this.setFlag(SYSTEM_ID, 'focusAddict', true); } catch (err) { notSaved(this, 'focusAddict', err); }
       await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }),
         content: `<p><strong>${tx('SR2E.Card.Actor.isAddictedToFoci', { name: escText(this.name) })}</strong> ${tx('SR2E.Card.Actor.withoutAnActiveFocusMagicTakes', { addictionWithdrawalTn: RULES.MAGIC_V39.addiction.withdrawalTn })}</p>` });
     }
@@ -19967,7 +19979,7 @@ export class SR2Actor extends Actor {
       if (applied && (applied.lost || applied.geas)) {
         if (applied.lost) {
           await this.update({ 'system.magic': Number(this.sys.magic ?? 0) + applied.lost });
-          try { await this.setFlag(SYSTEM_ID, 'focusMagicLost', Math.max(0, (Number(this.getFlag?.(SYSTEM_ID, 'focusMagicLost') ?? 0) || 0) - applied.lost)); } catch { /* not saved */ }
+          try { await this.setFlag(SYSTEM_ID, 'focusMagicLost', Math.max(0, (Number(this.getFlag?.(SYSTEM_ID, 'focusMagicLost') ?? 0) || 0) - applied.lost)); } catch (err) { notSaved(this, 'focusMagicLost', err); }
         }
         if (applied.geas) { try { await clearFlag(this, 'focusAddict'); } catch { /* not set */ } }
         back = ` ${tx('SR2E.Card.Actor.focusLossUndone923')}`;
@@ -19981,9 +19993,9 @@ export class SR2Actor extends Actor {
       const o = S923.focusAddictionLoss({ roll: total, magic, lostBefore: safeInt(f.lostBefore, 0, 30, 0) });
       if (o.lost) {
         await this.update({ 'system.magic': Math.max(0, Number(this.sys.magic ?? 0) - o.lost) });
-        try { await this.setFlag(SYSTEM_ID, 'focusMagicLost', (Number(this.getFlag?.(SYSTEM_ID, 'focusMagicLost') ?? 0) || 0) + o.lost); } catch { /* not saved */ }
+        try { await this.setFlag(SYSTEM_ID, 'focusMagicLost', (Number(this.getFlag?.(SYSTEM_ID, 'focusMagicLost') ?? 0) || 0) + o.lost); } catch (err) { notSaved(this, 'focusMagicLost', err); }
       }
-      if (o.geas) { try { await this.setFlag(SYSTEM_ID, 'focusAddict', true); } catch { /* not saved */ } }
+      if (o.geas) { try { await this.setFlag(SYSTEM_ID, 'focusAddict', true); } catch (err) { notSaved(this, 'focusAddict', err); } }
       out = { roll: total, lost: o.lost, geas: o.geas };
     }
     const html = `<p>2D6 = <strong>${out.roll}</strong> ${tx('SR2E.Card.Actor.vs3', { outcomeThreshold: magic })}: ${out.lost ? `<strong>${tx('SR2E.Card.Actor.losesMagic', { name: escText(this.name), outcomeLost: out.lost })}</strong>` : tx('SR2E.Card.Actor.noMagicIsLost')}${out.geas ? ` <strong>${tx('SR2E.Card.Actor.focusGeasDue', { name: escText(this.name), addictionWithdrawalTn: RULES.MAGIC_V39.addiction.withdrawalTn })}</strong>` : ''}</p>`;
@@ -20138,7 +20150,7 @@ export class SR2Actor extends Actor {
       if (a.hasCritterPower('essenceLoss')) {
         const since = Number(a.getFlag(SYSTEM_ID, 'essenceLossAt') ?? NaN);
         if (!Number.isFinite(since)) {
-          try { await a.setFlag(SYSTEM_ID, 'essenceLossAt', time); } catch { /* not saved */ }
+          try { await a.setFlag(SYSTEM_ID, 'essenceLossAt', time); } catch (err) { notSaved(a, 'essenceLossAt', err); }
         } else {
           const n = essenceLossPeriods(since, time);
           if (n > 0) {
@@ -20153,7 +20165,7 @@ export class SR2Actor extends Actor {
       if (a.hasCritterPower('regeneration') && !(game as any).combat?.started) {
         const last = Number(a.getFlag(SYSTEM_ID, 'regenAt') ?? NaN);
         if (!Number.isFinite(last) || time - last >= 3600) {
-          try { await a.setFlag(SYSTEM_ID, 'regenAt', time); } catch { /* not saved */ }
+          try { await a.setFlag(SYSTEM_ID, 'regenAt', time); } catch (err) { notSaved(a, 'regenAt', err); }
           if (Number.isFinite(last)) await a.regenerateTick();
         }
       }
@@ -21256,7 +21268,7 @@ export class SR2Actor extends Actor {
     // v0.72.0 (O11): Sensitive System calls for rejection tests even within the Body Index.
     const tn = sensitiveRejectionTn(rejectionTn(Number(bi.used ?? 0), Number(bi.max ?? 0)), Number(bi.used ?? 0), this.sys.derived?.vitals ?? { sensitive: false });
     if (tn === null) { ui.notifications?.info?.(tx('SR2E.Notify.Actor.sBodyIndexOfIsWithin', { name: escHtml(this.name), biUsed: escHtml(bi.used), biMax: escHtml(bi.max) })); return null; }
-    try { await this.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(sysNow())); } catch { /* not saved */ }
+    try { await this.setFlag(SYSTEM_ID, 'rejectionAt', nextRejectionAt(sysNow())); } catch (err) { notSaved(this, 'rejectionAt', err); }
     return this.#runTest(tx('SR2E.Card.Actor.biowareRejectionBodyVsBodyIndex', { tn, biUsed: bi.used, biMax: bi.max }), Number(this.sys.attributes?.body?.total ?? 0),
       { targetNumber: tn, noPenalties: true }, { kind: 'rejection', rejection: {} });
   }

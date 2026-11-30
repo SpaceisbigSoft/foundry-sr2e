@@ -2582,6 +2582,7 @@
         "bookTextWarning": "Saved. This file holds what you typed from your books: keep it for your own group, and don't share or publish book text."
       },
       "Chat": {
+        "actionFailed": "{action} didn't work: {error}. The button is on again (the console has the details).",
         "thisCardWasPostedByA": "{what}: this card was posted by a player, and it can't be run again as them here. Ask its player to do it.",
         "thatBugIsGone": "That bug is gone.",
         "onlyTheGmOrTheBug": "Only the GM (or the bug's owner) can take it off.",
@@ -3054,6 +3055,7 @@
         "undone": "Undone: {stepLabel}."
       },
       "Actor": {
+        "notSaved": "Not saved: {key} on {name}. The GM may need to set it by hand (the console has the details).",
         "notChangedIsnTSAnd": "Not changed: {what} isn't {who}'s, and this card is being re-run as {who}.",
         "thatCardCanTBeRe": "That card can't be re-run inside another player's re-run: try again.",
         "itCanTAct": "it can't act",
