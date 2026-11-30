@@ -2502,3 +2502,7 @@ body.sr2e-look-tracker :is(#combat, #combat-popout, .combat-sidebar) :is(button,
 /* High contrast: the edges 2 px (the area edge stays 3 px), the panel's edge in the accent. */
 body.sr2e-theme-contrast .application.sr2e-look .sr2e-actionbar .sr2e-qa-more-wrap.sr2e-qa-open > .sr2e-qa-rest { border: 2px solid var(--sr2e-accent); box-shadow: none; }
 /* ==== end v0.99.5 D ==== */
+
+/* 0.99.7 (tours live check): Foundry's Tour scrolls a step's target to the top of its window; this leaves room above
+   it for the tooltip. Only the element a tour step marks; scroll margins draw nothing. */
+.sr2e-look [data-sr2e-tour-target], .sr2e-gm-panel [data-sr2e-tour-target] { scroll-margin-top: 14rem; scroll-margin-bottom: 3rem; }
