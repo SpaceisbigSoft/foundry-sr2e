@@ -474,7 +474,8 @@ export function decorateSheet(sheet: any): void {
   // The setup banner keeps its open state across renders.
   const setup = body.querySelector<HTMLDetailsElement>('details.sr2e-setup');
   if (setup) {
-    if (sheet._sr2eSetupOpen) setup.open = true;
+    // 0.99.7 (tours live check): a character with no creation record opens it, so Create character… is seen first.
+    if (sheet._sr2eSetupOpen ?? Boolean(setup.querySelector('.sr2e-setup-create'))) setup.open = true;
     setup.addEventListener('toggle', () => { sheet._sr2eSetupOpen = setup.open; });
   }
   try { decorateLists(body, sheet); } catch (err) { console.warn('sr2e | list tools', err); }
