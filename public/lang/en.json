@@ -21860,7 +21860,8 @@
       "load": "Load into this world",
       "save": "Save as a catalogue file",
       "cancel": "Cancel",
-      "critters": "Critters"
+      "critters": "Critters",
+      "noKinds": "Tick at least one kind to read."
     }
   },
   "TYPES": {

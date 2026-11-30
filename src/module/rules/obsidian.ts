@@ -15,7 +15,7 @@
  */
 import { parseNote, type FmValue } from './frontmatter.ts';
 import {
-  recordsToTemplates, catalogueTypeOf, readCell, parseNumberCell, normHeader, VEHICLE_COLUMNS, VEHICLE_SHORTHANDS, CATALOGUE_COLUMNS, CATALOGUE_SHORTHANDS,
+  recordsToTemplates, catalogueTypeOf, readCell, parseNumberCell, normHeader, VEHICLE_COLUMNS, VEHICLE_SHORTHANDS, resolveColumn,
   CATALOGUE_TYPES, type CatalogueType, type CatalogueActor, type CatalogueColumn, MAX_STATBLOCK_CHARS,
 } from './catalogcsv.ts';
 import type { ItemTemplate } from './items.ts';
@@ -218,6 +218,9 @@ export interface ObsidianResult {
 /** The `status` values the window leaves out by default (notes still being written or checked). */
 export const DEFAULT_SKIP_STATUS: readonly string[] = ['needs-review', 'draft'];
 
+/** The longest name kept (characters). */
+export const MAX_NAME = 200;
+
 /** The most notes one import reads. */
 export const MAX_NOTES = 20_000;
 
@@ -225,10 +228,12 @@ const fileName = (path: string) => path.split('/').pop() ?? path;
 
 /** The note's text as a plain description: no links, no embeds, no comments, at most `max` characters. */
 export function noteDescription(body: string, max = 4000): string {
-  let t = unlink(String(body ?? ''))
+  // Cut first: the clean-up below must never run over a huge note (a few times the kept length is plenty).
+  let t = String(body ?? '').slice(0, Math.max(max * 3, 1000))
+    .replace(/^\s*#[ \t]+[^\n]*\n?/, ''); // a title heading at the top (the note's name)
+  t = unlink(t)
     .replace(/%%[\s\S]*?%%/g, '')
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/^\s*#\s+.*$/m, '') // the title heading (it is the name)
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   if (t.length > max) t = `${t.slice(0, max).trimEnd()}…`;
@@ -258,6 +263,7 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
   const rowPath: string[] = [];
   const rowExtra: Array<{ notes: string[]; desc: string; type: CatalogueType }> = [];
   const colFor = (h: string) => { let i = col.get(h); if (i === undefined) { i = headers.length; headers.push(h); col.set(h, i); } return i; };
+  const rawRefused = new Set<string>();
   const vehicleOrCritter: Array<{ path: string; name: string; fm: Record<string, FmValue>; kind: NoteKind; desc: string }> = [];
 
   for (const f of md.slice(0, MAX_NOTES)) {
@@ -273,14 +279,17 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
     if (!typeText) { res.skipped.push({ path: f.path, reason: 'no type property' }); continue; }
     const kind = noteKindOf(typeText);
     if (!kind) { res.skipped.push({ path: f.path, reason: `type "${typeText}" isn't imported` }); continue; }
-    const status = cellOf(prop('status') ?? null);
-    if (status && skip.has(normHeader(status))) { res.skipped.push({ path: f.path, reason: `status "${status}"` }); continue; }
+    const st = prop('status');
+    const statuses = (Array.isArray(st) ? st : [st ?? null]).map((x) => cellOf(x as FmValue)).filter(Boolean);
+    const hit = statuses.find((x) => skip.has(normHeader(x)));
+    if (hit) { res.skipped.push({ path: f.path, reason: `status "${hit}"` }); continue; }
     const kindName = kind.kind === 'item' ? kind.type : kind.kind;
     if (only.size && !only.has(kindName)) { res.skipped.push({ path: f.path, reason: `${kindName} not chosen` }); continue; }
-    const name = (cellOf(prop('name') ?? null) || cellOf(prop('title') ?? null) || note.title).trim();
+    const name = (cellOf(prop('name') ?? null) || cellOf(prop('title') ?? null) || note.title).trim().slice(0, MAX_NAME);
     if (!name) { res.skipped.push({ path: f.path, reason: 'no name' }); continue; }
     const descProp = cellOf(prop('description') ?? null);
-    const desc = wantDesc ? noteDescription(descProp ? `${descProp}\n\n${note.body}` : note.body, maxDesc) : '';
+    const body = note.body.slice(0, maxDesc * 3 + 1000).replace(/^\s*#[ \t]+[^\n]*\n?/, '');
+    const desc = wantDesc ? noteDescription(descProp ? `${descProp}\n\n${body}` : body, maxDesc) : '';
 
     if (kind.kind !== 'item') { vehicleOrCritter.push({ path: f.path, name, fm, kind, desc }); continue; }
 
@@ -292,6 +301,8 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
     for (const [key, raw] of Object.entries(fm)) {
       const k = normHeader(key);
       if (NOTE_KEYS.has(k)) continue;
+      // "system.x" would write a field as it is (the spreadsheet paste allows it); notes may come from anyone's vault.
+      if (/^\s*system\./i.test(key)) { rawRefused.add(key); continue; }
       const v = cellOf(raw);
       if (!v || EMPTY_VALUE.test(v)) continue;
       if (kind.type === 'weapon' && (k === 'weaponclass' || k === 'class')) {
@@ -319,6 +330,7 @@ export function notesToCatalogue(files: readonly NoteFile[], opts: ObsidianOptio
     if (kind.preset) for (const [k, v] of Object.entries(kind.preset)) set(k, typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v));
   }
 
+  if (rawRefused.size) res.warnings.push(`Properties named "system.…" aren't read from notes: ${[...rawRefused].slice(0, 5).join(', ')}.`);
   if (rows.length) {
     for (const r of rows) for (let i = 0; i < headers.length; i++) r.cells[i] ??= '';
     const label = (row: number) => rowPath[row - 1] ?? `Note ${row}`;
@@ -381,15 +393,9 @@ function withLeadingNumbers(headers: string[], rows: Array<{ cells: string[]; ro
   });
 }
 
-/** The column a property means for an item type (for the number check above), or null. */
+/** The column a property means for an item type, exactly as the table reader resolves it (null for a shorthand). */
 function columnFor(type: CatalogueType, header: string): CatalogueColumn | null {
-  // The same lookup the table reader makes (path, alias, or the path's last part), without shorthands.
-  const n = normHeader(header);
-  // A shorthand ("Ammo" 38 (c), "Damage" 9M) reads the whole value itself.
-  if ((CATALOGUE_SHORTHANDS[type] ?? []).some((sh) => sh.aliases.some((a) => normHeader(a) === n))) return null;
-  const cols: readonly CatalogueColumn[] = CATALOGUE_COLUMNS[type] ?? [];
-  return cols.find((c) => normHeader(c.path) === n) ?? cols.find((c) => c.aliases.some((a) => normHeader(a) === n))
-    ?? cols.find((c) => normHeader(c.path.split('.').pop() ?? '') === n) ?? null;
+  return resolveColumn(type, header);
 }
 
 // ---------------------------------------------------------------- Vehicles and critters
@@ -400,7 +406,7 @@ function vehicleActor(name: string, fm: Record<string, FmValue>, drone: boolean,
   const find = (k: string) => VEHICLE_COLUMNS.find((c) => normHeader(c.path) === k) ?? VEHICLE_COLUMNS.find((c) => c.aliases.some((a) => normHeader(a) === k));
   for (const [key, raw] of Object.entries(fm)) {
     const k = normHeader(key);
-    if (NOTE_KEYS.has(k)) continue;
+    if (NOTE_KEYS.has(k) || /^\s*system\./i.test(key)) continue;
     const v = cellOf(raw);
     if (!v || EMPTY_VALUE.test(v)) continue;
     const sh = VEHICLE_SHORTHANDS.find((s) => s.aliases.some((a) => normHeader(a) === k));
@@ -441,7 +447,8 @@ function vehicleActor(name: string, fm: Record<string, FmValue>, drone: boolean,
  * spirit, which the system makes from its Force itself.
  */
 function critterActor(name: string, fm: Record<string, FmValue>, desc: string): CatalogueActor | { skip: string } {
-  const get = (k: string) => { for (const [key, v] of Object.entries(fm)) if (normHeader(key) === k) return cellOf(v); return ''; };
+  // One line each: a value on several lines must not add lines to the stat block.
+  const get = (k: string) => { for (const [key, v] of Object.entries(fm)) if (normHeader(key) === k) return cellOf(v).replace(/\s*\n\s*/g, ' '); return ''; };
   const vals: string[] = [];
   const notes: string[] = [];
   for (const a of ATTRS) {

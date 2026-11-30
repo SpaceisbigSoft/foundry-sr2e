@@ -239,3 +239,15 @@ describe('v0.99.7 frontmatter: bad lines and unsafe keys', () => {
     assert.equal(r.errors.length, 1);
   });
 });
+
+test('v0.99.7 review: very deep lists and long key-less lines never throw or stall', () => {
+  let t = Date.now();
+  const deep = parseNote(`---\nk:\n${'- '.repeat(9000)}x\nb: 2\n---\n`);
+  assert.equal(deep.frontmatter.b, 2);
+  assert.ok(deep.errors.some((e) => /nested too deeply/.test(e)));
+  const long = parseNote(`---\na${' '.repeat(60000)}b\nc: 1\n---\n`);
+  assert.equal(long.frontmatter.c, 1);
+  assert.ok(Date.now() - t < 1000, `${Date.now() - t} ms`);
+  t = 0;
+});
+

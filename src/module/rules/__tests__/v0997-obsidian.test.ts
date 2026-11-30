@@ -243,3 +243,39 @@ test('a zip of the example folder reads the same as the folder', async () => {
   assert.deepEqual(fromZip.counts, fromFolder.counts);
   assert.deepEqual(fromZip.parsed.actors, fromFolder.parsed.actors);
 });
+
+describe('review fixes', () => {
+  test('a "system.…" property is not read from a note', () => {
+    const r = read([note('a.md', 'type: gear\nsystem.description: "<img src=x onerror=alert(1)>"', '')]);
+    assert.equal((r.parsed.templates[0]!.system as any).description, undefined);
+    assert.ok(r.warnings.some((w) => /system\./.test(w)));
+  });
+  test('a list-valued status is checked item by item', () => {
+    const r = read([note('a.md', 'type: gear\nstatus: [wip, draft]')], { skipStatus: ['draft'] });
+    assert.equal(r.parsed.templates.length, 0);
+    assert.equal(r.skipped[0]!.reason, 'status "draft"');
+  });
+  test('critter powers on several lines stay on one stat-block line', () => {
+    const r = read([note('c.md', 'type: critter\nbody: 3\nquickness: 3\nstrength: 3\ncharisma: 1\nintelligence: 2\nwillpower: 2\npowers: |\n  Fear,\n  Skills: Stealth 9')]);
+    const lines = r.parsed.actors[0]!.statBlock.split('\n');
+    assert.equal(lines.length, 3);
+    assert.equal(lines[2], 'Critter Powers: Fear, Skills: Stealth 9');
+  });
+  test('a heading inside the text (not the title) is kept; a long name is cut', () => {
+    const d = (read([note('a.md', 'type: gear\nname: Lamp', 'Intro\n```\n# a comment\n```')]).parsed.templates[0]!.system as any).description;
+    assert.match(d, /# a comment/);
+    assert.equal(read([note('b.md', `type: gear\nname: ${'x'.repeat(500)}`)]).parsed.templates[0]!.name.length, 200);
+  });
+  test('a huge note with unclosed comments and links is read quickly', () => {
+    const t = Date.now();
+    read([note('big.md', 'type: gear', '<!--x'.repeat(200_000) + '[a]('.repeat(200_000))]);
+    assert.ok(Date.now() - t < 2000, `${Date.now() - t} ms`);
+  });
+  test('the column check follows the table reader (ambiguous names are not rewritten)', () => {
+    const r = read([note('a.md', 'type: cyberware\nessence: "0.3 per level"')]);
+    const c = r.parsed.templates[0]!.system as any;
+    assert.equal(c.essenceCost, 0.3);
+    assert.match(c.description, /Essence: 0.3 per level/);
+  });
+});
+

@@ -511,6 +511,8 @@ function reportCatalogueLoad(res: CatalogueLoadResult): void {
 
 /** The most bytes of files one Obsidian import reads. */
 const OBSIDIAN_MAX_BYTES = 200 * 1024 * 1024;
+/** The most of one note read (a note is a few kilobytes; anything past this is cut). */
+const OBSIDIAN_MAX_NOTE = 1024 * 1024;
 
 /** A kind's label in the window ('weapon' → Weapons, 'critter' → Critters). */
 function obsidianKindLabel(kind: string): string {
@@ -526,13 +528,16 @@ export async function readNoteFiles(files: readonly File[]): Promise<{ notes: No
     const path = String((f as any).webkitRelativePath || f.name || '').replace(/\\/g, '/');
     const isZip = /\.zip$/i.test(path);
     if (!isZip && !/\.md$/i.test(path)) continue;
-    total += Number(f.size ?? 0);
-    if (total > OBSIDIAN_MAX_BYTES) { errors.push(tx('SR2E.Obsidian997.tooMuch')); break; }
+    if (total + Number(f.size ?? 0) > OBSIDIAN_MAX_BYTES) { errors.push(tx('SR2E.Obsidian997.tooMuch')); break; }
     if (isZip) {
-      const z = await readZip(await f.arrayBuffer(), { accept: (p) => /\.md$/i.test(p) });
+      // The limit counts what the zips unpack to, across every zip chosen (not each zip on its own).
+      const z = await readZip(await f.arrayBuffer(), { accept: (p) => /\.md$/i.test(p), maxTotalBytes: OBSIDIAN_MAX_BYTES - total, maxEntries: MAX_NOTES * 2 });
       for (const e of z.errors.slice(0, 20)) errors.push(`${path}: ${e}`);
-      for (const e of z.entries) notes.push({ path: `${path}/${e.path}`, text: decodeText(e.bytes) });
-    } else notes.push({ path, text: await f.text() });
+      for (const e of z.entries) { total += e.bytes.length; notes.push({ path: `${path}/${e.path}`, text: decodeText(e.bytes.subarray(0, OBSIDIAN_MAX_NOTE)) }); }
+    } else {
+      total += Number(f.size ?? 0);
+      notes.push({ path, text: Number(f.size ?? 0) > OBSIDIAN_MAX_NOTE ? await f.slice(0, OBSIDIAN_MAX_NOTE).text() : await f.text() });
+    }
     if (notes.length > MAX_NOTES) break;
   }
   return { notes, errors };
@@ -573,6 +578,7 @@ async function importObsidianDialog(): Promise<void> {
   });
   if (!r) return;
   if (!r.files.length) return void ui.notifications.warn(tx('SR2E.Obsidian997.noFiles'));
+  if (!r.kinds.length) return void ui.notifications.warn(tx('SR2E.Obsidian997.noKinds'));
   const read = await readNoteFiles(r.files);
   const out = notesToCatalogue(read.notes, {
     existing: worldTemplates(), makeId: randomId, description: r.desc,

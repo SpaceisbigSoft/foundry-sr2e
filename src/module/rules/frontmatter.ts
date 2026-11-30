@@ -53,7 +53,7 @@ export function parseNote(text: string, fileName = ''): ParsedNote {
       if (size > MAX_FRONTMATTER_CHARS) {
         errors.push(`The frontmatter is larger than ${MAX_FRONTMATTER_CHARS / 1024} KB; it was ignored.`);
       } else {
-        frontmatter = parseYamlSubset(fmLines, errors);
+        try { frontmatter = parseYamlSubset(fmLines, errors); } catch (e) { frontmatter = {}; errors.push(`the properties couldn't be read (${(e as Error)?.message ?? e})`); }
       }
     }
   }
@@ -88,7 +88,7 @@ function fileTitle(fileName: string): string {
 // ---------------------------------------------------------------- YAML subset
 
 /** A plain key, or a quoted one, then a colon at the end of the line or before whitespace. */
-const PLAIN_KEY = /^([\p{L}\p{N}_][\p{L}\p{N}_ .\-]*?)[ \t]*:(?:[ \t]+(.*))?$/u;
+const PLAIN_KEY = /^([\p{L}\p{N}_][\p{L}\p{N}_.\-]*(?:[ \t]+[\p{L}\p{N}_.\-]+)*)[ \t]*:(?:[ \t]+(.*))?$/u;
 const QUOTED_KEY = /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*')[ \t]*:(?:[ \t]+(.*))?$/;
 const BLOCK_SCALAR = /^([|>])([+-]?)[1-9]?[+-]?(?:[ \t]+#.*)?$/;
 
@@ -196,10 +196,12 @@ class Parser {
         this.pos++;
         const next = this.peek();
         if (next && next.indent > indent) {
+          if (depth >= 16) { this.err(next, 'nested too deeply; skipped'); this.skipUnder(next); out.push(null); continue; }
           out.push(isDash(next.text) ? this.list(depth + 1, next.indent) : this.map(depth + 1, next.indent));
         } else out.push(null);
         continue;
       }
+      if (isDash(item) && depth >= 16) { this.err(l, 'nested too deeply; skipped'); this.skipUnder(l); out.push(null); continue; }
       if (isDash(item)) {
         // "- - a": a list inside a list, read from a stand-in line at the inner dash.
         this.lines[this.pos] = { ...l, indent: l.indent + offset, text: item };

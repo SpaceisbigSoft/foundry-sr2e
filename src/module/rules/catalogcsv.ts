@@ -737,6 +737,12 @@ function resolveHeader(type: CatalogueType, header: string): Resolution | null {
   return tryKey(norm(header)) ?? tryKey(norm(header.replace(/\([^)]*\)|\[[^\]]*\]/g, '')));
 }
 
+/** v0.99.7: the plain column a header means for an item type (as the table reader resolves it), or null for a shorthand, a raw path or nothing. */
+export function resolveColumn(type: CatalogueType, header: string): CatalogueColumn | null {
+  const r = resolveHeader(type, header);
+  return r?.kind === 'column' ? r.spec : null;
+}
+
 function isCatalogueType(t: string): t is CatalogueType { return (CATALOGUE_TYPES as readonly string[]).includes(t); }
 
 const TYPE_WORDS: Record<string, { type: CatalogueType; preset?: Record<string, unknown> }> = (() => {
