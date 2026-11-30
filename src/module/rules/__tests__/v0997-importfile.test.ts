@@ -413,3 +413,32 @@ describe('v0.99.7 Import a file: the second review', () => {
     assert.equal(r.tables.length, 1);
   });
 });
+
+describe('v0.99.7 Import a file: a real master workbook\'s patterns', () => {
+  test('names under Subcategory beside a Category of section headings; the header repeated mid-sheet', () => {
+    const t = { ...csvTable('Category,Subcategory,Damage,Cost\nMELEE WEAPONS,ZZ Club,(STR+1)M,50\nMELEE WEAPONS,ZZ Blade,(STR+2)L,90\nCategory,Subcategory,Damage,Cost\nSPECIAL WEAPONS,ZZ Net Gun,6S,300', 'book.xlsx'), sheet: 'Weapons' };
+    assert.equal(t.rows.length, 3);
+    const p = planTable(t);
+    assert.equal(t.headers[p.nameColumn], 'Subcategory');
+    const r = tablesToCatalogue([{ table: t, plan: p }], { makeId });
+    assert.deepEqual(r.parsed.templates.map((x) => x.name), ['ZZ Club', 'ZZ Blade', 'ZZ Net Gun']);
+    assert.ok(r.parsed.templates.every((x) => x.type === 'weapon'));
+  });
+  test('Vehicle Name, a D tick under Drone?, any whole-date cell, Biowear-Genetech, Base Price', () => {
+    const v = { ...csvTable('Drone?,Template,Vehicle Name,Handling,Speed\nD,Rotor,ZZ Gnat,2025-04-08,60\n,Bike,ZZ Zip,3/4,150', 'book.xlsx'), sheet: 'Vehicle R2' };
+    const pv = planTable(v);
+    assert.equal(v.headers[pv.nameColumn], 'Vehicle Name');
+    const rv = tablesToCatalogue([{ table: v, plan: pv }], { makeId });
+    const gnat: any = rv.parsed.actors.find((a) => a.name === 'ZZ Gnat');
+    assert.equal(gnat.system.drone, true);
+    assert.equal(gnat.system.handling, 4);
+    assert.ok(!(rv.parsed.actors.find((a) => a.name === 'ZZ Zip') as any).system.drone);
+    const w = { ...csvTable('Name,Concealability\nZZ Cane,2025-02-09', 'book.xlsx'), sheet: 'Weapons' };
+    const rw = tablesToCatalogue([{ table: w, plan: planTable(w) }], { makeId });
+    assert.equal((rw.parsed.templates[0]!.system as any).concealability, 2);
+    const b = { ...csvTable('Category,Subcategory,Body Index,Base Price\nBIOWARE,ZZ Pump,1.25,60000¥', 'book.xlsx'), sheet: 'Biowear-Genetech' };
+    const rb = tablesToCatalogue([{ table: b, plan: planTable(b) }], { makeId });
+    assert.deepEqual([(rb.parsed.templates[0]!.system as any).bioware, (rb.parsed.templates[0]!.system as any).cost], [true, 60000]);
+    assert.equal(defaultKindFor({ source: 'x.xlsx', sheet: 'Cybertech' }), 'cyberware');
+  });
+});

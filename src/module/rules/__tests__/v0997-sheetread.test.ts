@@ -384,7 +384,8 @@ describe('v0.99.7 sheetread: .ods', () => {
   });
 
   test('filled repeats stop at the table limit', async () => {
-    const body = '<table:table table:name="Big"><table:table-row><table:table-cell><text:p>H</text:p></table:table-cell></table:table-row>'
+    // (Two header cells: a one-cell first row over wide rows reads as a title since the second review.)
+    const body = '<table:table table:name="Big"><table:table-row><table:table-cell><text:p>H</text:p></table:table-cell><table:table-cell><text:p>I</text:p></table:table-cell></table:table-row>'
       + '<table:table-row table:number-rows-repeated="1000000000"><table:table-cell table:number-columns-repeated="1000000000"><text:p>x</text:p></table:table-cell></table:table-row></table:table>';
     const t0 = Date.now();
     const r = await readOds(ods(body), 'big.ods');
