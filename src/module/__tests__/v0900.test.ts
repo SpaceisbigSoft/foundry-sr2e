@@ -19,7 +19,8 @@ describe('v0.90.0 release polish', () => {
     assert.ok(existsSync(join(ROOT, 'public', 'media', 'cover.jpg')) && existsSync(join(ROOT, 'docs', 'media', 'social.jpg')));
     // v0.90.1: the screenshots (the owner's, from the starter demo) ship with the system and show in the README.
     const shots = sys.media.filter((m: any) => m.type === 'screenshot');
-    assert.equal(shots.length, 2);
+    // 0.99.7: a third, setting up a campaign.
+    assert.equal(shots.length, 3);
     for (const m of shots) {
       const file = m.url.replace('systems/shadowrun2e_unified/', '');
       assert.ok(existsSync(join(ROOT, 'public', file)) && !existsSync(join(ROOT, 'docs', file)) && m.caption, m.url);
