@@ -20,7 +20,7 @@ function googleSheet(): string {
 <div class="ritz grid-container" dir="ltr"><table class="waffle" cellspacing="0" cellpadding="0">${head}<tbody>
 <tr style="height: 20px">${rn(1)}<td class="s0">Name</td><td class="s0">Damage</td><td class="s0">Cost</td><td class="s0">Notes</td></tr>
 <tr><th style="height:3px" class="freezebar-cell freezebar-horizontal-handle"></th><td class="freezebar-cell freezebar-horizontal"></td><td class="freezebar-cell freezebar-horizontal"></td><td class="freezebar-cell freezebar-horizontal"></td><td class="freezebar-cell freezebar-horizontal"></td></tr>
-<tr style="height: 20px">${rn(2)}<td class="s1">Ares Predator</td><td class="s1">9M</td><td class="s2">450&yen;</td><td class="s0 softmerge"><div class="softmerge-inner" style="width:97px;left:-1px">Heavy&nbsp;pistol &amp; <a href="https://example.com/x?a=1&amp;b=2">popular</a></div></td></tr>
+<tr style="height: 20px">${rn(2)}<td class="s1">Kestrel Sidearm</td><td class="s1">9M</td><td class="s2">450&yen;</td><td class="s0 softmerge"><div class="softmerge-inner" style="width:97px;left:-1px">Heavy&nbsp;pistol &amp; <a href="https://example.com/x?a=1&amp;b=2">popular</a></div></td></tr>
 <tr style="height: 20px">${rn(3)}<td class="s1" colspan="2">Combat knife (Str+2)L</td><td class="s2">30</td><td class="s0" rowspan="2">Line one<br>Line   two<br/>&lt;tag&gt; &quot;q&quot; &#39;s&#39; caf&eacute; &#x2014; &#8364;</td></tr>
 <tr style="height: 20px">${rn(4)}<td class="s1">Stun baton</td><td class="s1">6S</td><td class="s2"></td></tr>
 <tr style="height: 20px">${rn(6)}<td class="s1"><span style="font-weight:bold">Narcoject</span> pistol</td><td class="s1">Special</td><td class="s2">600</td><td class="s0"></td></tr>
@@ -48,7 +48,7 @@ describe('v0.99.7 htmlTables: Google Sheets export', () => {
   });
   test('softmerge div, links, entities, colspan, rowspan, <br>', () => {
     assert.deepEqual(cells(r.tables[0]!), [
-      ['Ares Predator', '9M', '450¥', 'Heavy pistol & popular'],
+      ['Kestrel Sidearm', '9M', '450¥', 'Heavy pistol & popular'],
       ['Combat knife (Str+2)L', '', '30', 'Line one\nLine two\n<tag> "q" \'s\' café — €'],
       ['Stun baton', '6S', '', ''],
       ['Narcoject pistol', 'Special', '600', ''],

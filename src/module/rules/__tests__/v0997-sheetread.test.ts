@@ -219,7 +219,7 @@ describe('v0.99.7 sheetread: helpers', () => {
 
 describe('v0.99.7 sheetread: .xlsx', () => {
   const SST = `<sst ${NS} count="4" uniqueCount="4"><si><t>Name</t></si><si><t xml:space="preserve">Cost </t></si>`
-    + `<si><r><rPr><b/></rPr><t>Ares </t></r><r><t>Predator</t></r><rPh sb="0" eb="1"><t>PHONETIC</t></rPh></si>`
+    + `<si><r><rPr><b/></rPr><t>Kestrel </t></r><r><t>Sidearm</t></r><rPh sb="0" eb="1"><t>PHONETIC</t></rPh></si>`
     + `<si><t>A &amp; B_x000D_C</t></si></sst>`;
 
   test('shared strings, rich text, inline strings, numbers, booleans and errors', async () => {
@@ -234,7 +234,7 @@ describe('v0.99.7 sheetread: .xlsx', () => {
     assert.equal(t.sheet, 'Gear');
     assert.deepEqual(grid(t), [
       ['Name', 'Cost', 'Flag', 'Err', 'Formula'],
-      ['Ares Predator', '0.1', 'TRUE', '', 'Namex'],
+      ['Kestrel Sidearm', '0.1', 'TRUE', '', 'Namex'],
       ['A & B\rC', '3', 'FALSE'],
     ]);
     assert.equal(t.headRow, 1);
@@ -358,7 +358,7 @@ describe('v0.99.7 sheetread: .ods', () => {
       + '<table:table-cell office:value-type="string"><text:p>Cost</text:p></table:table-cell>'
       + '<table:table-cell table:number-columns-repeated="16380"/></table:table-row>'
       + '<table:table-row table:number-rows-repeated="2"><table:table-cell table:number-columns-repeated="1024"/></table:table-row>'
-      + '<table:table-row><table:table-cell office:value-type="string"><text:p>Ares<text:s text:c="3"/>Predator<text:s/>II</text:p><text:p>line <text:span>two</text:span><text:tab/>t<text:line-break/>x</text:p><office:annotation><text:p>a comment</text:p></office:annotation></table:table-cell>'
+      + '<table:table-row><table:table-cell office:value-type="string"><text:p>Kestrel<text:s text:c="3"/>Sidearm<text:s/>II</text:p><text:p>line <text:span>two</text:span><text:tab/>t<text:line-break/>x</text:p><office:annotation><text:p>a comment</text:p></office:annotation></table:table-cell>'
       + '<table:table-cell office:value-type="float" office:value="0.1000000000000001"><text:p>0.10</text:p></table:table-cell>'
       + '<table:covered-table-cell/>'
       + '<table:table-cell office:value-type="currency" office:currency="USD" office:value="1500"><text:p>$1,500</text:p></table:table-cell></table:table-row>'
@@ -377,7 +377,7 @@ describe('v0.99.7 sheetread: .ods', () => {
     assert.deepEqual(r.tables.map((t) => t.sheet), ['Gear & Co', 'Second']);
     const t = r.tables[0]!;
     assert.deepEqual(t.headers, ['Name', '', '', 'Cost']);
-    assert.deepEqual(t.rows[0]!.cells, ['Ares   Predator II\nline two\tt\nx', '0.1', '', '1500']);
+    assert.deepEqual(t.rows[0]!.cells, ['Kestrel   Sidearm II\nline two\tt\nx', '0.1', '', '1500']);
     assert.deepEqual(t.rows[1]!.cells, ['2024-04-08', 'TRUE', '2024-04-08 13:45', 'rep']);
     assert.deepEqual(rowNums(t), [4, 5, 6, 7]);
     assert.deepEqual(r.tables[1]!.headers, ['FALSE', 'A']);

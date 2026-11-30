@@ -52,8 +52,8 @@ describe('v0.99.7 mdtable: finding tables', () => {
   });
 
   test('wiki-link aliases, with | and with \\|', () => {
-    const t = one(md('| Name | Skill |', '|---|---|', '| [[Ares Predator\\|Predator]] | [[Firearms|Guns]] |'));
-    assert.deepEqual(t.rows[0]!.cells, ['Predator', 'Guns']);
+    const t = one(md('| Name | Skill |', '|---|---|', '| [[Kestrel Sidearm\\|Kestrel]] | [[Firearms|Guns]] |'));
+    assert.deepEqual(t.rows[0]!.cells, ['Kestrel', 'Guns']);
   });
 
   test('tables in ``` and ~~~ fences are ignored; the one after is read', () => {
