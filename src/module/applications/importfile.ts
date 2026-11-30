@@ -18,6 +18,7 @@ import {
   type PlannedTable, type RememberedMapping, type TablePlan,
 } from '../rules/importmap.ts';
 import { looksLikeMangledFraction } from '../rules/sheetread.ts';
+import { addCount } from '../rules/importtable.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
 import { startProgress } from './progress.ts';
 import {
@@ -44,7 +45,7 @@ async function remember(list: readonly PlannedTable[]): Promise<void> {
   const all = { ...remembered() };
   const now = Date.now();
   // A table left unticked isn't remembered (its tab may share headers with one that was read).
-  for (const { table, plan } of list) { if (plan.skip) continue; const k = mappingKey(table.headers); all[k] = rememberPlan(table, plan, all[k] ?? null, now); }
+  for (const { table, plan } of list) { if (plan.skip) continue; const k = mappingKey(table.headers); all[k] = rememberPlan(table, plan, Object.hasOwn(all, k) ? all[k]! : null, now); }
   try { await (game as any).settings.set(SYSTEM.id, IMPORT_MAPPINGS_SETTING, pruneMappings(all)); } catch (e) { console.warn('sr2e | import a file: the column choices were not saved', e); }
 }
 
@@ -137,7 +138,7 @@ function readAll(s: Session) {
   for (const tp of parsed.templates) counts[tp.type] = (counts[tp.type] ?? 0) + 1;
   for (const a of parsed.actors) { const k = a.type === 'vehicle' ? 'vehicle' : a.critter ? 'critter' : a.type; counts[k] = (counts[k] ?? 0) + 1; }
   const unknown: Record<string, number> = { ...s.fixed.unknown };
-  for (const t of per) for (const [k, n] of Object.entries(t.unknownFields)) unknown[k] = (unknown[k] ?? 0) + n;
+  for (const t of per) for (const [k, n] of Object.entries(t.unknownFields)) addCount(unknown, k, n);
   const dupes = parsed.duplicates.map((d) => tx('SR2E.ImportFile997.duplicate', { thing: d }));
   return { parsed, counts, skipped: [...per.flatMap((t) => t.skipped), ...s.fixed.skipped], warnings: [...dupes, ...per.flatMap((t) => t.warnings), ...s.fixed.warnings], unknown };
 }
@@ -216,6 +217,23 @@ function summaryHtml(s: Session): string {
     ${unknown ? `<p class="hint">${tx('SR2E.ImportFile997.unknownColumns', { fields: unknown })}</p>` : ''}`;
 }
 
+/**
+ * v0.99.7 (audit): a reading that runs out of memory (files too large for the browser, past the import's own limits)
+ * says so in the window instead of breaking it.
+ */
+function tooLargeNotice(e: unknown): void {
+  console.error('sr2e | import a file: the files could not be read', e);
+  ui.notifications.error(tx('SR2E.App.ImportFile.tooLarge'), { permanent: true });
+}
+
+/** The summary, or a short "too large" note when reading the tables failed. */
+function safeSummary(s: Session): string {
+  try { return summaryHtml(s); } catch (e) {
+    console.error('sr2e | import a file: the summary could not be built', e);
+    return `<p class="sr2e-warn">${esc(tx('SR2E.App.ImportFile.tooLarge'))}</p>`;
+  }
+}
+
 function filesHtml(r: RoutedFiles): string {
   const parts: string[] = [];
   if (r.tables.length) parts.push(tx('SR2E.ImportFile997.foundTables', { n: r.tables.length }));
@@ -232,7 +250,7 @@ function filesHtml(r: RoutedFiles): string {
 function wire(root: HTMLElement, s: Session): void {
   const out = root.querySelector<HTMLElement>('.sr2e-importfile-summary');
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const later = () => { if (timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; if (out) out.innerHTML = summaryHtml(s); }, PREVIEW_DELAY_MS); };
+  const later = () => { if (timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; if (out) out.innerHTML = safeSummary(s); }, PREVIEW_DELAY_MS); };
   const redrawTable = (ti: number) => {
     const fs = root.querySelector<HTMLElement>(`fieldset.sr2e-importfile-table[data-table="${ti}"]`);
     const pt = s.planned[ti];
@@ -285,23 +303,29 @@ export async function importFileDialog(): Promise<void> {
   const choices = await chooseFiles();
   if (!choices) return;
   if (!choices.files.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.noFiles'));
-  const chosen = await readChosen(choices.files);
-  if (chosen.tooMuch) ui.notifications.warn(tx('SR2E.ImportFile997.tooMuch'));
-  if (!chosen.inputs.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.noneReadable'));
-  const routed = await routeFiles(chosen.inputs);
-  if (routed.errors.length) console.warn('sr2e | import a file, problems reading the files:', routed.errors);
+  let routed: RoutedFiles;
+  let s: Session;
+  try {
+    const chosen = await readChosen(choices.files);
+    if (chosen.tooMuch) ui.notifications.warn(tx('SR2E.ImportFile997.tooMuch'));
+    if (!chosen.inputs.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.noneReadable'));
+    routed = await routeFiles(chosen.inputs);
+    if (routed.errors.length) console.warn('sr2e | import a file, problems reading the files:', routed.errors);
+    // v0.99.7 (audit): a limit of the import stopped a read: say so plainly (the list of problems says which file).
+    if (routed.tooLarge) ui.notifications.warn(tx('SR2E.App.ImportFile.cutShort'), { permanent: true });
 
-  const notesOut = readNotesInOrder(routed, {
-    existing: worldTemplates(), makeId: randomId, description: choices.desc,
-    skipStatus: choices.skip.split(/[,;]/).map((x) => x.trim()).filter(Boolean),
-    only: choices.kinds.length === OBSIDIAN_KINDS.length ? [] : choices.kinds,
-  });
-  const mem = remembered();
-  const s: Session = {
-    routed, choices, cache: new Map(),
-    planned: routed.tables.map((table) => ({ table, plan: planTable(table, { remembered: mem[mappingKey(table.headers)] ?? null }) })),
-    fixed: { parts: notesOut.parts, skipped: notesOut.skipped, warnings: notesOut.warnings, unknown: notesOut.unknown, notes: notesOut.notes },
-  };
+    const notesOut = readNotesInOrder(routed, {
+      existing: worldTemplates(), makeId: randomId, description: choices.desc,
+      skipStatus: choices.skip.split(/[,;]/).map((x) => x.trim()).filter(Boolean),
+      only: choices.kinds.length === OBSIDIAN_KINDS.length ? [] : choices.kinds,
+    });
+    const mem = remembered();
+    s = {
+      routed, choices, cache: new Map(),
+      planned: routed.tables.map((table) => ({ table, plan: planTable(table, { remembered: Object.hasOwn(mem, mappingKey(table.headers)) ? mem[mappingKey(table.headers)]! : null }) })),
+      fixed: { parts: notesOut.parts, skipped: notesOut.skipped, warnings: notesOut.warnings, unknown: notesOut.unknown, notes: notesOut.notes },
+    };
+  } catch (e) { return void tooLargeNotice(e); }
   if (!routed.tables.length && !routed.notes.length && !routed.catalogues.length) {
     console.warn('sr2e | import a file: nothing to read.', { errors: routed.errors, skipped: routed.ignored, sheetsWithNoRows: routed.emptyTables });
     for (const e of routed.errors.slice(0, 3)) ui.notifications.warn(esc(e));
@@ -313,7 +337,7 @@ export async function importFileDialog(): Promise<void> {
     content: `<div class="sr2e-importfile-body">${filesHtml(routed)}
       ${s.planned.length ? `<p class="hint">${tx('SR2E.ImportFile997.matchHint')}</p>${shown}${s.planned.length > MAX_TABLES_SHOWN ? `<p class="hint">${tx('SR2E.ImportFile997.moreTables', { n: s.planned.length - MAX_TABLES_SHOWN })}</p>` : ''}
         <label class="sr2e-check"><input type="checkbox" name="remember" checked> ${tx('SR2E.ImportFile997.remember')}</label>` : ''}
-      <div class="sr2e-importfile-summary sr2e-cat-preview">${summaryHtml(s)}</div>
+      <div class="sr2e-importfile-summary sr2e-cat-preview">${safeSummary(s)}</div>
       <p class="hint">${tx('SR2E.Obsidian997.consoleHint')}</p></div>`,
     buttons: [
       { action: 'load', label: tx('SR2E.Obsidian997.load'), icon: 'fa-solid fa-file-arrow-up', default: true, callback: (_e: Event, b: any) => ({ go: 'load', remember: Boolean(b.form?.elements?.remember?.checked) }) },
@@ -329,7 +353,8 @@ export async function importFileDialog(): Promise<void> {
   if (!choice || typeof choice !== 'object') return;
   const go = (choice as any).go as string;
   if (s.planned.length && (choice as any).remember) await remember(s.planned);
-  const all = readAll(s);
+  let all: ReturnType<typeof readAll>;
+  try { all = readAll(s); } catch (e) { return void tooLargeNotice(e); }
   if (all.skipped.length) console.warn('sr2e | import a file, rows and notes left out:', all.skipped);
   if (all.warnings.length) console.warn('sr2e | import a file, values not read and other notes:', all.warnings);
   if (!all.parsed.templates.length && !all.parsed.actors.length && !all.parsed.kits.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.nothingYet'));

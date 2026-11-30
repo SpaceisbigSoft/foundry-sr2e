@@ -19,7 +19,11 @@ export interface ParsedNote {
 /** Frontmatter longer than this (in characters) is ignored, with an error. */
 export const MAX_FRONTMATTER_CHARS = 64 * 1024;
 
-/** Keys that are never created, so a note cannot reach an object's prototype. */
+/**
+ * Keys that are never created inside a nested map, so a note cannot reach an object's prototype. v0.99.7 (audit): a
+ * top-level property of these names is kept, as an own key (never written through the prototype), so it reads as
+ * the unknown property it is.
+ */
 const UNSAFE_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 
 /** One line of the frontmatter: its 1-based line number in the file, its indent and its text without the indent. */
@@ -74,10 +78,40 @@ function headingTitle(body: string): string | null {
       continue;
     }
     if (fence !== null) continue;
-    const m = /^\s{0,3}#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/.exec(line);
-    if (m && m[1]!.trim()) return m[1]!.trim();
+    const h = atxHeading(line, 1);
+    if (h && h.level === 1 && h.text.trim()) return h.text.trim();
   }
   return null;
+}
+
+/**
+ * v0.99.7 (audit): an ATX heading line ("## Title ##") as its level and text, or null; what
+ * /^\s{0,3}(#{1,maxLevel})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/ gives, without its quadratic time on a long line of spaces.
+ */
+export function atxHeading(line: string, maxLevel = 6): { level: number; text: string } | null {
+  const s = String(line ?? '');
+  let i = 0;
+  while (i < 3 && i < s.length && /\s/.test(s[i]!)) i++;
+  // (Up to three of JavaScript's spaces, then the marks: "\s{0,3}#" never needs fewer, as no space is a "#".)
+  if (s[i] !== '#') return null;
+  let j = i;
+  while (s[j] === '#') j++;
+  const level = j - i;
+  if (level > maxLevel || (s[j] !== ' ' && s[j] !== '\t')) return null;
+  while (s[j] === ' ' || s[j] === '\t') j++;
+  // "." matches no line terminator: a line holding one is not a heading.
+  for (let k = j; k < s.length; k++) { const c = s.charCodeAt(k); if (c === 10 || c === 13 || c === 0x2028 || c === 0x2029) return null; }
+  let end = s.length;
+  while (end > j && (s[end - 1] === ' ' || s[end - 1] === '\t')) end--;
+  // A closing run of "#" after a space or tab is not part of the text.
+  let h = end;
+  while (h > j && s[h - 1] === '#') h--;
+  if (h < end && h > j && (s[h - 1] === ' ' || s[h - 1] === '\t')) {
+    let t = h;
+    while (t > j && (s[t - 1] === ' ' || s[t - 1] === '\t')) t--;
+    end = t;
+  }
+  return { level, text: s.slice(j, end) };
 }
 
 /** A file name without its folders and without a `.md` extension. */
@@ -159,9 +193,10 @@ class Parser {
       this.pos++;
 
       const value = this.valueAfterKey(l, rest, depth);
-      if (UNSAFE_KEYS.has(key)) { this.err(l, `the key "${key}" is not allowed; ignored`); continue; }
+      if (UNSAFE_KEYS.has(key) && depth > 0) { this.err(l, `the key "${key}" is not allowed; ignored`); continue; }
       if (Object.hasOwn(out, key)) this.err(l, `the key "${key}" appears twice; the last one is used`);
-      out[key] = value;
+      // An own key whatever its name ("__proto__" assigned would set the object's prototype).
+      Object.defineProperty(out, key, { value, writable: true, enumerable: true, configurable: true });
     }
   }
 

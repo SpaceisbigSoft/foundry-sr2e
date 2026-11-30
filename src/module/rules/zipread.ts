@@ -10,9 +10,9 @@
 export interface ZipEntry { path: string; bytes: Uint8Array }
 
 export interface ReadZipOptions {
-  /** The most central-directory records read (files and folders); more stops the read with an error. Default 20000. */
+  /** The most central-directory records read (files and folders); more stops the read with an error. Default 20000; 0 reads none. */
   maxEntries?: number;
-  /** The most uncompressed bytes returned in all; more stops the read with an error. Default 200 MB. */
+  /** The most uncompressed bytes returned in all; more stops the read with an error. Default 200 MB; 0 returns only empty files. */
   maxTotalBytes?: number;
   /** Only entries whose (cleaned) path this accepts are decompressed and returned. */
   accept?: (path: string) => boolean;
@@ -84,8 +84,8 @@ async function read(data: ArrayBuffer | Uint8Array, opts: ReadZipOptions, entrie
   if (!u8) { errors.push('Not a ZIP archive (no data).'); return; }
   const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   const len = u8.byteLength;
-  const maxEntries = positive(opts.maxEntries, ZIP_DEFAULT_MAX_ENTRIES);
-  const maxTotal = positive(opts.maxTotalBytes, ZIP_DEFAULT_MAX_TOTAL_BYTES);
+  const maxEntries = limitOf(opts.maxEntries, ZIP_DEFAULT_MAX_ENTRIES);
+  const maxTotal = limitOf(opts.maxTotalBytes, ZIP_DEFAULT_MAX_TOTAL_BYTES);
   const accept = typeof opts.accept === 'function' ? opts.accept : null;
 
   const eocd = findEocd(view, len);
@@ -230,8 +230,10 @@ function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-function positive(v: unknown, dflt: number): number {
-  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : dflt;
+/** A limit as given (0 or less: none left), or the default when none is given. */
+function limitOf(v: unknown, dflt: number): number {
+  // v0.99.7 (audit): a budget used up elsewhere (0) means nothing more, not the default.
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : dflt;
 }
 
 function formatBytes(n: number): string {

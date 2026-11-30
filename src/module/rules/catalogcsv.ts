@@ -1038,7 +1038,10 @@ export interface CatalogueActor {
 export const MAX_CATALOGUE_CHARS = 30_000_000;
 export const MAX_STATBLOCK_CHARS = 20_000;
 /** The most entries read from one file (far above any real catalogue); the rest are left out and reported. */
-export const MAX_CATALOGUE_ENTRIES = { templates: 20_000, actors: 5_000, itemsPerActor: 500 } as const;
+export const MAX_CATALOGUE_ENTRIES = { templates: 20_000, actors: 5_000, itemsPerActor: 500, kits: 500, linesPerKit: 60 } as const;
+/** v0.99.7 (audit): the most characters (as JSON) of one starter kit, and of all a file's kits (they are kept in a world setting). */
+export const MAX_KIT_CHARS = 100_000;
+export const MAX_KITS_CHARS = 5_000_000;
 
 /** The whole catalogue (world templates, starter kits and, v0.84.0, actors) as pretty JSON for another world. */
 export function catalogueToJson(c: { templates: readonly ItemTemplate[]; kits: readonly unknown[]; actors?: readonly CatalogueActor[]; exportedAt: string | number; systemVersion: string }): string {
@@ -1085,9 +1088,24 @@ export function parseCatalogueJson(text: string): { templates: ItemTemplate[]; k
   }
   if (data.kits !== undefined && !Array.isArray(data.kits)) out.errors.push('"kits" is not a list.');
   if (Array.isArray(data.kits)) {
-    data.kits.forEach((k: unknown, i: number) => {
+    // v0.99.7 (audit): kits are counted and sized (a world setting holds them), and their lines' item types checked.
+    if (data.kits.length > MAX_CATALOGUE_ENTRIES.kits) out.errors.push(`Only the first ${MAX_CATALOGUE_ENTRIES.kits} kits are read.`);
+    let kitChars = 0;
+    data.kits.slice(0, MAX_CATALOGUE_ENTRIES.kits).forEach((k: unknown, i: number) => {
       if (!isPlainObject(k) || typeof k.name !== 'string' || !Array.isArray(k.lines)) { out.errors.push(`Kit ${i + 1}: needs a name and a list of lines.`); return; }
-      out.kits.push(k);
+      if (kitChars === Infinity) return;
+      const label = `Kit ${i + 1} ("${k.name.slice(0, 80)}")`;
+      if (k.lines.length > MAX_CATALOGUE_ENTRIES.linesPerKit) out.errors.push(`${label}: only the first ${MAX_CATALOGUE_ENTRIES.linesPerKit} lines are read.`);
+      // A line is an item: an object whose type (when it gives one) is an item type.
+      const lines = k.lines.slice(0, MAX_CATALOGUE_ENTRIES.linesPerKit).filter((l: unknown) => isPlainObject(l) && (l.type === undefined || (typeof l.type === 'string' && isCatalogueType(l.type))));
+      const bad = Math.min(k.lines.length, MAX_CATALOGUE_ENTRIES.linesPerKit) - lines.length;
+      if (bad) out.errors.push(`${label}: ${bad} line${bad === 1 ? ' is' : 's are'} not an item (no item type); left out.`);
+      const kit = lines.length === k.lines.length ? k : { ...k, lines };
+      const size = JSON.stringify(kit).length;
+      if (size > MAX_KIT_CHARS) { out.errors.push(`${label}: too large (over ${MAX_KIT_CHARS.toLocaleString('en')} characters); left out.`); return; }
+      if (kitChars + size > MAX_KITS_CHARS) { out.errors.push(`${label}: the kits together are over ${MAX_KITS_CHARS.toLocaleString('en')} characters; this and the later kits are left out.`); kitChars = Infinity; return; }
+      kitChars += size;
+      out.kits.push(kit);
     });
   }
   if (data.actors !== undefined && !Array.isArray(data.actors)) out.errors.push('"actors" is not a list.');
@@ -1269,9 +1287,10 @@ export function catalogueFolderPath(a: { type: string; system?: Record<string, u
   const s = (a.system ?? {}) as Record<string, unknown>;
   if (a.type === 'vehicle') {
     const cat = String(s['category'] ?? '');
-    return s['drone'] ? ['drones', DRONE_FOLDER[cat] ?? 'otherDrones'] : ['vehicles', VEHICLE_FOLDER[cat] ?? 'otherVehicles'];
+    // v0.99.7 (audit): own keys only (a category "constructor" is no folder).
+    return s['drone'] ? ['drones', own(DRONE_FOLDER, cat) ?? 'otherDrones'] : ['vehicles', own(VEHICLE_FOLDER, cat) ?? 'otherVehicles'];
   }
-  if (a.type === 'spirit') return ['spirits', SPIRIT_FOLDER[String(s['spiritKind'] ?? '')] ?? 'otherSpirits'];
+  if (a.type === 'spirit') return ['spirits', own(SPIRIT_FOLDER, String(s['spiritKind'] ?? '')) ?? 'otherSpirits'];
   if (a.type === 'npc') return a.critter ? ['critters'] : ['npcs'];
   return ['other'];
 }

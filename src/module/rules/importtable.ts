@@ -23,6 +23,38 @@ export interface ImportTable {
   seq?: number;
   /** From a web page: its cells are text already (the HTML reader decoded their entities). */
   fromHtml?: boolean;
+  /** v0.99.7 (audit): a table in a Markdown note: its rows are read as notes are (no raw `system.…` columns). */
+  fromMarkdown?: boolean;
+}
+
+/**
+ * v0.99.7 (audit): what one import may still read, shared by every reader and decremented as they go: the bytes
+ * unpacked (zips and the workbooks inside them), the files taken out of zips, the cells, and the characters (cell
+ * text, as the rows' notes will hold it). `tooLarge` is set when a limit stopped a read.
+ */
+export interface ImportBudget { bytes: number; entries: number; cells: number; chars: number; tooLarge?: boolean }
+
+/**
+ * v0.99.7 (audit): `o[k] += n` for a count keyed by data ("constructor", "__proto__" and the like are counted as
+ * the names they are, never read from or written through the object's prototype).
+ */
+export function addCount(o: Record<string, number>, k: string, n: number): void {
+  const was = Object.hasOwn(o, k) ? o[k]! : 0;
+  Object.defineProperty(o, k, { value: was + n, writable: true, enumerable: true, configurable: true });
+}
+
+/**
+ * v0.99.7 (audit): about how many characters a table's rows become as notes: each filled cell's text, its header
+ * (a note repeats it on every row) and a few for the quotes. What the character budget counts.
+ */
+export function tableChars(t: Pick<ImportTable, 'headers' | 'rows'>): number {
+  const head = t.headers.map((h) => String(h ?? '').length + 8);
+  let n = 0;
+  for (const r of t.rows) {
+    n += 40;
+    for (let i = 0; i < r.cells.length; i++) { const c = r.cells[i]; if (c) n += c.length + (head[i] ?? 8); }
+  }
+  return n;
 }
 
 /** Header words that name things, in the languages people write their sheets in (compared without case or accents). */

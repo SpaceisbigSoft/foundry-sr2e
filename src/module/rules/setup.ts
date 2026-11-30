@@ -19,6 +19,10 @@ export const KIT_STATE_FIELDS = ['installed', 'worn', 'active', 'bonded', 'loade
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const KIT_MAX_LINES = 60;
+/** v0.99.7 (audit): the most kits a world keeps (a catalogue file may bring many), and the longest name and notes. */
+export const KITS_MAX = 500;
+const KIT_MAX_NAME = 200;
+const KIT_MAX_NOTES = 4000;
 
 /** A clean copy of an item's system data for a kit (state fields dropped). */
 export function kitSystem(system: unknown): Record<string, unknown> {
@@ -38,7 +42,7 @@ export function kitAmountOf(type: string, system: Record<string, unknown>): numb
 export function normalizeKitLine(raw: unknown, allowedTypes?: readonly string[]): KitLine | null {
   if (!isObj(raw)) return null;
   const type = String(raw['type'] ?? '').trim();
-  const name = String(raw['name'] ?? '').trim();
+  const name = String(raw['name'] ?? '').trim().slice(0, KIT_MAX_NAME);
   if (!type || !name) return null;
   if (allowedTypes && !allowedTypes.includes(type)) return null;
   const system = kitSystem(raw['system']);
@@ -50,11 +54,12 @@ export function normalizeKitLine(raw: unknown, allowedTypes?: readonly string[])
 /** A kit from stored data (setting, catalogue file), or null. Lines that aren't items are dropped. */
 export function normalizeKit(raw: unknown, makeId: () => string, allowedTypes?: readonly string[]): StarterKit | null {
   if (!isObj(raw)) return null;
-  const name = String(raw['name'] ?? '').trim();
+  const name = typeof raw['name'] === 'string' || typeof raw['name'] === 'number' ? String(raw['name']).trim().slice(0, KIT_MAX_NAME) : '';
   if (!name) return null;
-  const lines = (Array.isArray(raw['lines']) ? raw['lines'] : []).map((l) => normalizeKitLine(l, allowedTypes)).filter((l): l is KitLine => Boolean(l)).slice(0, KIT_MAX_LINES);
-  const id = String(raw['id'] ?? '').trim() || makeId();
-  return { id, name, notes: String(raw['notes'] ?? ''), lines };
+  // (Only the lines kept are read: a stored kit's list may be long.)
+  const lines = (Array.isArray(raw['lines']) ? raw['lines'].slice(0, KIT_MAX_LINES * 4) : []).map((l) => normalizeKitLine(l, allowedTypes)).filter((l): l is KitLine => Boolean(l)).slice(0, KIT_MAX_LINES);
+  const id = typeof raw['id'] === 'string' || typeof raw['id'] === 'number' ? String(raw['id']).trim().slice(0, 100) || makeId() : makeId();
+  return { id, name, notes: typeof raw['notes'] === 'string' ? raw['notes'].slice(0, KIT_MAX_NOTES) : '', lines };
 }
 
 /**
@@ -113,14 +118,29 @@ export function kitPrice(kit: StarterKit, actorType = 'character'): { nuyen: num
   return { nuyen: plan.nuyen, unpriced };
 }
 
-/** Kits merged into a list: same name replaced (keeping the old id) or skipped. */
+/**
+ * Kits merged into a list: same name replaced (keeping the old id) or skipped. v0.99.7 (audit): names and ids are
+ * looked up in maps (not a search of the list per kit), and a kit that would take the list past KITS_MAX is skipped.
+ */
 export function mergeKits(existing: readonly StarterKit[], incoming: readonly StarterKit[], mode: 'replace' | 'skip', makeId: () => string = () => Math.random().toString(36).slice(2, 12)): { list: StarterKit[]; added: number; replaced: number; skipped: number } {
   const list = existing.map((k) => ({ ...k }));
+  const byName = new Map<string, number>();
+  const ids = new Set<string>();
+  list.forEach((k, i) => { const n = k.name.toLowerCase(); if (!byName.has(n)) byName.set(n, i); ids.add(k.id); });
   let added = 0, replaced = 0, skipped = 0;
   for (const k of incoming) {
-    const i = list.findIndex((x) => x.name.toLowerCase() === k.name.toLowerCase());
-    // A new kit whose id is taken (renamed since the file was saved) gets a fresh one.
-    if (i < 0) { let id = k.id; while (!id || list.some((x) => x.id === id)) id = makeId(); list.push({ ...k, id }); added++; continue; }
+    const i = byName.get(k.name.toLowerCase());
+    if (i === undefined) {
+      if (list.length >= KITS_MAX) { skipped++; continue; }
+      // A new kit whose id is taken (renamed since the file was saved) gets a fresh one.
+      let id = k.id;
+      for (let tries = 0; !id || ids.has(id); tries++) id = tries < 100 ? makeId() : `${makeId()}-${tries}`;
+      byName.set(k.name.toLowerCase(), list.length);
+      ids.add(id);
+      list.push({ ...k, id });
+      added++;
+      continue;
+    }
     if (mode === 'skip') { skipped++; continue; }
     list[i] = { ...k, id: list[i]!.id };
     replaced++;

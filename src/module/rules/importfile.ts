@@ -14,8 +14,8 @@ import { detectDelimiter, parseCatalogueJson, parseRecords, CATALOGUE_FORMAT, ty
 import type { ItemTemplate } from './items.ts';
 import { parseNote } from './frontmatter.ts';
 import { notesToCatalogue, noteDescription, MAX_NOTES, type NoteFile, type ObsidianOptions } from './obsidian.ts';
-import { tableFromRows, NAME_HEADER_WORDS, MAX_TABLE_COLUMNS, type ImportTable } from './importtable.ts';
-import { readOds, readXlsx, sniffSpreadsheet } from './sheetread.ts';
+import { tableFromRows, tableChars, addCount, NAME_HEADER_WORDS, MAX_TABLE_COLUMNS, type ImportBudget, type ImportTable } from './importtable.ts';
+import { readOds, readXlsx, sniffSpreadsheetKind } from './sheetread.ts';
 import { markdownTables, noteHasTable } from './mdtable.ts';
 import { jsonToTables } from './jsonrecords.ts';
 import { htmlTables } from './htmltable.ts';
@@ -37,6 +37,8 @@ export interface RoutedFiles {
   /** Sheets and tables with a header row and nothing under it (left out: blank templates, a cover tab). */
   emptyTables: number;
   errors: string[];
+  /** v0.99.7 (audit): one of the import's limits (bytes, zip entries, cells, characters) stopped a read. */
+  tooLarge: boolean;
 }
 
 /** The extensions the window offers (the file picker's accept list). */
@@ -46,11 +48,25 @@ export const IMPORT_MAX_BYTES = 200 * 1024 * 1024;
 /** The most characters of one text file read. */
 export const IMPORT_MAX_TEXT = 30_000_000;
 /** The most of one Markdown note read (the notes import's limit). */
-const MAX_NOTE = 1024 * 1024;
+export const MAX_NOTE = 1024 * 1024;
 /** The most cells read from all the files together. */
 export const IMPORT_MAX_CELLS = 4_000_000;
-/** The most files read from zips in all. */
-const MAX_ZIP_ENTRIES = 40_000;
+/**
+ * v0.99.7 (audit): the most characters of table text read from all the files together, counted as the rows' notes
+ * hold it (each filled cell with its header). A few KB of spreadsheet can repeat a long cell millions of times.
+ */
+export const IMPORT_MAX_CHARS = 32_000_000;
+/** The most files read from zips in all (the parts of the workbooks inside them included). */
+export const MAX_ZIP_ENTRIES = 40_000;
+
+/** v0.99.7 (audit): the limits of one import; `routeFiles` takes lower ones (the tests' small files). */
+export interface ImportLimits { bytes: number; text: number; note: number; cells: number; chars: number; zipEntries: number }
+export const IMPORT_LIMITS: Readonly<ImportLimits> = Object.freeze({
+  bytes: IMPORT_MAX_BYTES, text: IMPORT_MAX_TEXT, note: MAX_NOTE, cells: IMPORT_MAX_CELLS, chars: IMPORT_MAX_CHARS, zipEntries: MAX_ZIP_ENTRIES,
+});
+
+/** A size for a message: "200 MB", or bytes below 1 MB (the tests' small limits). */
+const sizeText = (n: number) => (n >= 1024 * 1024 ? `${Math.round(n / 1024 / 1024)} MB` : `${n.toLocaleString('en')} bytes`);
 
 const ext = (path: string) => (/\.([a-z0-9]+)$/i.exec(path)?.[1] ?? '').toLowerCase();
 
@@ -79,30 +95,54 @@ function noteHasType(body: string): boolean {
   return Object.keys(fm).some((k) => ['type', 'sr2etype', 'sr2e_type'].includes(k.toLowerCase().replace(/[^a-z0-9_]/g, '')));
 }
 
-/** Route the chosen files (zips opened) to their readers. Never throws for bad input. */
-export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFiles> {
-  const out: RoutedFiles = { tables: [], notes: [], noteSeq: [], catalogues: [], ignored: [], emptyTables: 0, errors: [] };
+/**
+ * Route the chosen files (zips opened) to their readers. Never throws for bad input. One budget is shared by every
+ * file, zip and workbook (rules/importtable.ts `ImportBudget`); `limits` lowers the import's limits.
+ */
+export async function routeFiles(files: readonly InputFile[], opts: { limits?: Partial<ImportLimits> } = {}): Promise<RoutedFiles> {
+  const lim: ImportLimits = { ...IMPORT_LIMITS, ...(opts.limits ?? {}) };
+  const out: RoutedFiles = { tables: [], notes: [], noteSeq: [], catalogues: [], ignored: [], emptyTables: 0, errors: [], tooLarge: false };
   let seq = 0;
-  // v0.99.7 review (H2): a cell budget across every file, as each workbook has its own.
-  let cellsLeft = IMPORT_MAX_CELLS;
-  let budgetTold = false;
+  // v0.99.7 review (H2), audit: the cells, characters, bytes and zip entries across every file, as each workbook has its own.
+  const budget: ImportBudget = { bytes: lim.bytes, entries: lim.zipEntries, cells: lim.cells, chars: lim.chars };
+  let cellsTold = false;
+  let charsTold = false;
   const addTables = (list: readonly ImportTable[]) => {
     for (const t of list) {
       if (!t.rows.length) { out.emptyTables++; continue; }
       // One column with no name in its header: a tab of notes (a workbook's "Read me"), not a list of things.
       if (t.headers.length < 2 && !NAME_HEADER_WORDS.has(String(t.headers[0] ?? '').toLowerCase().replace(/[^a-z]/g, ''))) { if (out.ignored.length < 200) out.ignored.push(`${t.source}${t.sheet ? ` (${t.sheet})` : ''}`); continue; }
+      const where = `${t.source}${t.sheet ? ` (${t.sheet})` : ''}`;
       const n = t.rows.length * Math.max(1, t.headers.length);
-      if (n > cellsLeft) {
-        if (!budgetTold) { budgetTold = true; out.errors.push(`More than ${IMPORT_MAX_CELLS.toLocaleString('en')} cells in all; ${t.source}${t.sheet ? ` (${t.sheet})` : ''} and the tables after it were not read.`); }
+      if (n > budget.cells) {
+        out.tooLarge = true;
+        if (!cellsTold) { cellsTold = true; out.errors.push(`More than ${lim.cells.toLocaleString('en')} cells in all; ${where} and the tables after it were not read.`); }
+        // (As the message says: a smaller table after it isn't read either.)
+        budget.cells = 0;
         continue;
       }
-      cellsLeft -= n;
+      let c = tableChars(t);
+      if (c > budget.chars) {
+        // The rows that fit are read; the rest of the table and the tables after it are not.
+        out.tooLarge = true;
+        let keep = 0;
+        let used = 0;
+        while (keep < t.rows.length) { const r = tableChars({ headers: t.headers, rows: [t.rows[keep]!] }); if (used + r > budget.chars) break; used += r; keep++; }
+        if (!charsTold) {
+          charsTold = true;
+          out.errors.push(`More than ${lim.chars.toLocaleString('en')} characters of text in all; ${keep ? `only the first ${keep} rows of ${where} were read, and` : `${where} and`} the tables after it were not read. The files are too large: split them, or leave out repeated or very long cells.`);
+        }
+        budget.chars = 0;
+        if (!keep) continue;
+        t.rows = t.rows.slice(0, keep);
+        c = used;
+      }
+      budget.cells -= n;
+      budget.chars -= c;
       t.seq = seq;
       out.tables.push(t);
     }
   };
-  let total = 0;
-  let zipEntries = 0;
   const one = async (path: string, bytes: Uint8Array, inZip: boolean): Promise<void> => {
     const e = ext(path);
     seq++;
@@ -111,22 +151,33 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
     if (e === 'zip') {
       if (inZip) { out.ignored.push(path); return; }
       seq--; // the zip's files take the places, in the zip's order
+      // v0.99.7 (audit): the earlier zips used up the entries or bytes: this one isn't opened (0 is none left, not the default).
+      if (budget.entries <= 0 || budget.bytes <= 0) {
+        out.tooLarge = true;
+        out.errors.push(`${path}: not opened; the files before it used up what one import may read (${budget.entries <= 0 ? `${lim.zipEntries.toLocaleString('en')} files from zips` : sizeText(lim.bytes)}).`);
+        return;
+      }
       const z = await readZip(bytes, {
         // A zip inside is listed as skipped (only one level is opened).
         accept: (p) => IMPORT_EXTENSIONS.some((x) => p.toLowerCase().endsWith(x)),
-        maxTotalBytes: Math.max(0, IMPORT_MAX_BYTES - total), maxEntries: MAX_ZIP_ENTRIES - zipEntries,
+        maxTotalBytes: budget.bytes, maxEntries: budget.entries,
       });
       for (const err of z.errors.slice(0, 20)) out.errors.push(`${path}: ${err}`);
-      zipEntries += z.entries.length;
-      for (const en of z.entries) { total += en.bytes.length; await one(`${path}/${en.path}`, en.bytes, true); }
+      if (z.errors.some((x) => /reading stopped/.test(x))) out.tooLarge = true;
+      budget.entries -= z.entries.length;
+      for (const en of z.entries) { budget.bytes -= en.bytes.length; await one(`${path}/${en.path}`, en.bytes, true); }
       return;
     }
-    if (e === 'xls' || ((e === 'xlsx' || e === 'ods') && sniffSpreadsheet(bytes) === 'xls')) {
+    // The kind a workbook really is (a .xlsx saved by another program as .ods, or the other way round).
+    const sniffed = e === 'xlsx' || e === 'ods' ? sniffSpreadsheetKind(bytes) : null;
+    if (e === 'xls' || sniffed === 'xls') {
       out.errors.push(`${path}: an old Excel workbook (.xls) can't be read here; save it as .xlsx or .csv and choose that.`);
       return;
     }
     if (e === 'xlsx' || e === 'ods') {
-      const r = e === 'xlsx' ? await readXlsx(bytes, path) : await readOds(bytes, path);
+      const xlsx = sniffed === 'xlsx' || sniffed === 'ods' ? sniffed === 'xlsx' : e === 'xlsx';
+      const r = xlsx ? await readXlsx(bytes, path, budget) : await readOds(bytes, path, budget);
+      if (budget.tooLarge) out.tooLarge = true;
       addTables(r.tables);
       out.errors.push(...r.errors);
       if (!r.tables.length && !r.errors.length) out.errors.push(`${path}: no sheet has anything in it.`);
@@ -135,15 +186,15 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
     if (e === 'csv' || e === 'tsv' || e === 'txt') {
       // A readme or licence beside the data (a shared folder's) isn't a table.
       if (/^(readme|read me|read_me|licen[cs]e|changelog|changes|notes?)(\.txt)$/.test(base) && e === 'txt') { out.ignored.push(path); return; }
-      if (bytes.length > IMPORT_MAX_TEXT) out.errors.push(`${path}: only the first ${IMPORT_MAX_TEXT.toLocaleString('en')} bytes were read.`);
-      const t = delimitedTable(path, text(bytes), e === 'tsv', out.errors);
+      if (bytes.length > lim.text) out.errors.push(`${path}: only the first ${lim.text.toLocaleString('en')} bytes were read.`);
+      const t = delimitedTable(path, text(bytes, lim.text), e === 'tsv', out.errors);
       // A .txt of plain prose reads as one column with no name in its header: not a table.
       if (t && e === 'txt' && t.headers.length < 2 && !NAME_HEADER_WORDS.has(t.headers[0]?.toLowerCase().replace(/[^a-z]/g, '') ?? '')) { out.ignored.push(path); return; }
       if (t) addTables([t]); else out.errors.push(`${path}: nothing in it.`);
       return;
     }
     if (e === 'json' || e === 'jsonl' || e === 'ndjson') {
-      const body = text(bytes);
+      const body = text(bytes, lim.text);
       if (body.slice(0, 4096).includes(`"${CATALOGUE_FORMAT}"`)) { out.catalogues.push({ path, parsed: parseCatalogueJson(body), seq }); return; }
       const r = jsonToTables(body, path);
       addTables(r.tables);
@@ -158,7 +209,7 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
       // A web page's tables (Google Sheets' "Web page" download: one page per tab, named by the tab).
       // The page's own names (a caption, the heading above) first; one unnamed table takes the page's name (each tab
       // of Google's export is one page named after it).
-      const r = htmlTables(text(bytes), path);
+      const r = htmlTables(text(bytes, lim.text), path);
       const page = (path.split('/').pop() ?? path).replace(/\.html?$/i, '');
       for (const t of r.tables) { t.fromHtml = true; if (!t.sheet && r.tables.length === 1) t.sheet = page; }
       addTables(r.tables);
@@ -166,9 +217,12 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
       return;
     }
     if (e === 'md') {
-      const body = text(bytes, MAX_NOTE);
+      if (bytes.length > lim.note) out.errors.push(`${path}: only the first ${lim.note.toLocaleString('en')} bytes of the note were read.`);
+      const body = text(bytes, lim.note);
       if (!noteHasType(body) && noteHasTable(body)) {
         const r = markdownTables(body, path, { noteName: noteName(path) });
+        // v0.99.7 (audit): a note's table is read as notes are (rules/obsidian.ts): no raw "system.…" columns.
+        for (const t of r.tables) t.fromMarkdown = true;
         // One thing written as a stats table: the note's own text (without the table) is its description.
         if (r.tables.length === 1 && r.tables[0]!.rows.length === 1 && !r.tables[0]!.headers.some((h) => /^desc(ription)?$/i.test(h.trim()))) {
           const prose = noteDescription(parseNote(body, '').body.split('\n').filter((l) => !/^\s*\|/.test(l)).join('\n'));
@@ -185,10 +239,11 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
     if (out.ignored.length < 200) out.ignored.push(path);
   };
   for (const f of files) {
-    if (total + f.bytes.length > IMPORT_MAX_BYTES) { out.errors.push(`Only the first ${IMPORT_MAX_BYTES / 1024 / 1024} MB of files were read.`); break; }
-    if (ext(f.path) !== 'zip') total += f.bytes.length;
+    if (f.bytes.length > budget.bytes) { out.tooLarge = true; out.errors.push(`Only the first ${sizeText(lim.bytes)} of files were read.`); break; }
+    if (ext(f.path) !== 'zip') budget.bytes -= f.bytes.length;
     await one(f.path.replace(/\\/g, '/'), f.bytes, false);
   }
+  if (budget.tooLarge) out.tooLarge = true;
   return out;
 }
 
@@ -259,18 +314,18 @@ export function combineInOrder(parts: readonly OrderedPart[]): ParsedCatalogue &
  * The notes read one by one (each its own part, so its place in the import counts), with the notes reader's report
  * summed: what each kind made, the notes left out, the values not read, the properties no field uses.
  */
-export function readNotesInOrder(routed: Pick<RoutedFiles, 'notes' | 'noteSeq'>, opts: ObsidianOptions) {
+export function readNotesInOrder(routed: Pick<RoutedFiles, 'notes' | 'noteSeq'>, opts: ObsidianOptions, maxNotes = MAX_NOTES) {
   const parts: OrderedPart[] = [];
   const skipped: Array<{ path: string; reason: string }> = [];
   const warnings: string[] = [];
   const unknown: Record<string, number> = {};
-  if (routed.notes.length > MAX_NOTES) warnings.push(`Only the first ${MAX_NOTES} notes are read.`);
-  routed.notes.slice(0, MAX_NOTES).forEach((note, i) => {
+  if (routed.notes.length > maxNotes) warnings.push(`Only the first ${maxNotes} notes are read.`);
+  routed.notes.slice(0, maxNotes).forEach((note, i) => {
     const r = notesToCatalogue([note], opts);
     parts.push({ seq: routed.noteSeq[i] ?? 0, parsed: r.parsed });
     skipped.push(...r.skipped);
     warnings.push(...r.warnings);
-    for (const [k, n] of Object.entries(r.unknownFields)) unknown[k] = (unknown[k] ?? 0) + n;
+    for (const [k, n] of Object.entries(r.unknownFields)) addCount(unknown, k, n);
   });
   // (What each kind makes is counted after combineInOrder merges duplicates.)
   return { parts, skipped, warnings, unknown, notes: routed.notes.length };

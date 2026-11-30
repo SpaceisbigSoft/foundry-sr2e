@@ -10,7 +10,7 @@
  * critters as actors. Foundry-free.
  */
 import {
-  CATALOGUE_COLUMNS, CATALOGUE_SHORTHANDS, VEHICLE_COLUMNS, VEHICLE_SHORTHANDS, TYPE_COLUMN_FALLBACK, catalogueTypeOf, normHeader, resolveColumn,
+  CATALOGUE_COLUMNS, CATALOGUE_SHORTHANDS, CATALOGUE_TYPES, VEHICLE_COLUMNS, VEHICLE_SHORTHANDS, TYPE_COLUMN_FALLBACK, catalogueTypeOf, normHeader, resolveColumn,
   type CatalogueType,
 } from './catalogcsv.ts';
 import { noteKindOf, notesToCatalogue, weaponClassSkill, OBSIDIAN_KINDS, type NoteFile, type ObsidianResult } from './obsidian.ts';
@@ -44,6 +44,10 @@ const FOREIGN_KINDS: Readonly<Record<string, ImportKind>> = {
 };
 /** The property the notes reader takes a note's kind from first. */
 const KIND_KEY = 'sr2e_type';
+/** v0.99.7 (audit): an item kind the catalogue has columns for (never a name inherited from Object.prototype). */
+const isItemKind = (kind: string | null | undefined): kind is CatalogueType => !!kind && (CATALOGUE_TYPES as readonly string[]).includes(kind);
+/** The kind's own type field (a spell's spellType), when it has one. */
+const typeFallback = (kind: string): string | undefined => (isItemKind(kind) ? TYPE_COLUMN_FALLBACK[kind] : undefined);
 const CRITTER_KEYS = ['body', 'quickness', 'strength', 'charisma', 'intelligence', 'willpower', 'essence', 'reaction', 'powers', 'weaknesses', 'attacks', 'habitat', 'range', 'armor'];
 
 /** The kind a cell names (any word the notes reader takes: "Weapons", "Bioware", "Drone"…), or null. */
@@ -134,12 +138,36 @@ export function fieldChoices(kind: ImportKind | null): FieldChoice[] {
     for (const c of VEHICLE_COLUMNS) add(c.path, pathLabel(c.path));
   } else if (kind === 'critter') {
     for (const k of CRITTER_KEYS) add(k, k);
-  } else if (kind && (CATALOGUE_COLUMNS as Record<string, unknown>)[kind]) {
-    const t = kind as CatalogueType;
+  } else if (isItemKind(kind)) {
+    const t = kind;
     for (const s of CATALOGUE_SHORTHANDS[t] ?? []) add(s.aliases[0]!, `${s.name.toLowerCase()} (${s.fills})`);
     for (const c of CATALOGUE_COLUMNS[t]) add(c.path, pathLabel(c.path));
   }
   return out;
+}
+
+/**
+ * A header without its "(…)" and "[…]" parts, as `/\([^)]*\)|\[[^\]]*\]/g` removes them (each from its opening
+ * bracket to the first closing one after it), in one pass: the regex is quadratic on a header of many "(".
+ */
+export function withoutBrackets(header: string): string {
+  const s = String(header ?? '');
+  let out = '';
+  let last = 0;
+  let paren = -2;
+  let square = -2;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch !== '(' && ch !== '[') continue;
+    let close: number;
+    if (ch === '(') { if (paren !== -1 && paren <= i) paren = s.indexOf(')', i + 1); close = paren; }
+    else { if (square !== -1 && square <= i) square = s.indexOf(']', i + 1); close = square; }
+    if (close < 0) continue;
+    out += s.slice(last, i);
+    last = close + 1;
+    i = close;
+  }
+  return out + s.slice(last);
 }
 
 /** What a header fills for a kind by itself (a field's label), or null when the kind doesn't use it. */
@@ -152,7 +180,7 @@ export function headerTarget(kind: ImportKind | null, header: string): string | 
   if (n === 'description' || n === 'desc') return 'description';
   if (/^system\./i.test(header.trim())) return header.trim();
   if (!kind) return null;
-  if (n === 'type') { const f = (TYPE_COLUMN_FALLBACK as Record<string, string>)[kind]; return f ? pathLabel(f) : null; }
+  if (n === 'type') { const f = typeFallback(kind); return f ? pathLabel(f) : null; }
   if (kind === 'vehicle') {
     const sh = VEHICLE_SHORTHANDS.find((s) => s.aliases.some((a) => normHeader(a) === n));
     if (sh) return sh.fills;
@@ -161,9 +189,9 @@ export function headerTarget(kind: ImportKind | null, header: string): string | 
     return c ? pathLabel(c.path) : null;
   }
   if (kind === 'critter') return CRITTER_KEYS.includes(n) ? n : null;
-  if (!(CATALOGUE_COLUMNS as Record<string, unknown>)[kind]) return null;
-  const t = kind as CatalogueType;
-  const strip = header.replace(/\([^)]*\)|\[[^\]]*\]/g, '');
+  if (!isItemKind(kind)) return null;
+  const t = kind;
+  const strip = withoutBrackets(header);
   for (const h of [n, normHeader(strip)]) {
     const sh = (CATALOGUE_SHORTHANDS[t] ?? []).find((s) => s.aliases.some((a) => normHeader(a) === h));
     if (sh) return sh.fills;
@@ -466,7 +494,7 @@ export function rowLabel(t: Pick<ImportTable, 'source' | 'sheet'>, row: number):
 }
 
 /** What `tableNotes` made: the notes, and the rows it left out (no name, no kind, or a kind chosen to leave out). */
-export interface TableNotes { notes: NoteFile[]; skipped: Array<{ path: string; reason: string }>; restored: string[] }
+export interface TableNotes { notes: NoteFile[]; skipped: Array<{ path: string; reason: string }>; restored: string[]; warnings?: string[] }
 
 /**
  * A spreadsheet turns a Handling of "4/8" into a date (8 April); a date never means anything there, so it is read back
@@ -493,14 +521,18 @@ export function dateAsFraction(v: string): string | null {
  * plan reads it as. The notes reader (rules/obsidian.ts) reads them as it reads notes.
  */
 export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
-  const out: TableNotes = { notes: [], skipped: [], restored: [] };
+  const out: TableNotes = { notes: [], skipped: [], restored: [], warnings: [] };
   if (p.skip) return out;
+  const refused: string[] = [];
   const keys = t.headers.map((h, i) => {
     if (i === p.kindColumn || i === p.nameColumn) return null;
     const c = p.columns[i];
     if (!c || c.choice === SKIP) return null;
     const key = c.choice === AUTO ? (CURRENCY_HEADER.test(h) ? 'cost' : p.foreign ? foreignHeader(h) : h) : c.choice;
     if (!key.trim()) return null;
+    // v0.99.7 (audit): a table in a Markdown note is read as notes are (rules/obsidian.ts): notes may come from anyone's
+    // vault, so its "system.…" columns don't write raw fields. A spreadsheet's or JSON file's still do (the docs say so).
+    if (t.fromMarkdown && /^\s*system\./i.test(key)) { refused.push(key); return null; }
     // The name and the kind come only from their own columns (a column is made one with setColumnRole).
     if (normHeader(key) === normHeader(KIND_KEY) || NAME_WORDS.has(normHeader(key))) return null;
     // A "Type" that isn't the kind column is the kind's own type field (a spell's M/P), as the table reader reads it.
@@ -512,6 +544,7 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     }
     return key;
   });
+  if (refused.length) out.warnings!.push(`${t.source}${t.sheet ? ` (${t.sheet})` : ''}: columns named "system.…" aren't read from a note's table: ${refused.slice(0, 5).join(', ')}.`);
   // The other Type-like columns (a Category beside the kind column), whose words can set a field ("MELEE WEAPONS").
   // The damage columns, for telling a melee weapon by its Strength-based damage.
   const damageCols = t.headers.map((_h, i) => i).filter((i) => /damage|dmg|schaden|dano|danno/i.test(t.headers[i] ?? ''));
@@ -547,7 +580,7 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
     const used = new Set<string>([normHeader(KIND_KEY), 'name']);
     // A kind cell that isn't a kind (a spell's "M", a gun's "Heavy Pistol") on a row of the default kind is that kind's
     // own type field where it has one, as a Type column is.
-    const ownType = cell && !kindOfCell(cell) && !mappedKind(p, cell) ? (TYPE_COLUMN_FALLBACK as Record<string, string>)[kind] : undefined;
+    const ownType = cell && !kindOfCell(cell) && !mappedKind(p, cell) ? typeFallback(kind) : undefined;
     if (ownType) { lines.push(`${yamlString(ownType)}: ${yamlString(cell)}`); used.add(normHeader(ownType)); }
     // A weapon's class as its kind cell ("Heavy Pistol") gives its skill, as a weapon_class property does.
     if (kind === 'weapon' && cell && !noteKindOf(cell) && isWeaponClass(cell)) { lines.push(`weapon_class: ${yamlString(cell)}`); used.add('weaponclass'); }
@@ -578,7 +611,7 @@ export function tableNotes(t: ImportTable, p: TablePlan): TableNotes {
         if (one) pairs.push([i, one, v0]);
         return;
       }
-      const f = (TYPE_COLUMN_FALLBACK as Record<string, string>)[kind as string];
+      const f = typeFallback(kind as string);
       if (f) pairs.push([i, f, v0]);
     });
     for (const [, k, v] of pairs) {
@@ -621,9 +654,9 @@ function numericField(kind: string, header: string): boolean {
     const c = VEHICLE_COLUMNS.find((x) => normHeader(x.path) === n) ?? VEHICLE_COLUMNS.find((x) => x.aliases.some((a) => normHeader(a) === n));
     return !!c && (c.kind === 'number' || c.kind === 'integer');
   }
-  if (!(CATALOGUE_COLUMNS as Record<string, unknown>)[kind]) return false;
-  if ((CATALOGUE_SHORTHANDS[kind as CatalogueType] ?? []).some((sh) => sh.aliases.some((a) => normHeader(a) === n))) return true;
-  const c = resolveColumn(kind as CatalogueType, header);
+  if (!isItemKind(kind)) return false;
+  if ((CATALOGUE_SHORTHANDS[kind] ?? []).some((sh) => sh.aliases.some((a) => normHeader(a) === n))) return true;
+  const c = resolveColumn(kind, header);
   return !!c && (c.kind === 'number' || c.kind === 'integer');
 }
 
@@ -631,8 +664,8 @@ function numericField(kind: string, header: string): boolean {
 function isYesNoColumn(kind: string, header: string): boolean {
   const n = normHeader(header);
   if (kind === 'vehicle') return VEHICLE_COLUMNS.some((c) => c.kind === 'boolean' && (normHeader(c.path) === n || c.aliases.some((a) => normHeader(a) === n)));
-  if (!(CATALOGUE_COLUMNS as Record<string, unknown>)[kind]) return false;
-  return resolveColumn(kind as CatalogueType, header)?.kind === 'boolean';
+  if (!isItemKind(kind)) return false;
+  return resolveColumn(kind, header)?.kind === 'boolean';
 }
 
 /** "D" or "Drone" under "Drone?": the header's first letter or its word, as a tick. */
@@ -645,18 +678,94 @@ function markFor(header: string, cell: string): boolean {
 
 /** HTML from another tool as plain text: paragraphs and breaks as new lines, tags dropped, entities decoded. */
 export function htmlToText(html: string): string {
-  return String(html ?? '')
-    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
-    .replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/\s*(p|div|li|h[1-6])\s*>/gi, '\n').replace(/<\s*li[^>]*>/gi, '• ')
-    .replace(/<[^>]*>/g, '')
+  // v0.99.7 (audit): each step is linear (the tag-stripping regexes were quadratic on a cell of many "<script" or "<").
+  let s = withoutRawText(String(html ?? ''));
+  s = s.replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/\s*(p|div|li|h[1-6])\s*>/gi, '\n');
+  s = withoutTags(s, true);
+  s = withoutTags(s, false)
     .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
     .replace(/&#(\d+);/g, (_m, d) => { const c = Number(d); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : ''; })
-    .replace(/&amp;/g, '&')
-    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    .replace(/&amp;/g, '&');
+  // (Spaces before a line break dropped, as /[ \t]+\n/g did.)
+  s = s.split('\n').map((l, i, all) => (i < all.length - 1 ? trimSpacesEnd(l) : l)).join('\n');
+  return s.replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** The most characters of one row's properties (every cell at its longest). */
-const ROW_MAX_CHARS = 8 * 1024 * 1024;
+/** A line without the spaces and tabs at its end (a loop: /[ \t]+$/ is quadratic on a long run of spaces). */
+function trimSpacesEnd(l: string): string {
+  let e = l.length;
+  while (e > 0 && (l.charCodeAt(e - 1) === 32 || l.charCodeAt(e - 1) === 9)) e--;
+  return e === l.length ? l : l.slice(0, e);
+}
+
+/** JavaScript's `\s` (what the regexes this replaces skipped after a "<"). */
+const isJsSpace = (c: number) => c === 32 || (c >= 9 && c <= 13) || c === 0xa0 || c === 0xfeff || (c >= 0x2000 && c <= 0x200a) || c === 0x1680 || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000;
+
+/**
+ * `<script…>…</script>` and `<style…>…</style>` (any case) dropped with what is inside, as
+ * /<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi did, in one pass.
+ */
+function withoutRawText(s: string): string {
+  if (!/script|style/i.test(s)) return s;
+  let out = '';
+  let last = 0;
+  let gt = -2;
+  // Where a search for a kind's closing tag found none: none is after any later place either.
+  const none: Record<'script' | 'style', number> = { script: Infinity, style: Infinity };
+  const closer = (word: 'script' | 'style', from: number): number => {
+    if (from >= none[word]) return -1;
+    const re = word === 'script' ? /<\s*\/\s*script\s*>/gi : /<\s*\/\s*style\s*>/gi;
+    re.lastIndex = from;
+    const m = re.exec(s);
+    if (!m) { none[word] = from; return -1; }
+    return m.index + m[0].length;
+  };
+  for (let i = s.indexOf('<'); i >= 0; i = s.indexOf('<', i + 1)) {
+    let j = i + 1;
+    while (j < s.length && isJsSpace(s.charCodeAt(j))) j++;
+    const word = s.slice(j, j + 6).toLowerCase() === 'script' ? 'script' : s.slice(j, j + 5).toLowerCase() === 'style' ? 'style' : null;
+    if (!word) continue;
+    if (gt !== -1 && gt < j) gt = s.indexOf('>', j);
+    if (gt < 0) break; // no ">" after it: no tag opens here or later
+    const end = closer(word, gt + 1);
+    if (end < 0) continue;
+    out += s.slice(last, i);
+    last = end;
+    i = end - 1;
+  }
+  return out + s.slice(last);
+}
+
+/**
+ * The tags dropped: every `<…>` (as /<[^>]*>/g), or with `li` each `<li…>` turned into a bullet (as
+ * /<\s*li[^>]*>/gi → "• "). One pass each: a tag runs to the first ">" after its "<".
+ */
+function withoutTags(s: string, li: boolean): string {
+  if (s.indexOf('<') < 0) return s;
+  let out = '';
+  let last = 0;
+  let gt = -2;
+  for (let i = s.indexOf('<'); i >= 0; i = s.indexOf('<', i + 1)) {
+    let j = i + 1;
+    if (li) {
+      while (j < s.length && isJsSpace(s.charCodeAt(j))) j++;
+      if (s.slice(j, j + 2).toLowerCase() !== 'li') continue;
+      j += 2;
+    }
+    if (gt !== -1 && gt < j) gt = s.indexOf('>', j);
+    if (gt < 0) break;
+    out += s.slice(last, i) + (li ? '• ' : '');
+    last = gt + 1;
+    i = gt;
+  }
+  return out + s.slice(last);
+}
+
+/**
+ * The most characters of one row's properties. v0.99.7 (audit): 2 MB, not every cell at its longest (8 MB): a real
+ * row is a few KB, and the import's character budget (rules/importfile.ts) bounds all the rows' notes together.
+ */
+export const ROW_MAX_CHARS = 2 * 1024 * 1024;
 
 /** One table and its plan, for `tablesToCatalogue`. */
 export interface PlannedTable { table: ImportTable; plan: TablePlan }
@@ -671,9 +780,9 @@ export function tablesToCatalogue(list: readonly PlannedTable[], opts: { existin
   const restored: string[] = [];
   for (const { table, plan } of list) {
     const n = tableNotes(table, plan);
-    notes.push(...n.notes);
+    for (const x of n.notes) notes.push(x);
     rowsSkipped.push(...n.skipped);
-    restored.push(...n.restored);
+    restored.push(...n.restored, ...(n.warnings ?? []));
   }
   // A row's properties may run past a note's 64 KB (200 columns of long text): the notes reader takes them whole here.
   const res = notesToCatalogue(notes, { existing: opts.existing ?? [], makeId: opts.makeId, description: true, skipStatus: [], allowSystem: true, maxFrontmatter: ROW_MAX_CHARS, ...(opts.only?.length ? { only: opts.only } : {}) });
