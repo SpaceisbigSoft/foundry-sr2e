@@ -7,7 +7,7 @@
 import { SYSTEM } from '../config/system.ts';
 import { RULES } from '../rules/index.ts';
 import { INTERPRETATIONS, interpText, ruleValue, interpretation } from '../rules/interpretations.ts';
-import { t as tx, tKey } from '../helpers/i18n.ts';
+import { tKey } from '../helpers/i18n.ts';
 import { onEveryDocument } from '../helpers/docs.ts';
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -85,6 +85,3 @@ export function registerInterpretations(): void {
   onEveryDocument((d) => d.addEventListener('click', go, true));
   onEveryDocument((d) => d.addEventListener('keydown', go, true));
 }
-
-/** For the guide and the tools window: a line saying what the window is. */
-export function interpretationsHint(): string { return tx('SR2E.Interp.windowHint'); }

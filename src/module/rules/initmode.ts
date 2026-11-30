@@ -28,7 +28,6 @@
 import { compareInitiative } from './core.ts';
 
 export type InitiativeMode = 'sr1' | 'sr2' | 'sr3';
-export const INITIATIVE_MODES: readonly InitiativeMode[] = ['sr1', 'sr2', 'sr3'];
 
 /** A stored value as a mode: anything but 'sr1' or 'sr3' is the default 'sr2'. */
 export function asInitiativeMode(v: unknown): InitiativeMode {

@@ -9,7 +9,6 @@ const V = () => RULES.HEALTH_V96;
 const num = (v: unknown, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const whole = (v: unknown) => Math.max(0, Math.floor(num(v)));
 const DAY = 86400;
-const LEVELS: readonly DamageLevel[] = ['L', 'M', 'S', 'D'];
 
 /** The wound level of a number of boxes (null when unhurt). */
 export function levelOf(boxes: number): DamageLevel | null {
@@ -343,5 +342,3 @@ export function medkitAdviceDice(ownDice: number, defaulting: boolean, medkit: b
   const kit = whole(V().medkitBiotech);
   return kit > whole(ownDice) || (defaulting && kit > 0) ? kit : null;
 }
-
-export const LEVEL_IDS = LEVELS;

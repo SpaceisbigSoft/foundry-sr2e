@@ -302,6 +302,3 @@ export async function onCard(message: any, button: HTMLButtonElement, action: st
     await post(`<p><strong>${escHtml(String(actor.name ?? ''))}</strong> ${tx('SR2E.Health96.Addiction.applied', { essence: loss })}</p>`, { speaker: speaker(actor) });
   }
 }
-
-/** The span text of a healing spell's time (for a card line). */
-export const spanText = (seconds: number): string => describeSpan(Math.max(0, Number(seconds) || 0));

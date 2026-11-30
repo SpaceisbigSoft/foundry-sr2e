@@ -97,7 +97,6 @@ export function giveBack(crippled: Record<string, number>, imp: { evasion: numbe
 export interface MxEntry { id: string; vs: string; net: number; hostUuid: string }
 /** A decker's book maneuvers: their parries and positions, and the opponents' positions won against them. */
 export interface MxState { parry: MxEntry[]; pos: MxEntry[]; exposed: MxEntry[]; evade: Array<{ vs: string; tallyAt: number; hostUuid: string }> }
-export const NO_MX: MxState = { parry: [], pos: [], exposed: [], evade: [] };
 
 const entries = (raw: unknown): MxEntry[] => (Array.isArray(raw) ? raw : [])
   .filter((x) => x && typeof x === 'object' && str((x as any).id) && str((x as any).vs))

@@ -9,15 +9,12 @@
  */
 import { SYSTEM } from '../config/system.ts';
 import { GUIDE_TOPICS, matchesSearch, guideGroups, guideTopicFor, helpTopicFor, HELP_HEADING_SELECTOR } from '../rules/index.ts';
-import { escHtml } from '../rules/html.ts';
 import { openBugReport } from './bugreport.ts';
 import { headingName } from '../helpers/heading.ts';
 import { t as tx } from '../helpers/i18n.ts';
 import { onEveryDocument } from '../helpers/docs.ts';
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
-/** A-15: the shared escape helper (rules/html.ts). */
-const esc = escHtml;
 
 /** The guide window: topics on the left, the open topic on the right, a search. */
 export class SR2Help extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -139,5 +136,3 @@ export function registerHelp(): void {
     openHelp(a.dataset['sr2eHelp']);
   }, true));
 }
-
-export { esc as helpEscape };

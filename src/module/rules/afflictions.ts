@@ -98,7 +98,6 @@ export function smokeInhalation(intensity: string): { power: number; level: Dama
 // ---------------------------------------------------------------- Contagion
 
 export const CONTAGION_VECTORS = ['', 'airborne', 'contact', 'blood'] as const;
-export type ContagionVector = (typeof CONTAGION_VECTORS)[number];
 
 /** The toxin vector a contagion travels by (gas masks stop airborne ones, chemsuits help with contact). */
 export function contagionToxinVector(v: string): string {

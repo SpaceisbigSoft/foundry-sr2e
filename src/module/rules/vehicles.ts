@@ -216,7 +216,6 @@ export function overSpeed(current: number, speed: number): boolean {
 
 /* ---- v0.25.0: vehicle combat, sensors, remote decks, chases ---- */
 
-export type MountKind = 'none' | 'fixed' | 'turret' | 'pintle' | 'ring';
 export type FirerRole = 'driver' | 'gunner' | 'autopilot' | 'security';
 
 /** Who may fire a mounted weapon: fixed = driver or autopilot; turret = also a gunner aboard; pintle = a gunner only. A security rigger counts as the driver. */

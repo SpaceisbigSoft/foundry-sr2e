@@ -34,7 +34,6 @@ export function riggerPoolOnDetection(): boolean {
 // ---------------------------------------------------------------- Rigger perception (Rigger 2 p. 77; CSH p. 102)
 
 export const PERCEPTION_TRIGGERS = ['door', 'tamperTry', 'tamperOk', 'destroyed', 'deactivated', 'alarm'] as const;
-export type PerceptionTrigger = (typeof PERCEPTION_TRIGGERS)[number];
 
 /**
  * The security rigger's Perception Test TN for a trigger (Rigger 2 p. 77): null = no test needed (an alarm or sensor

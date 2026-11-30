@@ -10,7 +10,7 @@
  *   with the problems found. A player's request carries only those strings; the GM's client builds it again.
  * The description is the user's own words, kept as plain text.
  */
-import { CATALOGUE_COLUMNS, CATALOGUE_SHORTHANDS, VEHICLE_COLUMNS, VEHICLE_SHORTHANDS, readCell, parseCatalogueDamage, parseCatalogueDrain, type CatalogueColumn, type CatalogueShorthand, type CatalogueType } from './catalogcsv.ts';
+import { CATALOGUE_COLUMNS, CATALOGUE_SHORTHANDS, VEHICLE_COLUMNS, VEHICLE_SHORTHANDS, readCell, type CatalogueColumn, type CatalogueShorthand, type CatalogueType } from './catalogcsv.ts';
 import { escHtml } from './html.ts';
 import { t as tx } from '../helpers/i18n.ts';
 
@@ -446,6 +446,3 @@ export function entryRequestData(data: unknown): { kind: EntryKind; name: string
   }
   return { kind: d['kind'], name: String(d['name'] ?? '').slice(0, ENTRY_NAME_MAX), values, description: String(d['description'] ?? '').slice(0, ENTRY_DESCRIPTION_MAX) };
 }
-
-/** Quick look for checking DAMAGE/DRAIN codes elsewhere (the form's live preview). */
-export const entryCodeOk = { damage: (s: string) => parseCatalogueDamage(s) !== null, drain: (s: string) => parseCatalogueDrain(s) !== null };

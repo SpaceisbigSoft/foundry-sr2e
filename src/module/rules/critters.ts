@@ -25,7 +25,6 @@ export const POWER_SPECIALS = ['', 'allergy', 'vulnerability', 'essenceLoss', 'e
 export type PowerSpecial = (typeof POWER_SPECIALS)[number];
 /** v0.78.0: 'extreme' added (Core Rules); 'moderate' kept for saved data (the book rule counts it as Mild). */
 export const ALLERGY_SEVERITIES = ['nuisance', 'mild', 'moderate', 'severe', 'extreme'] as const;
-export type AllergySeverity = (typeof ALLERGY_SEVERITIES)[number];
 
 export interface CritterTrait { special: PowerSpecial | string; substance?: string; severity?: string; exposed?: boolean; name?: string }
 
