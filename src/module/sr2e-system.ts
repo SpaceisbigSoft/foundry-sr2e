@@ -54,6 +54,7 @@ import { kits, giveKit, setUpTokens, tokenOptions } from "./applications/setup.t
 import { registerHelp, openHelp } from "./applications/help.ts";
 import { isLeadGm, isPromptWindow, otherWindows } from "./applications/leader.ts";
 import { registerTours, startTour } from "./applications/tours.ts";
+import { registerWelcome, showWelcome } from "./applications/welcome.ts";
 import { registerTools, openTools, runTool } from "./applications/tools.ts";
 import { registerTeamKarma, SR2TeamKarma } from './applications/teamkarma.ts';
 import { registerSpirits96 } from './applications/spirits96.ts';
@@ -84,7 +85,8 @@ export class SR2System {
       if (n) console.log(`${SYSTEM.LOG.HEAD}Moved ${n} of this browser's settings from the old system id`);
     });
     Hooks.once("ready", () => {
-      void runMigrations();
+      // 0.99.7 (tours, H1): a new world gets the welcome instead of the updates' report.
+      void runMigrations().then((isNew) => { if (isNew) void showWelcome(); });
       // Macros and other modules: game.sr2e.useItem(uuid) opens an item's dialog (v0.36.0).
       (game as any).sr2e = {
         useItem, runSheetAction, syncTokenVision, gmPanel: (tab?: string) => SR2GmPanel.open(tab), undo: () => SR2Undo.undoLast(), undoLog: SR2Undo, npcGenerator: (kind?: any) => SR2NpcGenerator.open(kind), postItem: postItemToChat,
@@ -240,6 +242,7 @@ export class SR2System {
     // v0.92.1: the reference pane's book button on character and NPC sheets.
     registerReference();
     registerTours();
+    registerWelcome();
     // v0.67.0: the look (themes, presets, fonts, chat cards) and portraits found by name.
     registerLookSettings();
     registerLook();

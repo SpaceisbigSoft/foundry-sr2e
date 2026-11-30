@@ -345,7 +345,17 @@ async function askBackup(todo: readonly Migration[]): Promise<boolean> {
   return r === "continue";
 }
 
-export async function runMigrations(): Promise<void> {
+/**
+ * 0.99.7 (tours, H1): a new world: no update version stored yet and no documents of its own. Its updates have nothing
+ * to change, so they are skipped (the latest version is stored) and the GM gets the welcome instead of a report.
+ * (A world from before the version was stored has documents, so it still runs every step.)
+ */
+export function isNewWorld(stored: string, counts: { actors: number; items: number; scenes: number; journal: number }): boolean {
+  return stored === "" && counts.actors === 0 && counts.items === 0 && counts.scenes === 0 && counts.journal === 0;
+}
+
+/** Runs the world's updates (the lead GM). True when the world was new (no steps ran; the caller shows the welcome). */
+export async function runMigrations(): Promise<boolean | void> {
   if (!game.user?.isGM) return;
   // v0.59.0: only the active GM migrates (two GMs logging in at once must not both run them). v0.85.0: and only its
   // lead window, once the windows have heard each other.
@@ -381,6 +391,13 @@ export async function runMigrations(): Promise<void> {
     await (globalThis as any).ChatMessage?.create?.({ whisper: me ? [me] : [], content: moveReport(counts, moved, null) });
   }
   const stored = String(game.settings.get(SYSTEM.id, "migrationVersion") ?? "");
+  const g: any = game;
+  const size = (c: any): number => Number(c?.size ?? c?.contents?.length ?? 0);
+  if (isNewWorld(stored, { actors: size(g.actors), items: size(g.items), scenes: size(g.scenes), journal: size(g.journal) })) {
+    const latest = [String(game.system?.version ?? ""), MIGRATIONS.at(-1)?.version ?? ""].filter(Boolean).reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b), "0.0.0");
+    await game.settings.set(SYSTEM.id, "migrationVersion", latest);
+    return true;
+  }
   // A-4: the tested pendingMigrations is the filter that runs.
   const pending = new Set(pendingMigrations(stored));
   const todo = MIGRATIONS.filter((m) => pending.has(m.version));
