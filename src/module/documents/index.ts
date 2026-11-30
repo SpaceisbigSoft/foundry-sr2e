@@ -212,7 +212,7 @@ import { safeInt, safeKey, deepSafeKeys, powerEffectShapeOk, userOwns as trustUs
 import type { Veh80Hit } from '../rules/urr80-vehicles.ts';
 import { METAMAGIC } from '../rules/arcana.ts';
 import { isLeadGm, madeHere } from '../applications/leader.ts';
-import { moneyWrite, lostWrite, reapplyUpdate, type MoneyWrite } from '../rules/ledger.ts';
+import { moneyWrite, lostWrite, reapplyUpdate, droppedIds, droppedOf, droppedOnPurpose, type MoneyWrite } from '../rules/ledger.ts';
 import { t as tx, tCount, tKey, tNoun, tList, type CountNoun } from '../helpers/i18n.ts';
 // v0.93.5: the attack card's waiting banner (rules/cards935.ts).
 import { attackWaitKey } from '../rules/cards935.ts';
@@ -6884,6 +6884,8 @@ export class SR2Actor extends Actor {
 
   /** Audit 0.99.7 (PRAC-4): this client's recent money writes, per actor uuid (rules/ledger.ts). */
   static #moneyWrites = new Map<string, MoneyWrite[]>();
+  /** Review 2 L5: a money write between _preUpdate and its _onUpdate, by a short id (kept on this client, not sent). */
+  static #pendingMoney = new Map<string, MoneyWrite>();
   /** How long a money write is watched for a concurrent overwrite (ms). */
   static readonly MONEY_WATCH_MS = 20_000;
 
@@ -6896,13 +6898,14 @@ export class SR2Actor extends Actor {
    * Audit 0.99.7 (PRAC-4): after an update that changed the ledger, this client's money writes another client's
    * concurrent write overwrote are made again on top of what is there now (rules/ledger.ts), once each.
    */
-  async #mendMoneyWrites(): Promise<void> {
+  async #mendMoneyWrites(dropped: readonly string[] = []): Promise<void> {
     const key = String((this as any).uuid ?? '');
     const now = Date.now();
-    const list = (SR2Actor.#moneyWrites.get(key) ?? []).filter((w) => w.until > now);
+    // Review 2 L5: a write whose line the update's writer saw and took out on purpose is settled (never made again).
+    const list = (SR2Actor.#moneyWrites.get(key) ?? []).filter((w) => w.until > now && !droppedOnPurpose(w, dropped));
     SR2Actor.#moneyWrites.set(key, list);
     for (const w of [...list]) {
-      const lost = lostWrite(w, (p) => this.#at(p), this.sys.ledger as any[]);
+      const lost = lostWrite(w, (p) => this.#at(p), this.sys.ledger as any[], dropped);
       if (!lost) continue;
       // Dropped first: the mending update is a money write of its own (watched in its turn).
       SR2Actor.#moneyWrites.set(key, (SR2Actor.#moneyWrites.get(key) ?? []).filter((x) => x !== w));
@@ -12179,7 +12182,17 @@ export class SR2Actor extends Actor {
     if (Array.isArray(ledgerNext)) {
       const read = (p: string) => (changed?.[p] !== undefined ? changed[p] : p.split('.').reduce((o: any, k) => (o == null ? undefined : o[k]), changed));
       const w = moneyWrite(read, (p) => this.#at(p), this.sys.ledger as any[], ledgerNext, Date.now() + SR2Actor.MONEY_WATCH_MS);
-      if (w) options.sr2eMoneyWrite = w;
+      // Review 2 L5: the write itself stays on this client (only a short id goes with the update).
+      if (w) {
+        const t = Date.now();
+        for (const [k, x] of SR2Actor.#pendingMoney) if (x.until <= t) SR2Actor.#pendingMoney.delete(k);
+        const wid = SR2Actor.#ledgerId();
+        SR2Actor.#pendingMoney.set(wid, w);
+        options.sr2eMoneyWriteId = wid;
+      }
+      // Review 2 L5: the lines this writer saw and took out (on purpose, or trimmed), so no client makes them again.
+      const dropped = droppedIds(this.sys.ledger as any[], ledgerNext);
+      if (dropped.length) options.sr2eLedgerDropped = dropped;
     }
     // v0.73.0 (O31): a different lifestyle level is a new rent (an outright lifestyle was the old one's), unless the
     // same update says otherwise.
@@ -12234,8 +12247,10 @@ export class SR2Actor extends Actor {
     // then this update's own write remembered (only on the client that made it).
     if (changed?.system?.ledger !== undefined || changed?.['system.ledger'] !== undefined) {
       const key = String((this as any).uuid ?? '');
-      if (SR2Actor.#moneyWrites.has(key)) after('money writes', this.#mendMoneyWrites());
-      const w = options?.sr2eMoneyWrite as MoneyWrite | undefined;
+      if (SR2Actor.#moneyWrites.has(key)) after('money writes', this.#mendMoneyWrites(droppedOf(options?.sr2eLedgerDropped)));
+      const wid = typeof options?.sr2eMoneyWriteId === 'string' ? options.sr2eMoneyWriteId : '';
+      const w = wid ? SR2Actor.#pendingMoney.get(wid) : undefined;
+      if (w) SR2Actor.#pendingMoney.delete(wid);
       if (w && madeHere(options, userId) && Array.isArray(w.entries)) SR2Actor.#moneyWrites.set(key, [...(SR2Actor.#moneyWrites.get(key) ?? []), w]);
     }
     // v0.71.0 (R18): a vehicle destroyed some other way than a resisted hit (its sheet's boxes, a botched mod):

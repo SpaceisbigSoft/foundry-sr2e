@@ -6,7 +6,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { moneyWrite, lostWrite, reapplyUpdate, type MoneyWrite } from '../ledger.ts';
+import { moneyWrite, lostWrite, reapplyUpdate, droppedIds, droppedOf, type MoneyWrite } from '../ledger.ts';
 
 type Actor = Record<string, any>;
 const get = (a: Actor) => (p: string) => p.split('.').reduce((o: any, k) => (o == null ? undefined : o[k]), a);
@@ -78,9 +78,41 @@ describe('PRAC-4: concurrent money writes', () => {
   test('wired: ledger lines carry an id, _preUpdate remembers, _onUpdate mends', () => {
     const src = readFileSync('src/module/documents/index.ts', 'utf8');
     assert.match(src, /\.\.\.entries\.map\(\(e\) => \(\{ t, \.\.\.e, id: SR2Actor\.#ledgerId\(\) \}\)\)/);
-    assert.match(src, /options\.sr2eMoneyWrite = w;/);
-    assert.match(src, /after\('money writes', this\.#mendMoneyWrites\(\)\)/);
+    // Review 2 L5: the write stays on its client (a short id in the options); the dropped ids go with the update.
+    assert.match(src, /options\.sr2eMoneyWriteId = wid;/);
+    assert.ok(!/options\.sr2eMoneyWrite = /.test(src));
+    assert.match(src, /options\.sr2eLedgerDropped = dropped;/);
+    assert.match(src, /after\('money writes', this\.#mendMoneyWrites\(droppedOf\(options\?\.sr2eLedgerDropped\)\)\)/);
     const models = readFileSync('src/module/models/index.ts', 'utf8');
     assert.match(models, /id: new fields\.StringField\(\{ required: false, blank: true, initial: '' \}\)/);
+  });
+
+  test('review 2 L5: a GM who saw the line and took it out (with a correction line) is respected; an unseen overwrite is still mended', () => {
+    const server = start();
+    const player = structuredClone(server);
+    const buy = write(player, { 'system.nuyen': player.system.nuyen - 300 }, { kind: 'nuyen', amount: -300, reason: 'bought a gun', id: 'P' });
+    set(server, buy.upd);
+    // The GM's client has the purchase (it saw line P), deletes it and adds an adjustment line, within the watch.
+    const gm = structuredClone(server);
+    const gmLedger = [...gm.system.ledger.filter((e: any) => e.id !== 'P'), { t: 3, kind: 'nuyen', amount: -250, reason: 'adjusted', id: 'G' }];
+    const dropped = droppedIds(gm.system.ledger, gmLedger);
+    assert.deepEqual(dropped, ['P']);
+    set(server, { 'system.nuyen': 750, 'system.ledger': gmLedger });
+    assert.equal(lostWrite(buy.w, get(server), server.system.ledger, droppedOf(dropped)), null, 'not made again');
+    // The same removal by a writer that never saw P (a concurrent write from the state before it): mended.
+    const server2 = start();
+    const other = structuredClone(server2);
+    set(server2, buy.upd);
+    const otherLedger = [...other.system.ledger, { t: 3, kind: 'karma', amount: 2, reason: 'award', id: 'K' }];
+    const dropped2 = droppedIds(other.system.ledger, otherLedger);
+    assert.deepEqual(dropped2, []);
+    set(server2, { 'system.karma.good': 12, 'system.ledger': otherLedger });
+    assert.ok(lostWrite(buy.w, get(server2), server2.system.ledger, droppedOf(dropped2)));
+  });
+
+  test('review 2 L5: dropped ids from options are checked', () => {
+    assert.deepEqual(droppedOf(['a', 3, '', 'x'.repeat(65), 'b']), ['a', 'b']);
+    assert.deepEqual(droppedOf('a'), []);
+    assert.equal(droppedIds([{ id: 'a' }, { id: '' }, { id: 'b' }], [{ id: 'b' }]).join(), 'a');
   });
 });
