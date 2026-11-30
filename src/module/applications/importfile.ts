@@ -43,7 +43,8 @@ function remembered(): Record<string, RememberedMapping> {
 async function remember(list: readonly PlannedTable[]): Promise<void> {
   const all = { ...remembered() };
   const now = Date.now();
-  for (const { table, plan } of list) { const k = mappingKey(table.headers); all[k] = rememberPlan(table, plan, all[k] ?? null, now); }
+  // A table left unticked isn't remembered (its tab may share headers with one that was read).
+  for (const { table, plan } of list) { if (plan.skip) continue; const k = mappingKey(table.headers); all[k] = rememberPlan(table, plan, all[k] ?? null, now); }
   try { await (game as any).settings.set(SYSTEM.id, IMPORT_MAPPINGS_SETTING, pruneMappings(all)); } catch (e) { console.warn('sr2e | import a file: the column choices were not saved', e); }
 }
 
@@ -137,7 +138,8 @@ function readAll(s: Session) {
   for (const a of parsed.actors) { const k = a.type === 'vehicle' ? 'vehicle' : a.critter ? 'critter' : a.type; counts[k] = (counts[k] ?? 0) + 1; }
   const unknown: Record<string, number> = { ...s.fixed.unknown };
   for (const t of per) for (const [k, n] of Object.entries(t.unknownFields)) unknown[k] = (unknown[k] ?? 0) + n;
-  return { parsed, counts, skipped: [...per.flatMap((t) => t.skipped), ...s.fixed.skipped], warnings: [...per.flatMap((t) => t.warnings), ...s.fixed.warnings], unknown };
+  const dupes = parsed.duplicates.map((d) => `${d}: in more than one file; the one read last is used.`);
+  return { parsed, counts, skipped: [...per.flatMap((t) => t.skipped), ...s.fixed.skipped], warnings: [...dupes, ...per.flatMap((t) => t.warnings), ...s.fixed.warnings], unknown };
 }
 
 /** A column's menu value for its role (the name or kind column), else its choice. */

@@ -44,19 +44,37 @@ export async function readZip(
 }
 
 /** UTF-8 text from bytes, without a leading byte-order mark. Invalid bytes become U+FFFD. */
-export function decodeText(bytes: Uint8Array): string {
-  let s: string;
-  try {
-    s = new TextDecoder('utf-8', { ignoreBOM: true, fatal: true }).decode(bytes);
-  } catch {
-    // v0.99.7 (the corpus): not UTF-8, so an older Windows or European export (Excel's "CSV" on Windows): Windows-1252,
-    // the superset of Latin-1 that browsers use for it. A file cut at a limit mid-character also lands here, so a few
-    // trailing bytes that fail are tried as UTF-8 first.
-    const lenient = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
-    const bad = (lenient.match(/\uFFFD/g) ?? []).length;
-    s = bad <= 1 && lenient.lastIndexOf('\uFFFD') >= lenient.length - 1 ? lenient.replace(/\uFFFD$/, '') : new TextDecoder('windows-1252').decode(bytes);
+export function decodeText(bytes: Uint8Array, opts: { truncated?: boolean } = {}): string {
+  // v0.99.7: UTF-16 with its byte-order mark (Excel's "Unicode text").
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+  const s = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+  const out = utf8Looks(bytes, opts.truncated === true) ? s : new TextDecoder('windows-1252').decode(bytes);
+  return out.charCodeAt(0) === 0xfeff ? out.slice(1) : out;
+}
+
+/**
+ * v0.99.7: is this text UTF-8 (or plain ASCII)? Valid multi-byte sequences are counted against bytes that can't be
+ * UTF-8: a file with any valid sequences and no more bad bytes than them is UTF-8 with a few damaged bytes (each shown
+ * as U+FFFD), not an older Windows file (Windows-1252: é, ¥ and the like as single bytes, never valid sequences). An
+ * incomplete sequence at the very end of a file cut at a size limit doesn't count.
+ */
+function utf8Looks(b: Uint8Array, truncated: boolean): boolean {
+  let good = 0;
+  let bad = 0;
+  const n = b.length;
+  for (let i = 0; i < n; i++) {
+    const c = b[i]!;
+    if (c < 0x80) continue;
+    const len = c >= 0xc2 && c <= 0xdf ? 2 : c >= 0xe0 && c <= 0xef ? 3 : c >= 0xf0 && c <= 0xf4 ? 4 : 0;
+    if (!len) { bad++; continue; }
+    if (i + len > n) { if (!truncated) bad++; break; }
+    let ok = true;
+    for (let k = 1; k < len; k++) if ((b[i + k]! & 0xc0) !== 0x80) { ok = false; break; }
+    if (ok) { good++; i += len - 1; } else bad++;
+    if (bad > 64 && bad > good * 4) return false;
   }
-  return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
+  return bad === 0 || (good > 0 && bad <= good);
 }
 
 // ---------------------------------------------------------------- Reading

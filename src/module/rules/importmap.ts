@@ -36,7 +36,7 @@ const FOREIGN_KINDS: Readonly<Record<string, ImportKind>> = {
   waffe: 'weapon', waffen: 'weapon', arma: 'weapon', armas: 'weapon', arme: 'weapon', armes: 'weapon', armi: 'weapon',
   panzerung: 'armor', rustung: 'armor', armadura: 'armor', armaduras: 'armor', armure: 'armor', armatura: 'armor',
   ausrustung: 'gear', equipo: 'gear', equipamiento: 'gear', equipement: 'gear', equipaggiamento: 'gear', ausstattung: 'gear',
-  zauber: 'spell', zauberspruch: 'spell', hechizo: 'spell', hechizos: 'spell', conjuro: 'spell', sort: 'spell', sorts: 'spell', incantesimo: 'spell',
+  zauber: 'spell', zauberspruch: 'spell', hechizo: 'spell', hechizos: 'spell', conjuro: 'spell', incantesimo: 'spell',
   fahrzeug: 'vehicle', fahrzeuge: 'vehicle', vehiculo: 'vehicle', vehiculos: 'vehicle', vehicule: 'vehicle', veicolo: 'vehicle', drohne: 'vehicle', dron: 'vehicle',
   kreatur: 'critter', criatura: 'critter', creature: 'critter', critter: 'critter',
   fertigkeit: 'skill', habilidad: 'skill', competence: 'skill', abilita: 'skill',
@@ -58,10 +58,17 @@ export function kindOfCell(text: string): ImportKind | null {
   return isWeaponClass(t) ? 'weapon' : null;
 }
 
-/** A short cell that names a weapon class, not a gun's accessory ("Pistols", not "Pistol holster"). */
+/**
+ * A cell that is a weapon class and nothing else ("Heavy Pistol", "SMGs", "Knives"), never a thing that only mentions
+ * one ("Sentry drone", "Laser microphone", "Shotgun shells", "Survival knife", "Pistol holster").
+ */
+const WEAPON_CLASS_CELL = new RegExp('^(?:(?:light|heavy|machine|hold-?out|holdout|sporting|sniper|assault|hunting|combat|sport|pocket)\\s+)?'
+  + '(?:pistols?|revolvers?|rifles?|shotguns?|carbines?|smgs?|sub-?machine\\s*guns?|machine\\s*guns?|[lmh]mgs?|assault\\s*cannons?|'
+  + 'grenade\\s*launchers?|missile\\s*launchers?|rocket\\s*launchers?|launchers?|crossbows?|bows?|blades?|swords?|knives|knife|axes?|'
+  + 'clubs?|batons?|whips?|pole\\s*arms?|polearms?|staffs?|melee(?:\\s*weapons?)?|edged\\s*weapons?|throwing\\s*weapons?|tasers?|hold-?outs?|holdouts?)$', 'i');
 export function isWeaponClass(text: string): boolean {
   const t = String(text ?? '').trim();
-  return t.length <= 30 && t.split(/\s+/).length <= 3 && !/sight|scope|ammo|round|holster|mount|clip|magazine|accessor|grenade$/i.test(t) && weaponClassSkill(t) !== null;
+  return WEAPON_CLASS_CELL.test(t) && weaponClassSkill(t.replace(/knives/i, 'knife')) !== null;
 }
 
 /** The word a table's name gives its kind by (the tab's or the file's: "Drones", "Bioware"), as noteKindOf reads it. */
@@ -292,7 +299,11 @@ export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; reme
   let headerKind: ImportKind | null = null;
   if (nameColumn < 0) {
     for (let i = 0; i < t.headers.length && nameColumn < 0; i++) {
-      const k = kindOfCell(t.headers[i] ?? '');
+      // Only the system's own kind words here ("Spell", "Weapon"): a foreign word or a weapon class as a header is
+      // more likely a column of something else ("Sort" in a sorted list).
+      const h = t.headers[i] ?? '';
+      const nk = noteKindOf(h) ?? noteKindOf(h.replace(/s$/i, ''));
+      const k = nk ? (nk.kind === 'item' ? nk.type : nk.kind) : null;
       if (!k || TYPE_WORDS.has(norms[i]!)) continue;
       const cells = t.rows.map((r) => r.cells[i] ?? '').filter(Boolean);
       if (cells.length && cells.filter((c) => kindOfCell(c)).length < cells.length / 2) { nameColumn = i; headerKind = k; }
@@ -306,13 +317,19 @@ export function planTable(t: ImportTable, opts: { defaultKind?: ImportKind; reme
   else {
     kindColumn = norms.indexOf(normHeader(KIND_KEY));
     if (kindColumn < 0) {
-      for (let i = 0; i < norms.length; i++) {
-        if (i === nameColumn || !(TYPE_WORDS.has(norms[i]!) || TYPE_WORDS.has(bare(t.headers[i] ?? '')))) continue;
+      // First a Type-like column whose cells are mostly kinds; only then (with no default kind) the first column
+      // headed Type or Kind itself (its values get a menu), never Art, Genre, Category or the like.
+      const typeLike = (i: number) => i !== nameColumn && (TYPE_WORDS.has(norms[i]!) || TYPE_WORDS.has(bare(t.headers[i] ?? '')));
+      for (let i = 0; i < norms.length && kindColumn < 0; i++) {
+        if (!typeLike(i)) continue;
         const cells = t.rows.map((r) => r.cells[i] ?? '').filter(Boolean);
         if (!cells.length) continue;
         const kinds = cells.filter((c) => kindOfCell(c)).length;
         const remembered = cells.filter((c) => own(rem?.kinds, normHeader(c)) !== undefined).length;
-        if (kinds + remembered >= cells.length / 2 || (!defaultKind && norms[i] !== 'category')) { kindColumn = i; break; }
+        if (kinds + remembered >= cells.length / 2) kindColumn = i;
+      }
+      if (kindColumn < 0 && !defaultKind) {
+        kindColumn = norms.findIndex((n, i) => i !== nameColumn && ['type', 'kind', 'itemtype'].includes(n) && t.rows.some((r) => r.cells[i]));
       }
     }
   }

@@ -14,7 +14,7 @@ import { detectDelimiter, parseCatalogueJson, parseRecords, CATALOGUE_FORMAT, ty
 import type { ItemTemplate } from './items.ts';
 import { parseNote } from './frontmatter.ts';
 import { notesToCatalogue, noteDescription, MAX_NOTES, type NoteFile, type ObsidianOptions } from './obsidian.ts';
-import { tableFromRows, NAME_HEADER_WORDS, type ImportTable } from './importtable.ts';
+import { tableFromRows, NAME_HEADER_WORDS, MAX_TABLE_COLUMNS, type ImportTable } from './importtable.ts';
 import { readOds, readXlsx, sniffSpreadsheet } from './sheetread.ts';
 import { markdownTables, noteHasTable } from './mdtable.ts';
 import { jsonToTables } from './jsonrecords.ts';
@@ -54,7 +54,7 @@ const MAX_ZIP_ENTRIES = 40_000;
 const ext = (path: string) => (/\.([a-z0-9]+)$/i.exec(path)?.[1] ?? '').toLowerCase();
 
 function text(bytes: Uint8Array, max = IMPORT_MAX_TEXT): string {
-  return decodeText(bytes.length > max ? bytes.subarray(0, max) : bytes);
+  return bytes.length > max ? decodeText(bytes.subarray(0, max), { truncated: true }) : decodeText(bytes);
 }
 
 /** Delimited text as a table (row numbers as in the file, blank rows counted). */
@@ -133,7 +133,7 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
     }
     if (e === 'csv' || e === 'tsv' || e === 'txt') {
       // A readme or licence beside the data (a shared folder's) isn't a table.
-      if (/^(readme|read me|licen[cs]e|changelog|notes?)\b/.test(base) && e === 'txt') { out.ignored.push(path); return; }
+      if (/^(readme|read me|read_me|licen[cs]e|changelog|changes|notes?)(\.txt)$/.test(base) && e === 'txt') { out.ignored.push(path); return; }
       if (bytes.length > IMPORT_MAX_TEXT) out.errors.push(`${path}: only the first ${IMPORT_MAX_TEXT.toLocaleString('en')} bytes were read.`);
       const t = delimitedTable(path, text(bytes), e === 'tsv', out.errors);
       // A .txt of plain prose reads as one column with no name in its header: not a table.
@@ -160,7 +160,7 @@ export async function routeFiles(files: readonly InputFile[]): Promise<RoutedFil
         // One thing written as a stats table: the note's own text (without the table) is its description.
         if (r.tables.length === 1 && r.tables[0]!.rows.length === 1 && !r.tables[0]!.headers.some((h) => /^desc(ription)?$/i.test(h.trim()))) {
           const prose = noteDescription(parseNote(body, '').body.split('\n').filter((l) => !/^\s*\|/.test(l)).join('\n'));
-          if (prose) { r.tables[0]!.headers.push('Description'); r.tables[0]!.rows[0]!.cells[r.tables[0]!.headers.length - 1] = prose; }
+          if (prose && r.tables[0]!.headers.length < MAX_TABLE_COLUMNS) { r.tables[0]!.headers.push('Description'); r.tables[0]!.rows[0]!.cells[r.tables[0]!.headers.length - 1] = prose; }
         }
         addTables(r.tables);
         out.errors.push(...r.errors);
@@ -212,9 +212,19 @@ export function combineCatalogues(parts: readonly ParsedCatalogue[]): ParsedCata
 /** One part of an import (a table's, a note's or a catalogue file's), with its place in it. */
 export interface OrderedPart { seq: number; parsed: ParsedCatalogue }
 
-/** The parts as one catalogue, in the order their files were read: a later file's entry wins a duplicate. */
-export function combineInOrder(parts: readonly OrderedPart[]): ParsedCatalogue {
-  return combineCatalogues([...parts].sort((a, b) => a.seq - b.seq).map((p) => p.parsed));
+/**
+ * The parts as one catalogue, in the order their files were read: a later file's entry wins a duplicate. `duplicates`
+ * names each thing that came more than once ("Kestrel Sidearm (weapon)"), for the window's notes.
+ */
+export function combineInOrder(parts: readonly OrderedPart[]): ParsedCatalogue & { duplicates: string[] } {
+  const ordered = [...parts].sort((a, b) => a.seq - b.seq).map((p) => p.parsed);
+  const seen = new Map<string, number>();
+  for (const p of ordered) {
+    for (const t of p.templates) { const k = `${t.name.trim()} (${t.type})`; seen.set(k.toLowerCase(), (seen.get(k.toLowerCase()) ?? 0) + 1); }
+    for (const a of p.actors) { const k = `${a.name.trim()} (${a.type === 'vehicle' ? 'vehicle' : a.critter ? 'critter' : a.type})`; seen.set(k.toLowerCase(), (seen.get(k.toLowerCase()) ?? 0) + 1); }
+  }
+  const duplicates = [...seen.entries()].filter(([, n]) => n > 1).map(([k]) => k);
+  return { ...combineCatalogues(ordered), duplicates };
 }
 
 /**
@@ -223,7 +233,6 @@ export function combineInOrder(parts: readonly OrderedPart[]): ParsedCatalogue {
  */
 export function readNotesInOrder(routed: Pick<RoutedFiles, 'notes' | 'noteSeq'>, opts: ObsidianOptions) {
   const parts: OrderedPart[] = [];
-  const counts: Record<string, number> = {};
   const skipped: Array<{ path: string; reason: string }> = [];
   const warnings: string[] = [];
   const unknown: Record<string, number> = {};
@@ -231,10 +240,10 @@ export function readNotesInOrder(routed: Pick<RoutedFiles, 'notes' | 'noteSeq'>,
   routed.notes.slice(0, MAX_NOTES).forEach((note, i) => {
     const r = notesToCatalogue([note], opts);
     parts.push({ seq: routed.noteSeq[i] ?? 0, parsed: r.parsed });
-    for (const [k, n] of Object.entries(r.counts)) counts[k] = (counts[k] ?? 0) + n;
     skipped.push(...r.skipped);
     warnings.push(...r.warnings);
     for (const [k, n] of Object.entries(r.unknownFields)) unknown[k] = (unknown[k] ?? 0) + n;
   });
-  return { parts, counts, skipped, warnings, unknown, notes: routed.notes.length };
+  // (What each kind makes is counted after combineInOrder merges duplicates.)
+  return { parts, skipped, warnings, unknown, notes: routed.notes.length };
 }

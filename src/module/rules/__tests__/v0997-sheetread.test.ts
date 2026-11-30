@@ -289,9 +289,8 @@ describe('v0.99.7 sheetread: .xlsx', () => {
       + '<row r="2"><c r="A2" s="1"><v>45000</v></c><c r="B2" s="2"><v>45390</v></c><c r="C2" s="3"><v>45000.25</v></c><c r="D2" s="4"><v>4.5</v></c><c r="E2" s="0"><v>45000</v></c></row>';
     const r = await readXlsx(xlsx({ sheets: [{ name: 'D', xml: sheet(rows) }], styles: STYLES }), 'd.xlsx');
     assert.deepEqual(r.errors, []);
-    const cells = r.tables[0]!.rows[0]!.cells;
-    assert.deepEqual(cells, ['2023-03-15', '2024-04-08', '2023-03-15 06:00', '4.5', '45000'].slice(0, cells.length));
-    assert.equal(r.tables[0]!.headers.length, 1);
+    // v0.99.7 (review): a one-cell first row over a wider row is read as a title, so the dates row is the header here.
+    assert.deepEqual(r.tables.length ? r.tables[0]!.headers : [], ['2023-03-15', '2024-04-08', '2023-03-15 06:00', '4.5', '45000']);
     // Read the full row through a wider header.
     const rows2 = '<row r="1">' + ['A', 'B', 'C', 'D', 'E'].map((c) => `<c r="${c}1" t="inlineStr"><is><t>${c}</t></is></c>`).join('') + '</row>'
       + '<row r="2"><c r="A2" s="1"><v>45000</v></c><c r="B2" s="2"><v>45390</v></c><c r="C2" s="3"><v>45000.25</v></c><c r="D2" s="4"><v>4.5</v></c><c r="E2" s="0"><v>45000</v></c></row>';

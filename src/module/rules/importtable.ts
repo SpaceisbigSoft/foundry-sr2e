@@ -30,9 +30,10 @@ const bare = (s: string) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u
 
 /**
  * v0.99.7 (the corpus): which of the first rows is the header. A sheet often has a title ("Pell's gear list, updated
- * May") or a merged heading above its header: those are rows with only their first cell filled. So the header is the
- * first of the first 10 filled rows that isn't one (else the first filled row); a later one of them with a name word in it ("Name",
- * "Item", "Nombre") and more cells filled wins (a short note row above the real header).
+ * May") or a merged heading above its header: a row with only its first cell filled, no name word in it, and a
+ * blank row or a wider row under it. So the header is the first of the first 10 filled rows that isn't one (else the
+ * first filled row); a later one of them with a name word in it ("Name",
+ * "Item", "Nombre") and more cells filled, within the next two rows, wins (a short note row above the real header).
  */
 export function headerRowIndex(rows: readonly (readonly unknown[])[], start: number): number {
   const filled = (r: readonly unknown[] | undefined) => (r ?? []).filter((c) => String(c ?? '').trim() !== '').length;
@@ -44,9 +45,13 @@ export function headerRowIndex(rows: readonly (readonly unknown[])[], start: num
   // word in it (a one-column header over wider rows is kept).
   const hasName = (i: number) => (rows[i] ?? []).some((c) => NAME_HEADER_WORDS.has(bare(String(c ?? ''))));
   const nameLater = (i: number) => look.some((j) => j > i && hasName(j));
-  const title = (i: number) => filled(rows[i]) === 1 && String((rows[i] ?? [])[0] ?? '').trim() !== '' && (filled(rows[i + 1]) === 0 || nameLater(i));
+  // (A row with a name word is never a title: a one-column list headed "Name".)
+  const nextWide = (i: number) => { const j = look.find((x) => x > i); return j !== undefined && filled(rows[j]) >= 2; };
+  const title = (i: number) => filled(rows[i]) === 1 && !hasName(i) && String((rows[i] ?? [])[0] ?? '').trim() !== ''
+    && (filled(rows[i + 1]) === 0 || nameLater(i) || nextWide(i));
   const first = look.find((i) => !title(i)) ?? look[0]!;
-  const named = look.find((i) => i > first && filled(rows[i]) > filled(rows[first]) && hasName(i));
+  const near = look.slice(look.indexOf(first) + 1, look.indexOf(first) + 3);
+  const named = near.find((i) => filled(rows[i]) > filled(rows[first]) && hasName(i));
   const firstNamed = hasName(first);
   return named !== undefined && !firstNamed ? named : first;
 }

@@ -332,7 +332,9 @@ describe('v0.99.7 Import a file: what the corpus taught', () => {
     const { headerRowIndex } = await import('../importtable.ts');
     assert.equal(headerRowIndex([['Gear list, May'], [], ['Item', 'Cost'], ['A', '1']], 0), 2);
     assert.equal(headerRowIndex([['Cyberware (10% off)'], ['Name', 'Essence'], ['A', '1']], 0), 1);
-    assert.equal(headerRowIndex([['H'], ['1', '2']], 0), 0);
+    // A one-column row over wider rows is a title (a one-column header would lose every other column anyway).
+    assert.equal(headerRowIndex([['H'], ['1', '2']], 0), 1);
+    assert.equal(headerRowIndex([['Name'], [], ['Firearms'], ['Stealth']], 0), 0);
     assert.equal(headerRowIndex([['Field', 'Value'], ['Name', 'X'], ['Cost', '1']], 0), 0);
   });
   test('Excel\'s date text, HTML descriptions, other systems\' columns, weapon classes', () => {
@@ -362,5 +364,52 @@ describe('v0.99.7 Import a file: what the corpus taught', () => {
     const t = tablesToCatalogue([{ table: r.tables[0]!, plan: planTable(r.tables[0]!) }], { makeId });
     const all = combineInOrder([{ seq: r.catalogues[0]!.seq, parsed: r.catalogues[0]!.parsed }, { seq: r.tables[0]!.seq ?? 0, parsed: t.parsed }]);
     assert.equal((all.templates[0]!.system as any).cost, 2);
+  });
+});
+
+describe('v0.99.7 Import a file: the second review', () => {
+  test('H1: a title over a header with no name word', async () => {
+    const r = await routeFiles([file('grimoire.csv', "Pell's spells\nSpell,Drain,Type\nZZ Fireball,+1,M\nZZ Heal,0,M")]);
+    assert.equal(r.tables.length, 1);
+    const t = r.tables[0]!;
+    const c = tablesToCatalogue([{ table: t, plan: planTable(t) }], { makeId });
+    assert.deepEqual(c.parsed.templates.map((x) => [x.type, x.name]), [['spell', 'ZZ Fireball'], ['spell', 'ZZ Heal']]);
+  });
+  test('H2: an Art column of pictures doesn\'t take the kind column from Type', () => {
+    const t = csvTable('Name,Art,Type,Cost\nZZ Gun,img/a.png,Weapon,1\nZZ Kit,img/b.png,Gear,2', 'pells-stuff.csv');
+    const p = planTable(t);
+    assert.equal(p.kindColumn, 2);
+    assert.equal(tablesToCatalogue([{ table: t, plan: p }], { makeId }).parsed.templates.length, 2);
+  });
+  test('M1–M3: text decoding: one bad byte, a cut file, a last byte, UTF-16', async () => {
+    const { decodeText } = await import('../zipread.ts');
+    const enc8 = new TextEncoder();
+    const mixed = new Uint8Array([...enc8.encode('Müller Gun,1500¥\nOther,'), 0xe9, ...enc8.encode('\n')]);
+    assert.match(decodeText(mixed), /^Müller Gun,1500¥/);
+    assert.equal(decodeText(new Uint8Array([...enc8.encode('Name\nCaf'), 0xe9])), 'Name\nCafé');
+    const cut = enc8.encode('Name\nCafé').subarray(0, 9); // the é cut in half
+    assert.equal(decodeText(cut, { truncated: true }).replace(/\uFFFD$/, ''), 'Name\nCaf');
+    const u16 = new Uint8Array([0xff, 0xfe, ...Array.from('Name\tCost').flatMap((ch) => [ch.charCodeAt(0), 0])]);
+    assert.equal(decodeText(u16), 'Name\tCost');
+  });
+  test('M4: things that mention a weapon class aren\'t weapons; "Sort" isn\'t a header kind', () => {
+    for (const x of ['Sentry drone', 'Laser microphone', 'Shotgun shells', 'Whip antenna', 'Survival knife', 'Sort']) assert.equal(isWeaponClass(x), false, x);
+    for (const x of ['Knives', 'Heavy Pistol', 'Assault Rifles', 'SMG', 'Hold-out']) assert.equal(isWeaponClass(x), true, x);
+    const t = csvTable('Sort,Weapon,Damage\n1,ZZ Gun,9M\n2,ZZ Rifle,8M', 'list.csv');
+    const p = planTable(t);
+    assert.equal(p.nameColumn, 1);
+    assert.equal(p.defaultKind, 'weapon');
+  });
+  test('L2: a thing in two files is named in the duplicates', async () => {
+    const { combineInOrder } = await import('../importfile.ts');
+    const g = (cost: number) => ({ templates: [{ id: 'x', type: 'gear', name: 'ZZ Rover', system: { cost } }], kits: [], actors: [], errors: [] });
+    const c = combineInOrder([{ seq: 2, parsed: g(2) }, { seq: 1, parsed: g(1) }]);
+    assert.equal((c.templates[0]!.system as any).cost, 2);
+    assert.deepEqual(c.duplicates, ['zz rover (gear)']);
+  });
+  test('L3: only a readme by name is skipped', async () => {
+    const r = await routeFiles([file('readme.txt', 'hello there'), file('notes-gear.txt', 'Name\tCost\nZZ A\t1')]);
+    assert.deepEqual(r.ignored, ['readme.txt']);
+    assert.equal(r.tables.length, 1);
   });
 });
