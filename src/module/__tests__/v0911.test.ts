@@ -139,7 +139,8 @@ describe('v0.91.1 the wiring', () => {
   });
   test('catalogue files warn that book text stays at the table', () => {
     const cat = read('src', 'module', 'applications', 'catalogue.ts');
-    assert.equal((cat.match(/tx\('SR2E\.Notify\.Catalogue\.bookTextWarning'\)/g) ?? []).length, 2);
+    // v0.99.7: three (the CSV export, the catalogue file, and the Obsidian notes import saved as a catalogue file).
+    assert.equal((cat.match(/tx\('SR2E\.Notify\.Catalogue\.bookTextWarning'\)/g) ?? []).length, 3);
     assert.ok(keyIn('SR2E.UI.catalogueBookText'));
   });
   test('the window never keeps the pasted line, and a player\'s entry is a request rebuilt on the GM side', () => {
