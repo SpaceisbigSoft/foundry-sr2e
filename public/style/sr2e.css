@@ -115,9 +115,6 @@ ul.sr2e-warnings { margin: 0.2rem 0; padding-left: 1.1rem; color: var(--sr2e-dan
 .sr2e-summary { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.3rem 0; padding: 0.35rem 0.4rem; border: 1px solid var(--color-border-light-tertiary, #999); border-radius: 6px; }
 .sr2e-summary-row { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; font-size: 0.85rem; }
 .sr2e-chip-soft { color: var(--sr2e-muted); font-style: italic; }
-.sr2e-pools { gap: 0.8rem; }
-.sr2e-pool { display: inline-flex; align-items: center; gap: 2px; }
-.sr2e-pool em { margin-left: 0.25rem; color: var(--sr2e-muted); font-style: normal; }
 .sr2e-pip { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid currentColor; opacity: 0.55; cursor: pointer; }
 .sr2e-pip.filled { background: currentColor; opacity: 1; }
 .sr2e-quickbar { display: flex; flex-wrap: wrap; gap: 0.25rem; }
@@ -175,7 +172,6 @@ button.sr2e-delay { width: auto; padding: 0 0.4rem; line-height: 1.3rem; font-si
 .sr2e-targets { margin-top: 0.25rem; font-size: 0.85rem; }
 .sr2e-targets a.sr2e-pan { margin-right: 0.4rem; cursor: pointer; }
 .sr2e-tracker-pools { font-size: 0.7rem; opacity: 0.8; line-height: 1.1; }
-.sr2e-pass { font-weight: normal; opacity: 0.8; }
 /* v0.68.0: Foundry's settings window: the system's settings under section headings (Foundry's colours). */
 h4.sr2e-settings-head { margin: 0.9rem 0 0.25rem; padding-bottom: 0.15rem; border-bottom: 1px solid var(--color-border, #7a7971); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-secondary, inherit); }
 
@@ -481,11 +477,6 @@ a.sr2e-drag-item { cursor: grab; }
 .sr2e.sheet .sr2e-summary { gap: 0.4rem; padding: 0.45rem 0.6rem; border: 1px solid var(--sr2e-line); border-radius: 6px; background: var(--sr2e-soft); }
 .sr2e.sheet .sr2e-summary-row { gap: 0.35rem; font-size: 0.8rem; }
 .sr2e.sheet .sr2e-chip { border-color: var(--sr2e-line); padding: 0.05rem 0.5rem; font-size: 0.78rem; }
-.sr2e.sheet .sr2e-pools { gap: 0.4rem 1rem; font-size: 0.75rem; color: var(--sr2e-muted); }
-.sr2e.sheet .sr2e-pool { gap: 3px; }
-.sr2e.sheet .sr2e-pool .sr2e-pip { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid var(--sr2e-accent); background: transparent; cursor: pointer; }
-.sr2e.sheet .sr2e-pool .sr2e-pip.filled { background: var(--sr2e-accent); opacity: 1; }
-.sr2e.sheet .sr2e-pool em { color: var(--color-text-primary, inherit); font-weight: 600; }
 .sr2e.sheet .sr2e-quickbar { gap: 0.25rem; }
 .sr2e.sheet .sr2e-quickbar button { height: 1.65rem; padding: 0 0.5rem; font-size: 0.78rem; }
 
@@ -938,9 +929,9 @@ body.sr2e-see-through .application.sr2e-look > .window-content { backdrop-filter
 .application.sr2e-look legend { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; font-size: 0.85rem; }
 .application.sr2e-look h3.sr2e-subhead, .application.sr2e-look .sr2e-stat-label, .application.sr2e-look .sr2e-track-label, .application.sr2e-look .sr2e-cm-label,
 .application.sr2e-look .sr2e-attributes thead th { font-family: var(--sr2e-font-head); letter-spacing: 0.08em; color: var(--sr2e-muted); }
-.application.sr2e-look :is(input[type="number"], .sr2e-stat > strong, .sr2e-attributes td:last-child, .sr2e-chip strong, .sr2e-pool em, .sr2e-init, .sr2e-ammo, .sr2e-npc-derived strong, .sr2e-sh-grid strong, td.sr2e-since, .sr2e-adv-when, .sr2e-add-total) { font-family: var(--sr2e-font-num); font-variant-numeric: tabular-nums; }
+.application.sr2e-look :is(input[type="number"], .sr2e-stat > strong, .sr2e-attributes td:last-child, .sr2e-chip strong, .sr2e-init, .sr2e-ammo, .sr2e-npc-derived strong, .sr2e-sh-grid strong, td.sr2e-since, .sr2e-adv-when, .sr2e-add-total) { font-family: var(--sr2e-font-num); font-variant-numeric: tabular-nums; }
 .application.sr2e-look a:not([data-action]):not(.sr2e-help), .application.sr2e-look .sr2e-rich a { color: var(--sr2e-accent); }
-.application.sr2e-look .hint, .application.sr2e-look .sr2e-muted { color: var(--sr2e-muted); }
+.application.sr2e-look .hint { color: var(--sr2e-muted); }
 .application.sr2e-look :is(.sr2e-warn, .sr2e-warning, ul.sr2e-warnings, .sr2e-botch) { color: var(--sr2e-danger); }
 .application.sr2e-look hr { border-color: var(--sr2e-rule); background: var(--sr2e-rule); }
 
@@ -1002,8 +993,6 @@ body.sr2e-see-through .application.sr2e-look > .window-content { backdrop-filter
 .application.sr2e-look :is(th) { color: var(--sr2e-muted); background: transparent; }
 .application.sr2e-look :is(tr) { border-color: var(--sr2e-rule); }
 .application.sr2e-look .sr2e-status { border-color: var(--sr2e-rule-strong); color: var(--sr2e-muted); font-family: var(--sr2e-font-head); }
-.application.sr2e-look .sr2e-pool .sr2e-pip { border-color: var(--sr2e-accent); }
-.application.sr2e-look .sr2e-pool .sr2e-pip.filled { background: var(--sr2e-accent); }
 .application.sr2e-look .sr2e-ammo .sr2e-pip { background: var(--sr2e-rule-strong); }
 .application.sr2e-look .sr2e-ammo .sr2e-pip.full { background: var(--sr2e-accent); }
 .application.sr2e-look .sr2e-rich { background: var(--sr2e-raised); border-color: var(--sr2e-rule); border-radius: 0; color: var(--sr2e-ink); }
@@ -1737,7 +1726,7 @@ body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) :is(a.sr2
 body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) :is(.sr2e-cm-physical, .sr2e-cm-overflow) .sr2e-cm-label { color: var(--sr2e-combat-text); }
 body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) .sr2e-cm-stun .sr2e-cm-label { color: var(--sr2e-health-text); }
 body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) .sr2e-cm-matrix .sr2e-cm-label { color: var(--sr2e-matrix-text); }
-body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) :is(.sr2e-pip, .sr2e-pass, .sr2e-cm-mini, .hint, .sr2e-muted, .sr2e-dim) { opacity: 1; }
+body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) :is(.sr2e-pip, .sr2e-cm-mini, .hint, .sr2e-dim) { opacity: 1; }
 body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) .sr2e-cm-track.sr2e-cm-overflow.idle { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--sr2e-combat) 22%, transparent) 6px 8px); }
 
 /* ================================================================================================================
@@ -1829,9 +1818,8 @@ body.sr2e-theme-contrast :is(.sr2e-look, .sr2e-card, .sr2e-hover-card) .sr2e-cm-
   .sr2e-look.sr2e.sheet .sr2e-header-main { gap: 0.2rem; }
   .sr2e-look.sr2e.sheet .sr2e-header input[name="name"] { height: 1.9rem; font-size: 1.1rem; --sr2e-name-max: 1.1rem; }
   .sr2e-look.sr2e.sheet .sr2e-summary { gap: 0.25rem; padding: 0.3rem 0.45rem; margin: 0.25rem 0; }
-  /* The metatype chip repeats the Metatype field above it (the chip is marked sr2e-chip-meta by the sheet). */
-  .sr2e-look.sr2e.sheet .sr2e-summary .sr2e-chip-meta { display: none; }
-  .sr2e-look.sr2e.sheet .sr2e-summary-row:not(:has(.sr2e-chip:not(.sr2e-chip-meta))) { display: none; }
+  /* A summary row with no chips left in it takes no room. */
+  .sr2e-look.sr2e.sheet .sr2e-summary-row:not(:has(.sr2e-chip)) { display: none; }
   .sr2e-look.sr2e.sheet .sr2e-quickbar { gap: 0.2rem; }
   .sr2e-look.sr2e.sheet .sr2e-quickbar button { height: 1.5rem; padding: 0 0.4rem; font-size: 0.75rem; }
   .application.sr2e-look .sr2e-sheet > .sr2e-stuck { margin-top: 0.25rem; padding-top: 0.25rem; }
