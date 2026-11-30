@@ -1,7 +1,7 @@
 import { guessSpiritKind } from '../rules/spiritkind.ts';
 import { attributeDisplayLabel } from '../rules/customlists.ts';
 import {
-  successTest, tagDice, woundTnModifiers, privacyFor, legacyRollMode, regionBackgroundSources, regionWeather, regionEnvironmentTags,
+  successTest, tagDice, woundTnModifiers, privacyFor, regionBackgroundSources, regionWeather, regionEnvironmentTags,
   resistanceTargetNumber, resolveResistance, applyDamageToMonitor, addStun, parseDamageCode,
   RULES, attackBaseTargetNumber, armorKindFor, resolveAttack,
   spellResistAttribute, drainTargetNumber, drainDamageType, resolveCombatSpell, clampForce,
@@ -538,7 +538,6 @@ export function withRollMode(data: any): any {
   if (takeSecret(String(data?.flags?.[SYSTEM_ID]?.test?.actorUuid ?? data?.flags?.[SYSTEM_ID]?.actorUuid ?? ''))) {
     const d = { ...data }; delete d.whisper;
     if (typeof CMs.applyMode === 'function') return CMs.applyMode(d, 'blind') ?? d;
-    if (typeof CMs.applyRollMode === 'function') return CMs.applyRollMode(d, 'blindroll') ?? d;
     return { ...d, whisper: [...((game as any).users ?? [])].filter((u: any) => u.isGM).map((u: any) => u.id), blind: true };
   }
   // v0.81.0 (D1-9): also the buttons another player presses (the attacker's whip check on a defender's card, the
@@ -557,21 +556,15 @@ export function withRollMode(data: any): any {
   let coreNow = '';
   try { coreNow = String(game.settings.get('core', 'messageMode') ?? game.settings.get('core', 'rollMode') ?? ''); } catch { /* no setting */ }
   if (isGM && floor && !prefs[privacyGroup(kind)] && (coreNow === '' || coreNow === 'public' || coreNow === 'publicroll' || coreNow === 'ic')) prefs = { ...prefs, [privacyGroup(kind)]: floor };
-  // Foundry v14: core.messageMode (public, gm, blind, self, ic) and ChatMessage.applyMode.
-  if (typeof CM.applyMode === 'function') {
-    let mode = 'public';
-    try { mode = String(game.settings.get('core', 'messageMode') ?? 'public'); } catch { /* no setting */ }
-    mode = flooredMode(privacyFor(kind, prefs, mode), floor, isGM);
-    if (mode === 'public' || mode === 'ic') return data;
-    const d = { ...data };
-    return CM.applyMode(d, mode) ?? d;
-  }
-  let mode = 'publicroll';
-  try { mode = String(game.settings.get('core', 'rollMode') ?? 'publicroll'); } catch { /* no setting */ }
-  const own = flooredMode(privacyFor(kind, prefs, '') || ({ publicroll: 'public', gmroll: 'gm', blindroll: 'blind', selfroll: 'self' } as Record<string, string>)[mode] || '', floor, isGM);
-  if (own) mode = legacyRollMode(own);
-  if (mode === 'publicroll' || typeof CM.applyRollMode !== 'function') return data;
-  return CM.applyRollMode({ ...data }, mode) ?? data;
+  // Foundry v14: core.messageMode (public, gm, blind, self, ic) and ChatMessage.applyMode. Audit 0.99.7 (DEAD-8): the
+  // pre-v14 rollMode / applyRollMode path is gone (system.json: compatibility minimum 14).
+  if (typeof CM.applyMode !== 'function') return data;
+  let mode = 'public';
+  try { mode = String(game.settings.get('core', 'messageMode') ?? 'public'); } catch { /* no setting */ }
+  mode = flooredMode(privacyFor(kind, prefs, mode), floor, isGM);
+  if (mode === 'public' || mode === 'ic') return data;
+  const d = { ...data };
+  return CM.applyMode(d, mode) ?? d;
 }
 
 export type PoolKind = 'combat' | 'spell' | 'hacking' | 'control' | 'task' | 'astral';

@@ -4864,14 +4864,12 @@ describe("v0.36.0 tokens: vision, bars, wound icons, roll modes", () => {
     const { withRollMode } = await import("../documents/index.ts");
     const prevSettings = g.game.settings;
     g.game.settings = { get: (_s: string, k: string) => (k === "rollMode" ? "gmroll" : k === "messageMode" ? "gm" : undefined) };
-    g.ChatMessage.applyRollMode = (d: any, mode: string) => ({ ...d, whisper: ["gm1"], blind: mode === "blindroll" });
+    // Foundry v14: core.messageMode and ChatMessage.applyMode (audit 0.99.7, DEAD-8: the pre-v14 applyRollMode path is gone).
+    g.ChatMessage.applyMode = (d: any, mode: string) => { d.whisper = ["gm1"]; d.blind = mode === "blind"; return d; };
     try {
       assert.deepEqual(withRollMode({ content: "<p>plain</p>" }).whisper, ["gm1"]);
       assert.equal(withRollMode({ content: '<button data-sr2e-action="defend">Defend</button>' }).whisper, undefined);
-      // Foundry v14: core.messageMode and ChatMessage.applyMode.
-      g.ChatMessage.applyMode = (d: any, mode: string) => { d.whisper = ["gm1"]; d.blind = mode === "blind"; return d; };
-      assert.deepEqual(withRollMode({ content: "<p>plain</p>" }).whisper, ["gm1"]);
-    } finally { g.game.settings = prevSettings; delete g.ChatMessage.applyRollMode; delete g.ChatMessage.applyMode; }
+    } finally { g.game.settings = prevSettings; delete g.ChatMessage.applyMode; }
   });
 });
 
@@ -9746,11 +9744,11 @@ describe("v0.60.0 Foundry quality of life (glue)", () => {
       assert.deepEqual(seen, ["blind", "self"]);
       // A spell card someone must resist stays public whatever the setting.
       assert.equal(withRollMode({ content: '<button data-sr2e-action="resistSpell">Resist</button>', flags: { shadowrun2e_unified: { test: { kind: "spell" } } } }).whisper, undefined);
-      // Foundry v12's applyRollMode gets the old name.
+      // Audit 0.99.7 (DEAD-8): with no applyMode (never on v14) the card is left as it is; applyRollMode is not used.
       delete g.ChatMessage.applyMode;
-      g.game.settings = { get: (s: string, k: string) => (s === "core" && k === "rollMode" ? "publicroll" : s === "shadowrun2e_unified" && k === "rollPrivacy" ? { magic: "gm" } : undefined) };
-      g.ChatMessage.applyRollMode = (d: any, mode: string) => ({ ...d, mode });
-      assert.equal(withRollMode({ content: "<p>x</p>", flags: { shadowrun2e_unified: { test: { kind: "spell" } } } }).mode, "gmroll");
+      g.ChatMessage.applyRollMode = () => { throw new Error("pre-v14 path used"); };
+      const plain = { content: "<p>x</p>", flags: { shadowrun2e_unified: { test: { kind: "spell" } } } };
+      assert.equal(withRollMode(plain), plain);
     } finally { g.game.settings = prevSettings; delete g.ChatMessage.applyMode; delete g.ChatMessage.applyRollMode; }
   });
 

@@ -37,11 +37,6 @@ export function privacyFor(kind: string | null | undefined, prefs: Record<string
   return PRIVACY_MODES.some((x) => x.id === m && m) ? m : coreMode;
 }
 
-/** Pure: the v12 roll-mode name for a v13+ message mode (for Foundry versions with only applyRollMode). */
-export function legacyRollMode(mode: string): string {
-  return ({ public: 'publicroll', gm: 'gmroll', blind: 'blindroll', self: 'selfroll', ic: 'publicroll' } as Record<string, string>)[mode] ?? mode;
-}
-
 /**
  * Pure: whether the GM's client resists this damage by itself (setting `autoResistNpc`): only for a
  * target no active player owns, not yet resisted, on a card that isn't a re-scored copy.
