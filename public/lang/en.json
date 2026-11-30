@@ -20,7 +20,6 @@
       "Site": "SR2e Site Security Sheet",
       "Safehouse": "SR2e Safehouse Sheet"
     },
-    "TargetNumber": "Target Number",
     "ResistDamage": "Resist Damage",
     "DamageCode": "Damage Code (e.g. 9M)",
     "Armor": "Armor rating",
@@ -2561,9 +2560,7 @@
         "noWorldTemplatesToExportYet": "No world templates to export yet.",
         "noTemplatesOrKitsToSave": "No templates or kits to save yet.",
         "catalogueNpcsFromStatBlocksOf": "Catalogue: NPCs from stat blocks, {done} of {blocksLength}…",
-        "thatFileIsTooLargeFor": "That file is too large for a catalogue.",
         "catalogueFile": "Catalogue file: {e}",
-        "theFileHasNothingToLoad": "The file has nothing to load.",
         "loadingTheCatalogue": "Loading the catalogue…",
         "noWorldTemplatesYetSaveOne": "No world templates yet: save one from an item sheet, or paste rows.",
         "deleted": "Deleted {plural}.",
@@ -3658,26 +3655,19 @@
         "pasteRowsToSeeWhatThey": "Paste rows to see what they make.",
         "makeTheTemplates": "Make the templates",
         "cancel": "Cancel",
-        "file": "File",
         "sameNameAlreadyHere": "Same name already here",
         "replaceIt": "Replace it",
         "keepMine": "Keep mine",
         "keepBothTemplatesGet2Kits": "Keep both (templates get “(2)”; kits keep mine)",
         "fillInMissingValuesOfMatching": "Fill in missing values of matching items and actors already in the world",
-        "templatesAndKitsFollowTheChoice": "Templates and kits follow the choice above. New vehicles, NPCs and spirits go in the folder \"Catalogue (SR2e)\"; an actor already in the world is never replaced. Filling in only sets an item's descriptive values (cost, Availability, a damage code, ranges, Essence…) that are still empty or zero: values someone set, ratings, quantities, ammo, accessories and on/off switches are never changed. An actor already in the world is left as it is; only its matching items are filled in.",
-        "thisFileHas": "This file has:",
         "theirItemsMissingValuesFilledIn": " (their items' missing values filled in)",
         "leftAsTheyAre": " (left as they are)",
         "alreadyInTheWorld": ", {plural} already in the world{part}",
-        "fromAStatBlockAlreadyIn": ", {plural} from a stat block already in the world (left as they are)",
-        "canTBeReadAndWill": "{plural} can't be read and will be left out.",
-        "loadItABigFileTakes": "Load it? A big file takes a while.",
         "ignored": "ignored",
         "row": "Row {row}: {message}",
         "andMore": "…and {value} more",
         "pasteSpreadsheetRows": "Paste spreadsheet rows",
         "next": "Next",
-        "loadACatalogueFile": "Load a catalogue file",
         "tickTheOnesToDeleteTo": "Tick the ones to delete. (To change one, make an item from it, edit it, and save it as a template again.)",
         "deleteTheTicked": "Delete the ticked",
         "worldItemTemplates": "World item templates",
@@ -8528,12 +8518,6 @@
       "Datawar": {
         "breakFreeOf": "Break free of {name} ({attr} vs {tn})",
         "blackIcRating": "Black IC {rating}"
-      },
-      "Catalogue": {
-        "inTheWorldMissingValues": {
-          "one": " ({count} matching item in the world gets its missing values)",
-          "other": " ({count} matching items in the world get their missing values)"
-        }
       },
       "DamageType": {
         "physical": "physical",
@@ -20231,7 +20215,6 @@
       "strayDone": "That person has already been tested on this card.",
       "strayNoneLeft": "No stray rounds are left on this card.",
       "strayDialog": "Stray shot",
-      "strayLine": "{name}: {dice} dice vs TN {tn}; a hit does {code} {type}",
       "strayResult": {
         "one": "{name}: {dice} dice vs TN {tn}, {count} success.",
         "other": "{name}: {dice} dice vs TN {tn}, {count} successes."
@@ -21062,7 +21045,6 @@
     },
     "VDrive98": {
       "Chase": {
-        "gmRecords": "The positioning successes count toward next turn's Driver Points once the GM runs the turn (the GM's Vehicle chase tool).",
         "hidden": "{name} breaks contact with {from}: an Escape Bonus of {bonus} on its Driver Points until it is relocated.",
         "hideLabel": "Hiding Test",
         "noCombat": "The book's chase needs a started combat (its Maneuver Scores are kept on the combat).",
@@ -21074,7 +21056,6 @@
         "relocateRoll": "Perception {dice} dice vs TN {tn} ({mods}): {successes} successes.",
         "relocateTitle": "{name} tries to relocate {hider}",
         "relocated": "{name} has found {hider} again.",
-        "scoreRow": "{name}: partial {partial}, Open Test {open} (Control Pool {cp}), Driver Points {driver}: Maneuver Score {score}",
         "scoresHint": "Passengers may take offensive actions only in Combat Phases up to their vehicle's Driver Points (Rigger 2 p. 49).",
         "scoresTitle": "Maneuver Scores, Combat Turn {round}",
         "gmButton": "The positioning successes count toward next turn's Driver Points once a GM records them with this button (the GM doesn't run the chase turn again):",
@@ -21083,7 +21064,6 @@
         "gone": "A vehicle of that chase no longer exists.",
         "stale": "That chase turn belongs to another Combat Turn: its positioning no longer counts.",
         "recordTitle": "Record a chase turn's positioning",
-        "recordLine": "{name}: {successes} positioning successes (of {dice} dice) toward next turn's Driver Points",
         "rollLine": "{name}: the card's author doesn't own it, so its positioning test is rolled now, on your client",
         "scoreRow98": "{name} ({type}, speed {speed}, driver {driverName}): partial {partial}, Open Test {open} (Control Pool {cp}), Driver Points {driver}: Maneuver Score {score}",
         "notChaseCard": "This card's author owns neither vehicle of the chase: not a chase turn to record.",
@@ -21232,7 +21212,6 @@
         "ed": "{name}'s electronic deception vs Sensor",
         "ecd": "{name}'s ECD vs ED",
         "gmCard": "GM only (rolled on the player's client for their Sensor Test):",
-        "mod": "Electronic deception: Signature +{n}",
         "label": "ED",
         "tip": "Electronic deception: its rating in dice against a scanner's Sensor, +1 Signature per success (Rigger 2 p. 32, optional rule)."
       },
@@ -21313,7 +21292,6 @@
         "backfire": "The interference fails: {boxes} on {name}'s own system channel.",
         "apply": "Apply (GM)",
         "gmTitle": "Apply signal degradation",
-        "gmLine": "{name}'s MIJI Test (counted again from the card's dice): {boxes} boxes on the {channel} of {target}.",
         "lost": "{name} loses the {channel}.",
         "lostEffect": {
           "command": "The drones are cut off: they carry out their last command or hold where they are, acting only in self-defence; no commands until a box is regenerated.",
@@ -21352,7 +21330,6 @@
         "ruleOff": "Accessing a rigged system is switched off in the house rules now: this card no longer rolls or applies.",
         "alerted": "The security system goes on alert ({alert}).",
         "apply": "Apply (GM)",
-        "badRoll": "This card's dice don't make the requested test.",
         "confirm": "{intruder}: {step}, {successes} successes counted again from the dice ({need} needed).",
         "device": "Tap or module rating",
         "done": "Enough successes ({need} needed).",
@@ -21838,28 +21815,14 @@
       }
     },
     "Obsidian997": {
-      "title": "Import from Obsidian notes",
-      "intro": "Choose a folder of notes (or Markdown files, or a .zip of them). Each note with a <code>type</code> property (weapon, armor, gear, cyberware, bioware, spell, adept power, focus, cyberdeck, program, vehicle, drone, critter…) becomes a catalogue entry; its other properties fill the fields by the same names the spreadsheet paste understands. Nothing is changed until you choose Load.",
-      "folder": "A folder of notes",
-      "files": "Or notes and .zip files",
       "desc": "Use each note’s text as the description",
       "skipStatus": "Leave out notes whose status is",
       "kinds": "Read these kinds",
-      "formatHint": "The format, a blank template and a made-up example are in the system’s docs (OBSIDIAN-IMPORT.md). What comes from a book stays at your table: don’t share the result.",
-      "noFiles": "Choose a folder or some notes first.",
-      "tooMuch": "Only the first 200 MB of files were read.",
-      "nothing": "Nothing to import: {notes} notes read, {skipped} left out (the console lists why).",
-      "read": "{notes} notes read. They make:",
-      "leftOut": "{n} notes are left out:",
-      "notRead": "{n} values couldn’t be read; those notes keep their other fields.",
-      "unknown": "Properties no field uses (ignored): {fields}.",
-      "fileProblems": "{n} problems reading the files.",
       "consoleHint": "The browser console (F12) lists every note left out and every value not read.",
       "load": "Load into this world",
       "save": "Save as a catalogue file",
       "cancel": "Cancel",
-      "critters": "Critters",
-      "noKinds": "Tick at least one kind to read."
+      "critters": "Critters"
     },
     "ImportFile997": {
       "button": "Import a file…",
