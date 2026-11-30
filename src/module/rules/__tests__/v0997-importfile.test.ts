@@ -442,3 +442,15 @@ describe('v0.99.7 Import a file: a real master workbook\'s patterns', () => {
     assert.equal(defaultKindFor({ source: 'x.xlsx', sheet: 'Cybertech' }), 'cyberware');
   });
 });
+
+describe('v0.99.7 Import a file: the live-test plan\'s findings', () => {
+  test('switching the kind column off and on keeps the kind-value choices', () => {
+    const t = csvTable('Name,Type,Cost\nZZ A,Gizmo,1\nZZ B,Gear,2', 'stuff.csv');
+    const p = planTable(t);
+    p.unknownKinds[0]!.choice = 'gear';
+    setColumnRole(t, p, 1, null);
+    assert.deepEqual(p.unknownKinds, []);
+    setColumnRole(t, p, 1, 'kind');
+    assert.equal(p.unknownKinds[0]!.choice, 'gear');
+  });
+});

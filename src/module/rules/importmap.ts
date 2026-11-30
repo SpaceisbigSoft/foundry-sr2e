@@ -184,6 +184,8 @@ export interface TablePlan {
   defaultWord?: string;
   /** The rows are another game system's export (`_stats.systemId`): its system.… columns are read as plain names. */
   foreign?: boolean;
+  /** Kind-value choices kept while the kind column is switched off, so switching it back keeps them. */
+  keptKinds?: KindValuePlan[];
 }
 
 /** This system's ids (its own exports' system.… columns are read as they are). */
@@ -284,7 +286,10 @@ export function setColumnRole(t: ImportTable, p: TablePlan, index: number, role:
   else if (role === 'kind') { p.kindColumn = index; if (p.nameColumn === index) p.nameColumn = -1; }
   else { if (p.nameColumn === index) p.nameColumn = -1; if (p.kindColumn === index) p.kindColumn = -1; }
   if (col && role) col.choice = AUTO;
-  p.unknownKinds = unknownKindsOf(t, p.kindColumn, p.unknownKinds, undefined);
+  const keep = [...p.unknownKinds, ...(p.keptKinds ?? []).filter((k) => !p.unknownKinds.some((u) => normHeader(u.value) === normHeader(k.value)))];
+  p.unknownKinds = unknownKindsOf(t, p.kindColumn, keep, undefined);
+  p.keptKinds = keep.filter((k) => k.choice);
+  if (!p.keptKinds.length) delete p.keptKinds;
   refreshAuto(t, p);
 }
 

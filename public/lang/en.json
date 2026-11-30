@@ -21871,7 +21871,7 @@
       "formatHint": "How to lay out your data, and blank spreadsheets to start from, are in the system’s docs (BRING-YOUR-OWN-DATA.md). An old Excel .xls file can’t be read: save it as .xlsx or .csv first. What comes from a book stays at your table: don’t share the result.",
       "noFiles": "Choose some files or a folder first.",
       "tooMuch": "Only the first 200 MB of files were read.",
-      "noneReadable": "None of the chosen files can be read here (see the console for why).",
+      "noneReadable": "None of the chosen files can be read here (the console says why: problems, files skipped, sheets with no rows).",
       "vehicles": "Vehicles and drones",
       "auto": "(by itself: {field})",
       "notUsedAuto": "(not used by itself)",
@@ -21908,7 +21908,8 @@
       "useDefault": "The default kind ({kind})",
       "emptyTables": "Sheets with nothing under the headers, left out: {n}",
       "readTable": "Read this table",
-      "hiddenSheet": "(a hidden sheet: left out unless you tick it)"
+      "hiddenSheet": "(a hidden sheet: left out unless you tick it)",
+      "otherNotes": "{n} other notes, such as dates read back or a thing in two files (the console lists them)."
     }
   },
   "TYPES": {

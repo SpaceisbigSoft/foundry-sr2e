@@ -14,7 +14,7 @@ import { catalogueToJson } from '../rules/index.ts';
 import { DEFAULT_SKIP_STATUS, OBSIDIAN_KINDS } from '../rules/obsidian.ts';
 import { routeFiles, combineInOrder, readNotesInOrder, IMPORT_EXTENSIONS, IMPORT_MAX_BYTES, type InputFile, type OrderedPart, type RoutedFiles } from '../rules/importfile.ts';
 import {
-  planTable, planKinds, fieldChoices, tablesToCatalogue, mappingKey, rememberPlan, pruneMappings, setColumnRole, refreshAuto, IMPORT_KINDS, AUTO, SKIP, KIND_FIELD,
+  planTable, planKinds, fieldChoices, dateAsFraction, tablesToCatalogue, mappingKey, rememberPlan, pruneMappings, setColumnRole, refreshAuto, IMPORT_KINDS, AUTO, SKIP, KIND_FIELD,
   type PlannedTable, type RememberedMapping, type TablePlan,
 } from '../rules/importmap.ts';
 import { looksLikeMangledFraction } from '../rules/sheetread.ts';
@@ -179,7 +179,7 @@ function tableSection(pt: PlannedTable, ti: number): string {
   const title = `${table.source}${table.sheet ? ` — ${table.sheet}` : ''}`;
   const rows = plan.columns.map((c) => {
     const role = c.index === plan.nameColumn ? ROLE_NAME : c.index === plan.kindColumn ? ROLE_KIND : '';
-    const odd = !role && c.samples.some((v) => looksLikeMangledFraction(v)) ? ` <span class="sr2e-warn" title="${esc(tx('SR2E.ImportFile997.dateHint'))}">⚠</span>` : '';
+    const odd = !role && c.samples.some((v) => looksLikeMangledFraction(v) || dateAsFraction(v) !== null) ? ` <span class="sr2e-warn" title="${esc(tx('SR2E.ImportFile997.dateHint'))}">⚠</span>` : '';
     return `<tr><td>${esc(c.header)}</td><td class="hint">${esc(c.samples.join(', '))}${odd}</td>
       <td><select data-table="${ti}" data-col="${c.index}">${columnOptions(kinds, c, role)}</select></td></tr>`;
   }).join('');
@@ -206,10 +206,13 @@ function summaryHtml(s: Session): string {
   const reasons = skippedByReason(all.skipped).slice(0, 8).map(([why, n]) => `<li>${esc(why)}: ${n}</li>`).join('');
   const unknown = Object.entries(all.unknown).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${esc(k)} (${n})`).join(', ');
   const nothing = !all.parsed.templates.length && !all.parsed.actors.length && !kitN;
+  // Values left out are counted apart from the other notes (dates read back, a thing in two files).
+  const notRead = all.warnings.filter((w) => / left out\.$/.test(w)).length;
   return `${nothing ? `<p class="sr2e-warn">${tx('SR2E.ImportFile997.nothingYet')}</p>` : `<p>${tx('SR2E.ImportFile997.makes')}</p><ul>${counts}${kitN ? `<li>${esc(tx('SR2E.ImportFile997.kits', { n: kitN }))}</li>` : ''}</ul>`}
     ${pv.actorsExisting ? `<p class="hint">${tx('SR2E.Dialog.Catalogue.alreadyInTheWorld', { plural: esc(String(pv.actorsExisting)), part: s.choices.fill ? tx('SR2E.Dialog.Catalogue.theirItemsMissingValuesFilledIn') : tx('SR2E.Dialog.Catalogue.leftAsTheyAre') })}</p>` : ''}
     ${reasons ? `<p>${tx('SR2E.ImportFile997.leftOut', { n: all.skipped.length })}</p><ul>${reasons}</ul>` : ''}
-    ${all.warnings.length ? `<p class="hint">${tx('SR2E.ImportFile997.notRead', { n: all.warnings.length })}</p>` : ''}
+    ${notRead ? `<p class="hint">${tx('SR2E.ImportFile997.notRead', { n: notRead })}</p>` : ''}
+    ${all.warnings.length - notRead ? `<p class="hint">${tx('SR2E.ImportFile997.otherNotes', { n: all.warnings.length - notRead })}</p>` : ''}
     ${unknown ? `<p class="hint">${tx('SR2E.ImportFile997.unknownColumns', { fields: unknown })}</p>` : ''}`;
 }
 
@@ -300,6 +303,7 @@ export async function importFileDialog(): Promise<void> {
     fixed: { parts: notesOut.parts, skipped: notesOut.skipped, warnings: notesOut.warnings, unknown: notesOut.unknown, notes: notesOut.notes },
   };
   if (!routed.tables.length && !routed.notes.length && !routed.catalogues.length) {
+    console.warn('sr2e | import a file: nothing to read.', { errors: routed.errors, skipped: routed.ignored, sheetsWithNoRows: routed.emptyTables });
     for (const e of routed.errors.slice(0, 3)) ui.notifications.warn(esc(e));
     return void ui.notifications.warn(tx('SR2E.ImportFile997.noneReadable'));
   }
@@ -327,7 +331,7 @@ export async function importFileDialog(): Promise<void> {
   if (s.planned.length && (choice as any).remember) await remember(s.planned);
   const all = readAll(s);
   if (all.skipped.length) console.warn('sr2e | import a file, rows and notes left out:', all.skipped);
-  if (all.warnings.length) console.warn('sr2e | import a file, values not read:', all.warnings);
+  if (all.warnings.length) console.warn('sr2e | import a file, values not read and other notes:', all.warnings);
   if (!all.parsed.templates.length && !all.parsed.actors.length && !all.parsed.kits.length) return void ui.notifications.warn(tx('SR2E.ImportFile997.nothingYet'));
   if (go === 'save') {
     download(catalogueToJson({ templates: all.parsed.templates, kits: all.parsed.kits, actors: all.parsed.actors, exportedAt: new Date().toISOString(), systemVersion: String((game as any).system?.version ?? '') }),
