@@ -113,7 +113,7 @@ import {
   skillBandAttribute, negotiationAttribute, lifestyleStanding, outrightPurchase, lifestyleLevelChangePatch, creationLifestylePatch, attributeRaiseBase, npcStartingKarmaPool, sameSkillName, attributeMaximumsWith, attributeKarmaCost,
 } from '../rules/index.ts';
 import {
-  skillGearBonus, earsDerived, hearingModifiers, deafeningBlocked, superiorPositionModifiers, armingCheck, stunCharge, selfHitCheck, whipBacklash, poolSuccesses, grenadeSmoke,
+  skillGearBonus, earsDerived, hearingModifiers, canHear, deafeningBlocked, superiorPositionModifiers, armingCheck, stunCharge, selfHitCheck, whipBacklash, poolSuccesses, grenadeSmoke,
   healApplyRoute, damageImmunity, drugImmunity, drugEffectBundle, combineDrugEffects, painEditedMonitor, drugEffectLines, toxinOnset, toxinOnsetDue, toxinOnsetLabel,
   docwagonTier, docwagonStatus, docwagonPay, docwagonCall, docwagonArrivalAt, docwagonShouldCall,
   invisibilityResistTest, invisibilityPerceptionTest, seesThrough, effectiveConcealment, holdEffect, breakFreeTest, HOLD_SPECIALS, exclusiveBlock, totemDrawback, berserkTest, berserkTurns, berserkTriggered, daylightModifier, linkTrackTest, repeatDue, fleshFormAttributes, insectRole, insectForm,
@@ -5295,7 +5295,7 @@ export class SR2Actor extends Actor {
    * v0.58.0: a plain Perception test (no one sneaking): Intelligence (+ enhanced perception) vs TN 4 with
    * the obviousness table; the card says what the successes reveal.
    */
-  async notice(o: { obviousness?: string | string[]; sense?: 'sight' | 'hearing'; what?: string; targetUuid?: string | null; modifiers?: TargetNumberModifier[]; exclude?: string[]; whisper?: boolean; baseTime?: { value: number; unit: string } | null } = {}): Promise<SuccessTestResult | null> {
+  async notice(o: { obviousness?: string | string[]; sense?: 'sight' | 'hearing'; range?: 'normal' | 'high' | 'low'; what?: string; targetUuid?: string | null; modifiers?: TargetNumberModifier[]; exclude?: string[]; whisper?: boolean; baseTime?: { value: number; unit: string } | null } = {}): Promise<SuccessTestResult | null> {
     if (this.#exclusiveBlocks()) return null;
     // v0.81.1 (D1-4): as perceive.
     if (this.#cannotPerceive()) { ui.notifications?.warn?.(tx('SR2E.Notify.Actor.noPerceptionTest', { name: escHtml(this.name), cannotPerceive: escHtml(this.#cannotPerceive()) })); return null; }
@@ -5304,6 +5304,12 @@ export class SR2Actor extends Actor {
     const enh = this.adeptSpecial('enhancedPerception') * RULES.ADEPT.enhancedPerception.dicePerLevel;
     const n = noticeTest({ intelligence: int, obviousness: o.obviousness ?? 'normal', extra: enh });
     const sense = o.sense === 'hearing' ? 'hearing' : 'sight';
+    // Audit 0.99.7 (DEAD-3): a sound above or below human range is heard only with high or low frequency cyberears
+    // (rules/kit.ts canHear): no test at all without them.
+    if (sense === 'hearing' && !SR2Actor.hearsRange(this.hearingNow(), o.range)) {
+      ui.notifications?.warn?.(o.range === 'high' ? tx('SR2E.Notify.Actor.cantHearHigh', { name: escHtml(this.name) }) : tx('SR2E.Notify.Actor.cantHearLow', { name: escHtml(this.name) }));
+      return null;
+    }
     // v0.71.0 (R12): looking at someone under an invisibility spell: resisted first.
     if (sense === 'sight' && o.targetUuid) { const tt: any = fromUuidSync(o.targetUuid); if (tt) await this.spotInvisible([tt]); }
     const label = tx('SR2E.Card.Actor.perception', { part: sense === 'hearing' ? tx('SR2E.Card.Actor.listening') : tx('SR2E.Card.Actor.looking'), part2: o.what ? `: ${o.what}` : '', attribute: cap(p.attribute), int, part3: enh ? tx('SR2E.Card.Actor.enhancedPerception', { enh }) : '' });
@@ -7906,6 +7912,11 @@ export class SR2Actor extends Actor {
   }
 
   /** v0.61.0: what this actor hears with: working cyberears plus an adept's improved hearing. */
+  /** Audit 0.99.7 (DEAD-3): whether these ears hear a sound of this range ('normal', or above or below human range). */
+  static hearsRange(ears: ReturnType<typeof earsDerived> | null, range: unknown): boolean {
+    return canHear({ ears, range: range === 'high' || range === 'low' ? range : 'normal' });
+  }
+
   hearingNow(): ReturnType<typeof earsDerived> {
     const ears = (this.sys.derived?.cyber?.ears ?? earsDerived([])) as ReturnType<typeof earsDerived>;
     return { ...ears, adept: Boolean(this.sys.derived?.vision?.hearing) };

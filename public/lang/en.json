@@ -3055,6 +3055,8 @@
         "undone": "Undone: {stepLabel}."
       },
       "Actor": {
+        "cantHearLow": "{name} can't hear a sound below human range (that needs low-frequency cyberears).",
+        "cantHearHigh": "{name} can't hear a sound above human range (that needs high-frequency cyberears).",
         "notSaved": "Not saved: {key} on {name}. The GM may need to set it by hand (the console has the details).",
         "notChangedIsnTSAnd": "Not changed: {what} isn't {who}'s, and this card is being re-run as {who}.",
         "thatCardCanTBeRe": "That card can't be re-run inside another player's re-run: try again.",

@@ -128,7 +128,8 @@ export function hearingModifiers(o: { ears: ReturnType<typeof earsDerived> | nul
 /**
  * v0.61.0: can this sound be heard at all? A sound above ('high') or below ('low') human range needs
  * high/low frequency cyberears. Deafness isn't checked here (it's the deaf TN in hearingModifiers).
- * Not wired into the glue yet (v0.81.0): the high/low frequency flags are stored but no test passes a range.
+ * Audit 0.99.7 (DEAD-3): wired: a Perception test by ear for a sound of that range (SR2Actor.notice's `range`) isn't
+ * rolled without the ears for it.
  */
 export function canHear(o: { ears: ReturnType<typeof earsDerived> | null; range?: 'normal' | 'high' | 'low' }): boolean {
   const r = o?.range ?? 'normal';
