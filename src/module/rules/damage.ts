@@ -1,6 +1,7 @@
 import { RULES, type DamageLevel } from './config.ts';
 import { DAMAGE_LEVELS as LEVELS } from './util.ts';
 import { deathPastBody } from './health923.ts';
+import { woundModFor } from './wounds.ts';
 
 export type DamageType = 'physical' | 'stun';
 
@@ -114,9 +115,9 @@ export function addStun(monitor: Monitor, boxes: number): Monitor {
   return { physical, stun };
 }
 
+/** Audit 0.99.7 (PRAC-7): the one wound-modifier function (rules/wounds.ts: any order of the table). */
 function trackWoundModifier(boxes: number): number {
-  for (const [min, mod] of RULES.WOUND_MODIFIERS) if (boxes >= min) return mod;
-  return 0;
+  return woundModFor(boxes);
 }
 
 /** TN modifier applied to every test because of current wounds. */

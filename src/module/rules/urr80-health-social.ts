@@ -7,6 +7,7 @@ import { RULES, type DamageLevel } from './config.ts';
 import type { TargetNumberModifier } from './dice.ts';
 import { woundModifier, stageUp, type Monitor } from './damage.ts';
 import { t as tx, tCount } from '../helpers/i18n.ts';
+import { woundLevelOf } from './wounds.ts';
 import { deathPastBody, bleedMinutes, selfStabiliseTnNow, traumaPatchTnNow, stunRecoveryBaseTn, firstAidByLevelOn, firstAidMinutesTable, firstAidRetryOn, magicLossUntreatedOn, breathSecondsPerBody } from './health923.ts';
 
 const U = () => RULES.URR_V80;
@@ -14,12 +15,8 @@ const NEXT_DOWN: Record<DamageLevel, DamageLevel | null> = { D: 'S', S: 'M', M: 
 
 /** The worst wound level on a track (as core.ts woundLevel; kept here so core.ts can import this file). */
 function levelOf(boxes: number): DamageLevel | null {
-  const b = RULES.BOXES_PER_LEVEL;
-  if (boxes >= b.D) return 'D';
-  if (boxes >= b.S) return 'S';
-  if (boxes >= b.M) return 'M';
-  if (boxes >= b.L) return 'L';
-  return null;
+  // Audit 0.99.7 (PRAC-8): the one source (rules/wounds.ts imports only config.ts, so no cycle).
+  return woundLevelOf(boxes);
 }
 
 // ---------------------------------------------------------------- Death and bleeding

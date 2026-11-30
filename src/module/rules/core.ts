@@ -5,6 +5,7 @@ import { urrCoreMaxAdjust } from './urr80-core.ts';
 import { racialExtra } from './core923.ts';
 import { firstAidLevelBoxes, bleedTurnsPerBox } from './urr80-health-social.ts';
 import { own } from './util.ts';
+import { woundLevelOf } from './wounds.ts';
 import { t as tx } from '../helpers/i18n.ts';
 
 /** Core character rules added in v0.22.0: metatypes, healing, conditions, actions, surprise. No Foundry dependency. */
@@ -57,12 +58,8 @@ export function checkAttributeLimits(id: string | null | undefined, values: Part
 
 /** The worst wound level on a track (null if unhurt): 1–2 boxes Light, 3–5 Moderate, 6–9 Serious, 10+ Deadly. */
 export function woundLevel(boxes: number): DamageLevel | null {
-  const b = RULES.BOXES_PER_LEVEL;
-  if (boxes >= b.D) return 'D';
-  if (boxes >= b.S) return 'S';
-  if (boxes >= b.M) return 'M';
-  if (boxes >= b.L) return 'L';
-  return null;
+  // Audit 0.99.7 (PRAC-8): the one source (rules/wounds.ts).
+  return woundLevelOf(boxes);
 }
 
 /**
