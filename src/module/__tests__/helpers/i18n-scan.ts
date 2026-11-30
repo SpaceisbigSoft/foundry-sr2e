@@ -9,7 +9,7 @@ import { join, relative, sep } from 'node:path';
 
 const ROOT = process.cwd();
 /** What comes just before a literal that makes it code, not text for a person (a selector, a log, an import). */
-const CODE_BEFORE = /(console\.(log|warn|error|debug|info)\([^)]*|querySelector(All)?\(|closest\(|matches\(|classList\.\w+\(|dataset\[|import |from |require\(|registerHelper\(|addEventListener\()\s*$/;
+const CODE_BEFORE = /(console\.(log|warn|error|debug|info)\([^)]*|querySelector(All)?\(|closest\(|matches\(|classList\.\w+\(|dataset\[|import |import\(|from |require\(|registerHelper\(|addEventListener\()\s*$/;
 const LITERAL = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
 
 /** Pure: the file without its comments (literals kept), so a word in a comment is never counted. */

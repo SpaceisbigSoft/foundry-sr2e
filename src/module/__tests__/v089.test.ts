@@ -115,7 +115,12 @@ describe('v0.89.0 the ratchet', () => {
     const now = englishCounts();
     const over = Object.entries(now).filter(([f, n]) => n > (base.files[f] ?? 0)).map(([f, n]) => `${f}: ${n} > ${base.files[f] ?? 0}`);
     assert.deepEqual(over, [], 'move the new text into lang/en.json (t() or sr2eT), or explain it');
-    assert.ok(Object.values(now).reduce((a: number, b) => a + (b as number), 0) <= base.total);
+    // v0.99.7 (audit): it fails the other way too, so slack never piles up: a count that went down is lowered in the
+    // baseline in the same change.
+    const under = Object.entries({ ...base.files, ...now }).map(([f]) => [f, now[f] ?? 0, base.files[f] ?? 0] as const)
+      .filter(([, n, b]) => n < b).map(([f, n, b]) => `${f}: ${n} < ${b}`);
+    assert.deepEqual(under, [], 'English left the code: lower the baseline (helpers/i18n-baseline.json) to the new count');
+    assert.equal(Object.values(now).reduce((a: number, b) => a + (b as number), 0), base.total, 'the baseline total is the sum of the files');
   });
   test('the scanner tells English from keys, selectors and classes', () => {
     assert.equal(looksEnglish('Roll initiative for your tokens'), true);
