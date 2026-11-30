@@ -53,6 +53,11 @@ describe('v0.99.7 Professional Rating', () => {
     assert.equal(g.grunts[0]!.professionalRating, 2);
     assert.equal(g.leader.professionalRating, 3);
     for (const e of g.extras) assert.equal(e.professionalRating, 2);
+    // Review fixes: the choice also stands at Threat Level 0; the bodyguards' principal keeps their own rating.
+    assert.equal(generateNpc({ threat: 0, archetype: 'guard', professionalRating: 3 }, makeRng(1)).professionalRating, 3);
+    const bg = generateGroup({ threat: 4, groupKind: 'bodyguards', professionalRating: 4 }, makeRng(2));
+    const principal = bg.extras.find((e) => /principal/i.test(e.role))!;
+    assert.equal(principal.professionalRating, generateNpc({ threat: 2, archetype: 'suit' }, makeRng(9)).professionalRating);
     assert.equal(generateGroup({ threat: 4, groupKind: 'security', professionalRating: 4 }, makeRng(3)).leader.professionalRating, 4);
   });
 });
@@ -78,7 +83,8 @@ describe('v0.99.7 groups', () => {
 describe('v0.99.7 street names', () => {
   test('a built name is two parts, never the same word twice; thousands are possible', () => {
     const r = makeRng(9);
-    for (let i = 0; i < 500; i++) { const n = buildStreetName(r); const [a, ...b] = n.split(' '); assert.ok(b.length >= 1, n); assert.notEqual(a, b.join(' '), n); }
+    for (let i = 0; i < 500; i++) { const n = buildStreetName(r); const w = n.split(' '); assert.equal(w.length, 2, n); assert.notEqual(w[0], w[1], n); }
+    for (const p of [...STREET_PREFIXES, ...STREET_CORES]) assert.ok(!/\s/.test(p), p);
     assert.ok(STREET_PREFIXES.length * STREET_CORES.length > 4000);
   });
   test('no name twice in a batch: a used name is skipped, and after many tries numbered', () => {

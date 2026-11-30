@@ -2177,7 +2177,8 @@
       "partyViewHint": "Your own characters in full; the others by name, with how hurt they look.",
       "partyViewHintNoWounds": "Your own characters in full; the others by name.",
       "combatTurnPhase": ": Combat Turn {round}, phase {phase}",
-      "combatTurnOnly": ": Combat Turn {round}"
+      "combatTurnOnly": ": Combat Turn {round}",
+      "npcPrHint": "By Threat Level, or a chosen Professional Rating (how trained and determined they are: when they break or run). A group's leader gets one more, at most 4."
     },
     "Settings": {
       "rulesSource": {
@@ -15139,8 +15140,7 @@
         "wolf": "Wolf",
         "bigCat": "Big cat",
         "bear": "Bear",
-        "awakenedWolf": "Awakened wolf",
-        "prHint": "By Threat Level, or a chosen Professional Rating (how trained and determined they are: when they break or run). A group's leader gets one more, at most 4."
+        "awakenedWolf": "Awakened wolf"
       },
       "Effects": {
         "s": "{s} s",

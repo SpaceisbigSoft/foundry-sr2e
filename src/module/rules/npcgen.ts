@@ -523,9 +523,10 @@ export function generateNpc(opts: NpcOptions, r: Rng): NpcPlan {
     ...npcRatings({ threat: t, grunts: opts.grunts, tablePr: row.professionalRating, tableKarmaPool: row.karmaPool }), nuyen: Math.round(row.nuyen * (0.5 + r())),
     grunts: Math.max(1, Math.floor(opts.grunts ?? 1)), description: desc.description, notes: desc.notes,
   };
-  // v0.99.7: a chosen Professional Rating stands for the Threat Level's (where the rules give NPCs one).
+  // v0.99.7: a chosen Professional Rating stands for the Threat Level's (review: at every Threat Level, also where a
+  // house rule's table gives 0).
   const prPick = prChoice(opts.professionalRating);
-  if (prPick && plan.professionalRating > 0) plan.professionalRating = prPick;
+  if (prPick) plan.professionalRating = prPick;
   if (arch.decker) plan.deck = { mpcp: clamp(3 + t, 3, 8), programs: clamp(2 + t, 2, 8) };
   if (arch.rigger || cyber.some((c) => /control rig/i.test(c))) plan.controlRig = Number(/control rig (\d)/i.exec(cyber.join(' '))?.[1] ?? 0);
   if (tradition === 'shamanic') { const totem = rollTotem(kit); if (totem) plan.totem = totem; }
@@ -754,12 +755,13 @@ export function generateGroup(opts: { threat: number; groupKind: GroupKind; oneS
   const prOf = (lead: boolean) => (pr ? { professionalRating: Math.min(4, pr + (lead ? 1 : 0)) } : {});
   const leader = generateNpc({ threat: Math.min(5, t + 1), archetype: leaderRole(gk, t), metatype: meta, magic: 'auto', role: tx('SR2E.Text.Npcgen.groupLeader', { label: gk.label }), usedNames, ...prOf(true) }, r);
   const extras: NpcPlan[] = [];
-  const extra = (archetypeId: string, role: string, threat = t) => extras.push(generateNpc({ threat, archetype: archetypeId, metatype: meta, magic: ['mage', 'shaman', 'adept', 'secMage', 'combatMage'].includes(archetypeId) ? 'auto' : 'none', role, usedNames, ...prOf(false) }, r));
+  // Review: the protected principal is no part of the group: no chosen Professional Rating for them.
+  const extra = (archetypeId: string, role: string, threat = t, member = true) => extras.push(generateNpc({ threat, archetype: archetypeId, metatype: meta, magic: ['mage', 'shaman', 'adept', 'secMage', 'combatMage'].includes(archetypeId) ? 'auto' : 'none', role, usedNames, ...(member ? prOf(false) : {}) }, r));
   if (gk.id === 'gang') { if (t >= 2 && chance(r, 0.5)) extra('shaman', tx('SR2E.Text.Npcgen.gangShaman')); if (t >= 3 && chance(r, 0.5)) extra('adept', tx('SR2E.Text.Npcgen.gangEnforcer')); if (t >= 4) extra('decker', tx('SR2E.Text.Npcgen.gangDecker')); }
   if (gk.id === 'security') { if (t >= 2 && chance(r, 0.4 + 0.1 * t)) extra('secMage', tx('SR2E.Text.Npcgen.securityMage')); if (t >= 3) extra('secDecker', tx('SR2E.Text.Npcgen.securityDecker')); if (t >= 4) extra('elite', tx('SR2E.Text.Npcgen.responseTeamSpecialist')); }
   if (gk.id === 'squad') { if (t >= 2 && chance(r, 0.5)) extra('combatMage', tx('SR2E.Text.Npcgen.combatMage')); if (t >= 3) extras.push({ ...generateNpc({ threat: t, archetype: 'merc', metatype: meta, magic: 'none', role: tx('SR2E.Text.Npcgen.heavyGunner'), usedNames, ...prOf(false) }, r), weapons: ['lmg', 'heavyPistol'] }); if (t >= 4) extra('rigger', tx('SR2E.Text.Npcgen.droneRigger')); }
   if (gk.id === 'police') { if (t >= 3 && chance(r, 0.5)) extra('mage', tx('SR2E.Text.Npcgen.policeMage')); }
-  if (gk.id === 'bodyguards') extra('suit', 'The principal (protected)', Math.max(0, t - 2));
+  if (gk.id === 'bodyguards') extra('suit', 'The principal (protected)', Math.max(0, t - 2), false);
   // v0.99.7: a syndicate crew's muscle and magic; a strike team's mage, decker and rigger.
   if (gk.id === 'mob') { if (t >= 2 && chance(r, 0.5)) extra('streetSam', tx('SR2E.Text.Npcgen.mobEnforcer')); if (t >= 3 && chance(r, 0.4)) extra(chance(r, 0.5) ? 'shaman' : 'mage', tx('SR2E.Text.Npcgen.mobMagician')); }
   if (gk.id === 'strike') { extra('combatMage', tx('SR2E.Text.Npcgen.combatMage')); if (t >= 2) extra('secDecker', tx('SR2E.Text.Npcgen.securityDecker')); if (t >= 3) extra('rigger', tx('SR2E.Text.Npcgen.droneRigger')); }

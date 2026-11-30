@@ -8,6 +8,7 @@ This is the history of the unofficial Shadowrun 2nd Edition system for Foundry V
 - **NPC generator:** a group's leader has a role of their own (a gang boss, a security chief from Threat Level 3, a tactical sergeant, a syndicate lieutenant). Two new group kinds: a syndicate crew and a corporate strike team (with a combat mage, a decker and a rigger).
 - **NPC generator:** a chosen **Professional Rating** (1–4) for a person or a group instead of the Threat Level's; a group's leader gets one more.
 - **NPC generator:** thousands more street names (built from word parts), and nobody in one group, organisation or name list shares one.
+- **Note:** the same seed now rolls a different person or group than before (the new roles and street names use the dice differently), so a Scene builder row saved with an older seed shows new people; roll again or keep what you created.
 - API changes: none.
 
 ## v0.99.6 — Area colours, finished (29 Nov 2026)

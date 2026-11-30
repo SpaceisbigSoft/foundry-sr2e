@@ -98,7 +98,7 @@ export const STREET_PREFIXES: readonly string[] = [
   'Rusty', 'Chrome', 'Neon', 'Dusty', 'Crooked', 'Smiling', 'Sleepy', 'Broken', 'Sweet', 'Sour',
   'Dirty', 'Lady', 'Uncle', 'Auntie', 'Doc', 'Sister', 'Brother', 'Mister', 'Captain', 'Professor',
   'Saint', 'Baby', 'Rocket', 'Ghost', 'Velvet', 'Razor', 'Static', 'Copper', 'Glass', 'Paper',
-  'Midnight', 'Lonely', 'Happy', 'Nervous', 'Dizzy', 'Lucky Seven', 'Two-Gun', 'One-Eye', 'Fast', 'Steady',
+  'Midnight', 'Lonely', 'Happy', 'Nervous', 'Dizzy', 'Sly', 'Two-Gun', 'One-Eye', 'Fast', 'Steady',
 ];
 
 export const STREET_CORES: readonly string[] = [
