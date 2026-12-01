@@ -131,7 +131,13 @@ describe('v0.99.7 audit: the release notes need the version\'s CHANGELOG section
     mkdirSync(join(dir, 'public'));
     writeFileSync(join(dir, 'public', 'system.json'), JSON.stringify({ version: '1.2.3' }));
     writeFileSync(join(dir, 'CHANGELOG.md'), changelog);
-    return spawnSync(process.execPath, [join(ROOT, 'scripts', 'release-notes.mjs')], { cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_REPOSITORY: 'owner/repo', ...env } });
+    // GitHub's runners set GITHUB_REF_NAME (main on a push), which the script prefers to the version: keep the test's own
+    // inputs only (v0.99.7: the release run failed on this test, which passed on the PC where the variable is unset)
+    const base: NodeJS.ProcessEnv = { ...process.env };
+    delete base.GITHUB_REF_NAME;
+    delete base.RELEASE_TAG;
+    delete base.RELEASE_NOTES_ALLOW_MISSING;
+    return spawnSync(process.execPath, [join(ROOT, 'scripts', 'release-notes.mjs')], { cwd: dir, encoding: 'utf8', env: { ...base, GITHUB_REPOSITORY: 'owner/repo', ...env } });
   };
   test('with the section: the notes carry it', () => {
     const r = run('# Changelog\n\n## v1.2.3 — Things (1 Jan 2027)\n- **Fixed:** a thing.\n\n## v1.2.2 — Old\n- old\n');
