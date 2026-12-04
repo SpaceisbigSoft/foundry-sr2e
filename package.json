@@ -22,7 +22,7 @@
     "esbuild": "~0.28.2",
     "handlebars": "^4.7.10",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "vite": "^7.1.4"
   }
 }
